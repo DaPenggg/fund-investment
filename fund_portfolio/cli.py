@@ -1,4 +1,4 @@
-"""命令行接口：analyze / rebalance / report。"""
+"""命令行接口：analyze / rebalance / report / serve。"""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from .analysis import analyze_portfolio
 from .data import PortfolioValidationError, load_nav_csv, load_portfolio
 from .rebalance import rebalance_portfolio
 from .report import write_markdown_report
+from .web import serve_dashboard
 
 
 def _display_width(text: str) -> int:
@@ -249,6 +250,12 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--cash", type=float, default=0.0, help="新增现金金额，默认 0")
     report.add_argument("--json", action="store_true", help="输出机器可读的 JSON")
 
+    serve = subparsers.add_parser("serve", help="启动本地 Web 仪表盘")
+    serve.add_argument("--portfolio", required=True, help="组合配置 JSON 路径")
+    serve.add_argument("--nav", required=True, help="净值数据 CSV 路径")
+    serve.add_argument("--host", default="127.0.0.1", help="监听地址，默认 127.0.0.1")
+    serve.add_argument("--port", type=int, default=8765, help="监听端口，默认 8765")
+
     return parser
 
 
@@ -258,6 +265,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         portfolio = load_portfolio(args.portfolio)
         nav_data = load_nav_csv(args.nav)
+        if args.command == "serve":
+            serve_dashboard(portfolio, nav_data, args.host, args.port)
+            return 0
         if args.command == "analyze":
             result = analyze_portfolio(portfolio, nav_data, args.risk_free_rate)
             if args.json:

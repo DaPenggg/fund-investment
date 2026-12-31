@@ -1,0 +1,1282 @@
+"""内联的基金组合仪表盘单页 HTML（CSS/JS 全部内联，无外部依赖）。"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+HTML_TEMPLATE = r"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>基金组合仪表盘</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Cpath d='M7 21l5-6 4 3 5-7 4 4' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f3f5fb;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #eef2f7;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #4f46e5;
+  --accent-2: #0d9488;
+  --positive: #15803d;
+  --negative: #dc2626;
+  --positive-bg: rgba(22, 163, 74, 0.10);
+  --negative-bg: rgba(220, 38, 38, 0.10);
+  --warn: #b45309;
+  --warn-bg: rgba(217, 119, 6, 0.12);
+  --info: #1d4ed8;
+  --info-bg: rgba(37, 99, 235, 0.10);
+  --grid: #e2e8f0;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px rgba(15, 23, 42, 0.06);
+  --radius: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #080e1a;
+    --surface: #101a2e;
+    --surface-2: #0d1627;
+    --surface-3: #17233a;
+    --border: #1f2d47;
+    --text: #e6edf7;
+    --muted: #94a3b8;
+    --accent: #818cf8;
+    --accent-2: #2dd4bf;
+    --positive: #4ade80;
+    --negative: #f87171;
+    --positive-bg: rgba(74, 222, 128, 0.12);
+    --negative-bg: rgba(248, 113, 113, 0.12);
+    --warn: #fbbf24;
+    --warn-bg: rgba(251, 191, 36, 0.12);
+    --info: #93c5fd;
+    --info-bg: rgba(147, 197, 253, 0.12);
+    --grid: #1e2b44;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 12px 30px rgba(0, 0, 0, 0.28);
+  }
+}
+* { box-sizing: border-box; }
+html { color-scheme: light dark; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1100px 500px at 8% -10%, rgba(99, 102, 241, 0.10), transparent 60%),
+    radial-gradient(900px 420px at 100% 0%, rgba(13, 148, 136, 0.08), transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px 20px;
+  min-width: 0;
+}
+h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 22px; line-height: 1.2; }
+h2 { font-size: 16px; line-height: 1.3; }
+.sub { color: var(--muted); font-size: 12px; }
+.muted { color: var(--muted); }
+.mono, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+code { font-size: 12px; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+.pos { color: var(--positive); }
+.neg { color: var(--negative); }
+.hidden { display: none !important; }
+.empty, .empty-cell { color: var(--muted); text-align: center; padding: 30px 12px; }
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 240px; }
+.brand-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #6366f1, #14b8a6);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.28);
+}
+.portfolio-name { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(110px, auto));
+  gap: 10px 22px;
+}
+.meta-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.meta-item span { color: var(--muted); font-size: 11px; }
+.meta-item strong { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.banner {
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 13px;
+  border: 1px solid transparent;
+}
+.banner.error { background: var(--negative-bg); color: var(--negative); border-color: rgba(220, 38, 38, 0.25); }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px 18px;
+  min-width: 0;
+}
+.kpi-label { color: var(--muted); font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kpi-value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin: 6px 0 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kpi-note { color: var(--muted); font-size: 11px; }
+
+.grid-main { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+.grid-two { display: grid; grid-template-columns: 1fr 1.18fr; gap: 18px; }
+.section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.section-head p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.legend-row { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.swatch-target { background: #6366f1; }
+.swatch-current { background: #14b8a6; }
+
+.weight-list { display: flex; flex-direction: column; gap: 14px; }
+.weight-item { padding-bottom: 12px; border-bottom: 1px dashed var(--border); }
+.weight-item:last-child { border-bottom: none; padding-bottom: 0; }
+.weight-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; }
+.weight-name { display: flex; align-items: center; gap: 7px; min-width: 0; flex-wrap: wrap; }
+.fund-name { font-weight: 600; }
+.cat-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11px;
+  background: var(--surface-3);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.dev-badge { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--surface-3); color: var(--muted); font-variant-numeric: tabular-nums; }
+.dev-badge.pos { background: var(--positive-bg); color: var(--positive); }
+.dev-badge.neg { background: var(--negative-bg); color: var(--negative); }
+.bar-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 64px; align-items: center; gap: 8px; margin-top: 5px; }
+.bar-tag { color: var(--muted); font-size: 11px; }
+.bar-track { height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; min-width: 2px; transition: width 0.35s ease; }
+.bar-target { background: #6366f1; }
+.bar-current { background: #14b8a6; }
+.bar-value { text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.stack-block { display: flex; flex-direction: column; gap: 10px; }
+.stack-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; align-items: center; }
+.stack-label { color: var(--muted); font-size: 12px; }
+.stack-track { height: 28px; border-radius: 8px; background: var(--surface-3); overflow: hidden; display: flex; }
+.stack-seg { height: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; }
+.stack-legend { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.stack-legend .legend-item { font-size: 12px; }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1.4;
+}
+.chip:hover { border-color: var(--accent); color: var(--text); }
+.chip.active { background: var(--info-bg); color: var(--text); border-color: rgba(99, 102, 241, 0.45); }
+.chip-static { cursor: default; background: var(--surface-3); color: var(--text); border-color: transparent; }
+.chart-wrap { position: relative; min-height: 300px; }
+#chart-canvas { width: 100%; min-height: 300px; }
+.nav-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.grid-line { stroke: var(--grid); stroke-width: 1; }
+.grid-line.vertical { stroke-dasharray: 3 5; opacity: 0.65; }
+.axis-label { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.crosshair { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.8; }
+.chart-tooltip {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 10px 12px;
+  min-width: 230px;
+  max-width: 340px;
+  font-size: 12px;
+}
+.tt-date { font-weight: 700; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.tt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 2px 0; }
+.tt-name { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tt-val, .tt-ret { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.tt-ret { min-width: 58px; }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+#holdings-table { min-width: 1080px; }
+#rebalance-table { min-width: 590px; }
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 11.5px;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  z-index: 1;
+}
+thead th.right, tbody td.num { text-align: right; }
+tbody td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: var(--surface-2); }
+td.num { font-variant-numeric: tabular-nums; }
+.name-cell { max-width: 190px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+
+.corr-wrap { overflow-x: auto; padding-bottom: 4px; }
+.corr-grid { display: grid; gap: 4px; min-width: 420px; }
+.corr-corner, .corr-head, .corr-rowhead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 6px 3px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: nowrap;
+}
+.corr-rowhead { justify-content: flex-start; padding-left: 4px; }
+.corr-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  transition: transform 0.12s ease;
+}
+.corr-cell:hover { transform: scale(1.04); outline: 1px solid var(--border); }
+.corr-cell.corr-strong { color: #ffffff; }
+.corr-legend { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 11px; flex-wrap: wrap; }
+.corr-legend-bar { width: 120px; height: 8px; border-radius: 999px; background: linear-gradient(90deg, rgba(59,130,246,0.75), rgba(148,163,184,0.18), rgba(239,68,68,0.75)); }
+
+.inputs-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
+.field input {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.field input:focus { outline: 2px solid rgba(99, 102, 241, 0.35); border-color: var(--accent); }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 10px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+.btn.primary { background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; box-shadow: 0 6px 16px rgba(79, 70, 229, 0.25); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.secondary { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+.btn.secondary:hover { border-color: var(--accent); }
+.btn:disabled { opacity: 0.6; cursor: wait; }
+.inline-error {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--negative-bg);
+  color: var(--negative);
+  font-size: 12px;
+}
+.summary-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.summary-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.summary-card span { display: block; color: var(--muted); font-size: 11px; }
+.summary-card strong { display: block; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.action-tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.action-buy { background: var(--positive-bg); color: var(--positive); }
+.action-sell { background: var(--negative-bg); color: var(--negative); }
+.action-hold { background: var(--surface-3); color: var(--muted); }
+
+.hint-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hint-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 11px; font-size: 13px; border: 1px solid transparent; }
+.hint-item.info { background: var(--info-bg); border-color: rgba(37, 99, 235, 0.16); }
+.hint-item.warn { background: var(--warn-bg); border-color: rgba(217, 119, 6, 0.22); }
+.hint-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  margin-top: 1px;
+}
+.hint-item.info .hint-icon { background: var(--info); }
+.hint-item.warn .hint-icon { background: var(--warn); }
+.footer { color: var(--muted); font-size: 11px; text-align: center; padding-top: 4px; }
+
+@media (max-width: 1120px) {
+  .grid-two { grid-template-columns: 1fr; }
+  .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+  .grid-main { grid-template-columns: 1fr; }
+  .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .page { padding: 14px 12px 32px; gap: 14px; }
+  .card { padding: 15px 14px; }
+  .topbar { align-items: flex-start; }
+  .meta-grid { width: 100%; gap: 8px 12px; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card { padding: 13px 14px; }
+  .kpi-value { font-size: 22px; }
+  .inputs-row { grid-template-columns: 1fr 1fr; }
+  .inputs-row .btn { grid-column: 1 / -1; }
+  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .section-head { align-items: flex-start; }
+  .btn.primary { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar card">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 16l4.5-5 3.5 2.5L17 7l3 3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <h1>基金组合仪表盘</h1>
+        <div class="portfolio-name" id="portfolio-name">加载中…</div>
+      </div>
+    </div>
+    <div class="meta-grid">
+      <div class="meta-item"><span>数据区间</span><strong id="meta-range">-</strong></div>
+      <div class="meta-item"><span>数据频率</span><strong id="meta-frequency">-</strong></div>
+      <div class="meta-item"><span>当前总市值</span><strong id="meta-value">-</strong></div>
+      <div class="meta-item"><span>无风险利率</span><strong id="meta-rf">-</strong></div>
+    </div>
+  </header>
+
+  <div id="error-banner" class="banner error hidden" role="alert"></div>
+
+  <section class="kpi-grid" id="kpi-grid" aria-label="组合关键指标"></section>
+
+  <div class="grid-main">
+    <section class="card" aria-labelledby="allocation-title">
+      <div class="section-head">
+        <div>
+          <h2 id="allocation-title">目标权重 vs 当前权重</h2>
+          <p>按最新净值计算当前权重，偏差 = 当前权重 − 目标权重</p>
+        </div>
+      </div>
+      <div class="legend-row">
+        <span class="legend-item"><i class="swatch swatch-target"></i>目标权重</span>
+        <span class="legend-item"><i class="swatch swatch-current"></i>当前权重</span>
+      </div>
+      <div id="weight-bars" class="weight-list"></div>
+    </section>
+
+    <section class="card" aria-labelledby="category-title">
+      <div class="section-head">
+        <div>
+          <h2 id="category-title">类别分布</h2>
+          <p>目标与当前权重按基金类别汇总</p>
+        </div>
+      </div>
+      <div class="stack-block">
+        <div class="stack-row">
+          <span class="stack-label">目标</span>
+          <div class="stack-track" id="cat-target-stack"></div>
+        </div>
+        <div class="stack-row">
+          <span class="stack-label">当前</span>
+          <div class="stack-track" id="cat-current-stack"></div>
+        </div>
+      </div>
+      <div class="stack-legend" id="cat-legend"></div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="chart-title">
+    <div class="section-head">
+      <div>
+        <h2 id="chart-title">净值走势</h2>
+        <p>起点归一化为 1.000，便于横向比较；悬停查看日期、净值与区间涨跌幅</p>
+      </div>
+      <div class="chip-row" id="chart-controls"></div>
+    </div>
+    <div class="chart-wrap" id="chart-wrap">
+      <div id="chart-canvas"></div>
+      <div id="chart-tooltip" class="chart-tooltip hidden"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="holdings-title">
+    <div class="section-head">
+      <div>
+        <h2 id="holdings-title">持仓明细</h2>
+        <p>配置、市值与各基金绩效指标</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="holdings-table">
+        <thead>
+          <tr>
+            <th>代码</th>
+            <th>名称</th>
+            <th>类别</th>
+            <th class="right">目标权重</th>
+            <th class="right">当前权重</th>
+            <th class="right">偏差</th>
+            <th class="right">最新净值</th>
+            <th class="right">当前市值</th>
+            <th class="right">区间收益</th>
+            <th class="right">年化收益</th>
+            <th class="right">年化波动</th>
+            <th class="right">最大回撤</th>
+            <th class="right">夏普比率</th>
+          </tr>
+        </thead>
+        <tbody id="holdings-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid-two">
+    <section class="card" aria-labelledby="corr-title">
+      <div class="section-head">
+        <div>
+          <h2 id="corr-title">相关性热力图</h2>
+          <p>基于共同交易日日收益率的皮尔逊相关系数</p>
+        </div>
+      </div>
+      <div id="corr-wrap" class="corr-wrap"></div>
+      <div class="corr-legend">
+        <span>负相关</span>
+        <span class="corr-legend-bar" aria-hidden="true"></span>
+        <span>正相关</span>
+        <span class="muted">（颜色越深表示相关性绝对值越大）</span>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="rebalance-title">
+      <div class="section-head">
+        <div>
+          <h2 id="rebalance-title">再平衡面板</h2>
+          <p id="rebalance-mode" class="sub">-</p>
+        </div>
+      </div>
+      <div class="inputs-row">
+        <label class="field" for="cash-input">
+          <span>可用现金（元）</span>
+          <input id="cash-input" type="number" min="0" step="100" value="0" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="field" for="rf-input">
+          <span>无风险利率（%）</span>
+          <input id="rf-input" type="number" step="0.1" value="2" inputmode="decimal" autocomplete="off">
+        </label>
+        <button id="refresh-btn" class="btn secondary" type="button">刷新</button>
+      </div>
+      <div id="input-error" class="inline-error hidden" role="alert"></div>
+      <div id="rebalance-summary" class="summary-grid"></div>
+      <div class="table-wrap">
+        <table id="rebalance-table">
+          <thead>
+            <tr>
+              <th>代码</th>
+              <th>基金</th>
+              <th class="right">当前市值</th>
+              <th class="right">目标市值</th>
+              <th>操作</th>
+              <th class="right">金额</th>
+            </tr>
+          </thead>
+          <tbody id="rebalance-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="hint-title">
+    <div class="section-head">
+      <div>
+        <h2 id="hint-title">分散度与风险提示</h2>
+        <p>根据基金数量、单一基金/类别集中度与相关性自动生成</p>
+      </div>
+      <a id="download-report" class="btn primary" href="/api/report?download=1" download="fund_portfolio_report.md">下载 Markdown 报告</a>
+    </div>
+    <ul id="hint-list" class="hint-list"></ul>
+  </section>
+
+  <footer class="footer">本地离线运行 · Python 标准库服务 · 数据来自本地组合配置与净值 CSV · 不构成投资建议</footer>
+</div>
+
+<script>window.__INITIAL_DATA__ = __INITIAL_DATA_JSON__;</script>
+<script>
+(function () {
+  'use strict';
+
+  var CATEGORY_COLORS = ['#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#0ea5e9', '#8b5cf6', '#ef4444', '#84cc16', '#06b6d4', '#f97316'];
+  var FUND_COLORS = ['#0ea5e9', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6', '#f97316'];
+  var PORTFOLIO_COLOR = '#6366f1';
+  var ACTION_LABELS = { buy: '买入', sell: '卖出', hold: '持有' };
+  var state = {
+    data: null,
+    activeFunds: new Set(),
+    fundsInitialized: false,
+    requestSeq: 0,
+    debounceTimer: null
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function esc(value) {
+    return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function num(value) {
+    return (typeof value === 'number' && Number.isFinite(value)) ? value : null;
+  }
+
+  function fmtPct(value, options) {
+    options = options || {};
+    var digits = options.digits === undefined ? 2 : options.digits;
+    var v = num(value);
+    if (v === null) return '-';
+    var scaled = v * 100;
+    if (Math.abs(scaled) < 0.5 * Math.pow(10, -digits)) scaled = 0;
+    var text = scaled.toFixed(digits) + '%';
+    if (options.signed && scaled > 0) text = '+' + text;
+    return text;
+  }
+
+  function fmtMoney(value) {
+    var v = num(value);
+    if (v === null) return '-';
+    if (Math.abs(v) < 0.005) v = 0;
+    return v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtNum(value, digits) {
+    var d = digits === undefined ? 2 : digits;
+    var v = num(value);
+    if (v === null) return '-';
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toFixed(d);
+  }
+
+  function signClass(value) {
+    var v = num(value);
+    if (v === null || Math.abs(v) < 1e-12) return '';
+    return v > 0 ? 'pos' : 'neg';
+  }
+
+  function frequencyLabel(meta) {
+    var label = meta.frequency === 'weekly' ? '周频' : '日频';
+    return label + ' · 年化因子 ' + meta.annualization_factor;
+  }
+
+  function showBanner(message) {
+    var el = $('error-banner');
+    el.textContent = message;
+    el.classList.remove('hidden');
+  }
+
+  function hideBanner() {
+    $('error-banner').classList.add('hidden');
+  }
+
+  function showInputError(message) {
+    var el = $('input-error');
+    el.textContent = message;
+    el.classList.remove('hidden');
+  }
+
+  function hideInputError() {
+    $('input-error').classList.add('hidden');
+  }
+
+  function seriesColor(code) {
+    var data = state.data || {};
+    var codes = (data.correlation && data.correlation.codes) || [];
+    var index = codes.indexOf(code);
+    if (index < 0) index = 0;
+    return FUND_COLORS[index % FUND_COLORS.length];
+  }
+
+  function renderHeader(data) {
+    var meta = data.portfolio || {};
+    var allocation = data.allocation || {};
+    $('portfolio-name').textContent = meta.name || '未命名组合';
+    $('meta-range').textContent = (meta.start_date || '-') + ' ~ ' + (meta.as_of || '-');
+    $('meta-frequency').textContent = frequencyLabel(meta);
+    var currency = meta.base_currency || '';
+    $('meta-value').textContent = fmtMoney(allocation.total_value) + (currency ? ' ' + currency : '');
+    $('meta-rf').textContent = fmtPct(meta.risk_free_rate);
+  }
+
+  function renderKpis(data) {
+    var perf = (data.performance && data.performance.portfolio) || {};
+    var meta = data.portfolio || {};
+    var sharpeText = num(perf.sharpe_ratio) === null ? '-' : fmtNum(perf.sharpe_ratio, 2);
+    var cards = [
+      {
+        label: '区间收益率',
+        value: fmtPct(perf.period_return),
+        tone: signClass(perf.period_return),
+        note: (meta.start_date || '-') + ' ~ ' + (meta.as_of || '-')
+      },
+      {
+        label: '年化收益率',
+        value: fmtPct(perf.annualized_return),
+        tone: signClass(perf.annualized_return),
+        note: '几何年化'
+      },
+      {
+        label: '年化波动率',
+        value: fmtPct(perf.annualized_volatility),
+        tone: '',
+        note: '收益标准差 × √年化因子'
+      },
+      {
+        label: '最大回撤',
+        value: fmtPct(perf.max_drawdown),
+        tone: num(perf.max_drawdown) > 0 ? 'neg' : '',
+        note: '历史峰值至谷底最大跌幅'
+      },
+      {
+        label: '夏普比率',
+        value: sharpeText,
+        tone: signClass(perf.sharpe_ratio),
+        note: '无风险利率 ' + fmtPct(meta.risk_free_rate)
+      }
+    ];
+    $('kpi-grid').innerHTML = cards.map(function (card) {
+      return '<div class="kpi-card">' +
+        '<div class="kpi-label"><span>' + esc(card.label) + '</span></div>' +
+        '<div class="kpi-value ' + card.tone + '">' + esc(card.value) + '</div>' +
+        '<div class="kpi-note">' + esc(card.note) + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function renderAllocation(data) {
+    var funds = (data.allocation && data.allocation.funds) || [];
+    var container = $('weight-bars');
+    if (!funds.length) {
+      container.innerHTML = '<div class="empty">暂无配置数据</div>';
+      return;
+    }
+    container.innerHTML = funds.map(function (row, index) {
+      var target = Math.max(0, Math.min(100, (num(row.target_weight) || 0) * 100));
+      var current = Math.max(0, Math.min(100, (num(row.current_weight) || 0) * 100));
+      var devClass = signClass(row.weight_deviation);
+      return '<div class="weight-item">' +
+        '<div class="weight-head">' +
+          '<div class="weight-name">' +
+            '<span class="swatch" style="background:' + CATEGORY_COLORS[index % CATEGORY_COLORS.length] + '"></span>' +
+            '<span class="fund-name">' + esc(row.name) + '</span>' +
+            '<code>' + esc(row.code) + '</code>' +
+            '<span class="cat-badge">' + esc(row.category) + '</span>' +
+          '</div>' +
+          '<span class="dev-badge ' + devClass + '">偏差 ' + esc(fmtPct(row.weight_deviation, { signed: true })) + '</span>' +
+        '</div>' +
+        '<div class="bar-row">' +
+          '<span class="bar-tag">目标</span>' +
+          '<div class="bar-track"><div class="bar-fill bar-target" style="width:' + target.toFixed(2) + '%"></div></div>' +
+          '<span class="bar-value">' + esc(fmtPct(row.target_weight)) + '</span>' +
+        '</div>' +
+        '<div class="bar-row">' +
+          '<span class="bar-tag">当前</span>' +
+          '<div class="bar-track"><div class="bar-fill bar-current" style="width:' + current.toFixed(2) + '%"></div></div>' +
+          '<span class="bar-value">' + esc(fmtPct(row.current_weight)) + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderCategory(data) {
+    var items = (data.allocation && data.allocation.category_distribution) || [];
+    var targetEl = $('cat-target-stack');
+    var currentEl = $('cat-current-stack');
+    var legendEl = $('cat-legend');
+    if (!items.length) {
+      targetEl.innerHTML = '<span class="empty-inline muted">暂无数据</span>';
+      currentEl.innerHTML = '';
+      legendEl.innerHTML = '';
+      return;
+    }
+    function stackHtml(key) {
+      return items.map(function (item, index) {
+        var weight = Math.max(0, Math.min(1, num(item[key]) || 0));
+        var pct = weight * 100;
+        var label = pct >= 7 ? esc(item.category) + ' ' + fmtPct(weight) : '';
+        return '<div class="stack-seg" style="width:' + pct.toFixed(2) + '%;background:' +
+          CATEGORY_COLORS[index % CATEGORY_COLORS.length] + '" title="' + esc(item.category) + ' ' +
+          (key === 'target_weight' ? '目标' : '当前') + ' ' + esc(fmtPct(weight)) + '">' + label + '</div>';
+      }).join('');
+    }
+    targetEl.innerHTML = stackHtml('target_weight');
+    currentEl.innerHTML = stackHtml('current_weight');
+    legendEl.innerHTML = items.map(function (item, index) {
+      return '<div class="legend-item"><i class="swatch" style="background:' +
+        CATEGORY_COLORS[index % CATEGORY_COLORS.length] + '"></i>' + esc(item.category) +
+        ' <span class="muted">目标 ' + esc(fmtPct(item.target_weight)) + ' · 当前 ' + esc(fmtPct(item.current_weight)) + '</span></div>';
+    }).join('');
+  }
+
+  function renderChartControls(data) {
+    var controls = $('chart-controls');
+    var codes = (data.correlation && data.correlation.codes) || [];
+    var fundMap = {};
+    ((data.allocation && data.allocation.funds) || []).forEach(function (fund) { fundMap[fund.code] = fund; });
+    var html = '<span class="chip chip-static"><i class="swatch" style="background:' + PORTFOLIO_COLOR + '"></i>组合</span>';
+    html += codes.map(function (code) {
+      var fund = fundMap[code] || { name: code };
+      var active = state.activeFunds.has(code);
+      return '<button type="button" class="chip' + (active ? ' active' : '') + '" data-code="' + esc(code) +
+        '" aria-pressed="' + (active ? 'true' : 'false') + '"><i class="swatch" style="background:' + seriesColor(code) +
+        '"></i>' + esc(code) + ' ' + esc(fund.name || '') + '</button>';
+    }).join('');
+    controls.innerHTML = html;
+    controls.querySelectorAll('button[data-code]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var code = button.getAttribute('data-code');
+        if (state.activeFunds.has(code)) state.activeFunds.delete(code);
+        else state.activeFunds.add(code);
+        renderChartControls(state.data);
+        drawChart();
+      });
+    });
+  }
+
+  function niceStep(span, targetTicks) {
+    if (!(span > 0)) return 0.1;
+    var raw = span / targetTicks;
+    var magnitude = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+    var normalized = raw / magnitude;
+    var step;
+    if (normalized <= 1) step = 1;
+    else if (normalized <= 2) step = 2;
+    else if (normalized <= 2.5) step = 2.5;
+    else if (normalized <= 5) step = 5;
+    else step = 10;
+    return step * magnitude;
+  }
+
+  function drawChart() {
+    var data = state.data;
+    var canvas = $('chart-canvas');
+    var tooltip = $('chart-tooltip');
+    if (!canvas || !tooltip) return;
+    var nav = data && data.nav_series;
+    if (!nav || !Array.isArray(nav.dates) || !nav.dates.length) {
+      canvas.innerHTML = '<div class="empty">暂无净值数据</div>';
+      tooltip.classList.add('hidden');
+      return;
+    }
+    var dates = nav.dates;
+    var n = dates.length;
+    var width = Math.max(320, Math.floor(canvas.clientWidth || 820));
+    var height = width < 640 ? 300 : 360;
+    var margin = { top: 22, right: 20, bottom: 38, left: 56 };
+    var plotW = Math.max(10, width - margin.left - margin.right);
+    var plotH = Math.max(10, height - margin.top - margin.bottom);
+    var fundNames = {};
+    ((data.allocation && data.allocation.funds) || []).forEach(function (fund) { fundNames[fund.code] = fund.name; });
+    var codes = ((data.correlation && data.correlation.codes) || []).filter(function (code) {
+      return nav.funds && Array.isArray(nav.funds[code]) && nav.funds[code].length === n;
+    });
+    var series = [];
+    if (Array.isArray(nav.portfolio) && nav.portfolio.length === n) {
+      series.push({
+        key: 'portfolio', label: '组合', name: '组合', values: nav.portfolio,
+        color: PORTFOLIO_COLOR, width: 3, active: true, base: nav.portfolio[0] || 1
+      });
+    }
+    codes.forEach(function (code) {
+      var values = nav.funds[code];
+      series.push({
+        key: code, label: code, name: fundNames[code] || code, values: values,
+        color: seriesColor(code), width: 1.8, active: state.activeFunds.has(code), base: values[0] || 1
+      });
+    });
+    var activeSeries = series.filter(function (item) {
+      return item.active && item.values.length === n && item.values.every(function (v) { return Number.isFinite(v); });
+    });
+    if (!activeSeries.length) {
+      canvas.innerHTML = '<div class="empty">请选择至少一只基金或组合</div>';
+      tooltip.classList.add('hidden');
+      return;
+    }
+
+    var yMin = Infinity;
+    var yMax = -Infinity;
+    activeSeries.forEach(function (item) {
+      item.norm = item.values.map(function (v) { return v / item.base; });
+      item.norm.forEach(function (v) {
+        if (v < yMin) yMin = v;
+        if (v > yMax) yMax = v;
+      });
+    });
+    yMin = Math.min(yMin, 1);
+    yMax = Math.max(yMax, 1);
+    var baseSpan = (yMax - yMin) || 0.05;
+    yMin -= baseSpan * 0.08;
+    yMax += baseSpan * 0.08;
+    var step = niceStep(yMax - yMin, 5);
+    yMin = Math.floor(yMin / step) * step;
+    yMax = Math.ceil(yMax / step) * step;
+    if (yMax === yMin) yMax = yMin + step;
+    var ticks = [];
+    for (var t = yMin; t <= yMax + step * 0.5; t += step) ticks.push(Number(t.toFixed(10)));
+    var yDigits = step < 0.01 ? 4 : (step < 0.1 ? 3 : 2);
+    function xScale(i) { return margin.left + (n <= 1 ? 0 : (i / (n - 1)) * plotW); }
+    function yScale(v) { return margin.top + plotH - ((v - yMin) / (yMax - yMin)) * plotH; }
+
+    var svg = '<svg class="nav-chart" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="组合与基金净值走势图">';
+    ticks.forEach(function (tick) {
+      var y = yScale(tick);
+      svg += '<line class="grid-line" x1="' + margin.left + '" y1="' + y.toFixed(1) + '" x2="' + (width - margin.right) + '" y2="' + y.toFixed(1) + '"/>';
+      svg += '<text class="axis-label" x="' + (margin.left - 10) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end">' + tick.toFixed(yDigits) + '</text>';
+    });
+    var xCount = width < 600 ? 3 : 5;
+    var xIndices = [];
+    for (var k = 0; k < xCount; k++) {
+      var idx = Math.round(k * (n - 1) / (xCount - 1));
+      if (xIndices.indexOf(idx) < 0) xIndices.push(idx);
+    }
+    xIndices.forEach(function (idx) {
+      var x = xScale(idx);
+      var label = width < 600 ? dates[idx].slice(2) : dates[idx];
+      svg += '<line class="grid-line vertical" x1="' + x.toFixed(1) + '" y1="' + margin.top + '" x2="' + x.toFixed(1) + '" y2="' + (margin.top + plotH) + '"/>';
+      var anchor = idx === 0 ? 'start' : (idx === n - 1 ? 'end' : 'middle');
+      svg += '<text class="axis-label" x="' + x.toFixed(1) + '" y="' + (height - 14) + '" text-anchor="' + anchor + '">' + esc(label) + '</text>';
+    });
+    activeSeries.forEach(function (item) {
+      var d = '';
+      for (var i = 0; i < n; i++) {
+        var x = xScale(i);
+        var y = yScale(item.norm[i]);
+        d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+      }
+      svg += '<path d="' + d + '" fill="none" stroke="' + item.color + '" stroke-width="' + item.width +
+        '" stroke-linejoin="round" stroke-linecap="round" opacity="' + (item.key === 'portfolio' ? '1' : '0.88') + '"/>';
+    });
+    svg += '<g class="hover-layer" style="display:none"><line class="crosshair" y1="' + margin.top + '" y2="' + (margin.top + plotH) + '"/>';
+    activeSeries.forEach(function (item) {
+      svg += '<circle r="' + (item.key === 'portfolio' ? '4.5' : '3.5') + '" fill="' + item.color +
+        '" style="stroke:var(--surface)" stroke-width="1.5"/>';
+    });
+    svg += '</g>';
+    svg += '<rect class="hover-rect" x="' + margin.left + '" y="' + margin.top + '" width="' + plotW +
+      '" height="' + plotH + '" fill="transparent" style="cursor:crosshair"/>';
+    svg += '</svg>';
+    canvas.innerHTML = svg;
+
+    var svgEl = canvas.querySelector('svg');
+    var hoverLayer = svgEl.querySelector('.hover-layer');
+    var crosshair = svgEl.querySelector('.crosshair');
+    var dots = Array.prototype.slice.call(svgEl.querySelectorAll('.hover-layer circle'));
+
+    function hideHover() {
+      hoverLayer.style.display = 'none';
+      tooltip.classList.add('hidden');
+    }
+
+    function showHover(index, clientX, clientY) {
+      var x = xScale(index);
+      hoverLayer.style.display = '';
+      crosshair.setAttribute('x1', x.toFixed(1));
+      crosshair.setAttribute('x2', x.toFixed(1));
+      activeSeries.forEach(function (item, dotIndex) {
+        var dot = dots[dotIndex];
+        if (!dot) return;
+        dot.setAttribute('cx', x.toFixed(1));
+        dot.setAttribute('cy', yScale(item.norm[index]).toFixed(1));
+      });
+      var html = '<div class="tt-date">' + esc(dates[index]) + '</div>';
+      activeSeries.forEach(function (item) {
+        var rawValue = item.values[index];
+        var ret = rawValue / item.base - 1;
+        var retClass = signClass(ret);
+        html += '<div class="tt-row">' +
+          '<span class="tt-name"><i class="swatch" style="background:' + item.color + '"></i>' +
+          esc(item.key === 'portfolio' ? '组合' : item.label + ' ' + item.name) + '</span>' +
+          '<span class="tt-val">' + fmtNum(rawValue, 4) + '</span>' +
+          '<span class="tt-ret ' + retClass + '">' + esc(fmtPct(ret, { signed: true })) + '</span>' +
+          '</div>';
+      });
+      tooltip.innerHTML = html;
+      tooltip.classList.remove('hidden');
+      var canvasRect = canvas.getBoundingClientRect();
+      var wrapRect = canvas.parentElement.getBoundingClientRect();
+      var ttW = tooltip.offsetWidth || 240;
+      var ttH = tooltip.offsetHeight || 140;
+      var left = clientX - wrapRect.left + 16;
+      var top = clientY - wrapRect.top - 12;
+      if (left + ttW > wrapRect.width - 8) left = clientX - wrapRect.left - ttW - 16;
+      if (left < 8) left = 8;
+      if (top < 8) top = 8;
+      if (top + ttH > wrapRect.height - 8) top = Math.max(8, wrapRect.height - ttH - 8);
+      tooltip.style.left = left.toFixed(0) + 'px';
+      tooltip.style.top = top.toFixed(0) + 'px';
+    }
+
+    function handleMove(event) {
+      var rect = svgEl.getBoundingClientRect();
+      if (!rect.width) return;
+      var x = (event.clientX - rect.left) * (width / rect.width);
+      if (x < margin.left || x > margin.left + plotW) {
+        hideHover();
+        return;
+      }
+      var ratio = (x - margin.left) / plotW;
+      var index = Math.max(0, Math.min(n - 1, Math.round(ratio * (n - 1))));
+      showHover(index, event.clientX, event.clientY);
+    }
+
+    svgEl.addEventListener('pointermove', handleMove);
+    svgEl.addEventListener('pointerdown', handleMove);
+    svgEl.addEventListener('pointerleave', hideHover);
+  }
+
+  function renderHoldings(data) {
+    var perfMap = {};
+    ((data.performance && data.performance.funds) || []).forEach(function (item) { perfMap[item.code] = item; });
+    var funds = (data.allocation && data.allocation.funds) || [];
+    var rows = funds.map(function (row) {
+      var perf = perfMap[row.code] || {};
+      var devClass = signClass(row.weight_deviation);
+      return '<tr>' +
+        '<td><code>' + esc(row.code) + '</code></td>' +
+        '<td class="name-cell" title="' + esc(row.name) + '">' + esc(row.name) + '</td>' +
+        '<td><span class="cat-badge">' + esc(row.category) + '</span></td>' +
+        '<td class="num">' + esc(fmtPct(row.target_weight)) + '</td>' +
+        '<td class="num">' + esc(fmtPct(row.current_weight)) + '</td>' +
+        '<td class="num ' + devClass + '">' + esc(fmtPct(row.weight_deviation, { signed: true })) + '</td>' +
+        '<td class="num">' + esc(fmtNum(row.latest_nav, 4)) + '</td>' +
+        '<td class="num">' + esc(fmtMoney(row.current_value)) + '</td>' +
+        '<td class="num ' + signClass(perf.period_return) + '">' + esc(fmtPct(perf.period_return)) + '</td>' +
+        '<td class="num ' + signClass(perf.annualized_return) + '">' + esc(fmtPct(perf.annualized_return)) + '</td>' +
+        '<td class="num">' + esc(fmtPct(perf.annualized_volatility)) + '</td>' +
+        '<td class="num">' + esc(fmtPct(perf.max_drawdown)) + '</td>' +
+        '<td class="num ' + signClass(perf.sharpe_ratio) + '">' + esc(fmtNum(perf.sharpe_ratio, 2)) + '</td>' +
+      '</tr>';
+    });
+    $('holdings-body').innerHTML = rows.length ? rows.join('') : '<tr><td colspan="13" class="empty-cell">暂无持仓数据</td></tr>';
+  }
+
+  function corrColor(value) {
+    var alpha = (0.08 + 0.62 * Math.min(1, Math.abs(value))).toFixed(3);
+    if (value > 0) return 'rgba(239, 68, 68, ' + alpha + ')';
+    if (value < 0) return 'rgba(59, 130, 246, ' + alpha + ')';
+    return 'rgba(148, 163, 184, 0.14)';
+  }
+
+  function renderCorrelation(data) {
+    var corr = data.correlation || {};
+    var codes = corr.codes || [];
+    var matrix = corr.matrix || [];
+    var wrap = $('corr-wrap');
+    if (!codes.length) {
+      wrap.innerHTML = '<div class="empty">暂无相关性数据</div>';
+      return;
+    }
+    var columns = '76px repeat(' + codes.length + ', minmax(52px, 1fr))';
+    var html = '<div class="corr-grid" style="grid-template-columns:' + columns + '">';
+    html += '<div class="corr-corner">基金</div>';
+    codes.forEach(function (code) {
+      html += '<div class="corr-head" title="' + esc(code) + '">' + esc(code) + '</div>';
+    });
+    codes.forEach(function (rowCode, i) {
+      html += '<div class="corr-rowhead" title="' + esc(rowCode) + '">' + esc(rowCode) + '</div>';
+      codes.forEach(function (colCode, j) {
+        var raw = matrix[i] ? matrix[i][j] : null;
+        var v = num(raw);
+        var bg = v === null ? 'var(--surface-2)' : corrColor(v);
+        var strong = v !== null && Math.abs(v) >= 0.62 ? ' corr-strong' : '';
+        var text = v === null ? '-' : v.toFixed(2);
+        html += '<div class="corr-cell' + strong + '" style="background:' + bg +
+          '" title="' + esc(rowCode) + ' 与 ' + esc(colCode) + ' 相关系数：' + esc(text) + '">' + esc(text) + '</div>';
+      });
+    });
+    html += '</div>';
+    wrap.innerHTML = html;
+  }
+
+  function renderRebalance(data) {
+    var reb = data.rebalance || {};
+    var summary = reb.summary || {};
+    $('rebalance-mode').textContent = reb.mode === 'cash'
+      ? '新增现金模式 · 只买不卖（卖出金额为 0）'
+      : '标准再平衡 · 按目标权重买卖守恒';
+    var cards = [
+      ['买入合计', summary.buy_total],
+      ['卖出合计', summary.sell_total],
+      ['净投入', summary.net_amount],
+      ['现金使用', summary.cash_used],
+      ['剩余现金', summary.cash_left]
+    ];
+    $('rebalance-summary').innerHTML = cards.map(function (pair) {
+      return '<div class="summary-card"><span>' + esc(pair[0]) + '</span><strong>' + esc(fmtMoney(pair[1])) + '</strong></div>';
+    }).join('');
+    var rows = (reb.funds || []).map(function (row) {
+      var action = row.action || 'hold';
+      var label = ACTION_LABELS[action] || action;
+      return '<tr>' +
+        '<td><code>' + esc(row.code) + '</code></td>' +
+        '<td class="name-cell" title="' + esc(row.name) + '">' + esc(row.name) + '</td>' +
+        '<td class="num">' + esc(fmtMoney(row.current_value)) + '</td>' +
+        '<td class="num">' + esc(fmtMoney(row.target_value)) + '</td>' +
+        '<td><span class="action-tag action-' + esc(action) + '">' + esc(label) + '</span></td>' +
+        '<td class="num">' + esc(fmtMoney(row.amount)) + '</td>' +
+      '</tr>';
+    });
+    $('rebalance-body').innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6" class="empty-cell">暂无再平衡数据</td></tr>';
+  }
+
+  function renderHints(data) {
+    var hints = (data.diversification && data.diversification.hints) || [];
+    if (!hints.length) {
+      $('hint-list').innerHTML = '<li class="hint-item info"><span class="hint-icon">i</span><span class="hint-text">暂无提示</span></li>';
+      return;
+    }
+    $('hint-list').innerHTML = hints.map(function (hint) {
+      var isInfo = /良好|合理/.test(hint) && !/不足|超过|集中|有限|风险/.test(hint);
+      var level = isInfo ? 'info' : 'warn';
+      var icon = isInfo ? 'i' : '!';
+      return '<li class="hint-item ' + level + '"><span class="hint-icon" aria-hidden="true">' + icon +
+        '</span><span class="hint-text">' + esc(hint) + '</span></li>';
+    }).join('');
+  }
+
+  function syncInputsFromData(data) {
+    var query = data.query || {};
+    var cash = num(query.cash);
+    var rf = num(query.risk_free_rate);
+    $('cash-input').value = cash === null ? '0' : String(Number(cash.toFixed(2)));
+    $('rf-input').value = rf === null ? '2' : String(Number((rf * 100).toFixed(4)));
+  }
+
+  function updateDownloadLink(params) {
+    var link = $('download-report');
+    if (!link) return;
+    var rf = params && num(params.riskFreeRate) !== null ? params.riskFreeRate : 0.02;
+    var cash = params && num(params.cash) !== null ? params.cash : 0;
+    link.setAttribute(
+      'href',
+      '/api/report?risk_free_rate=' + encodeURIComponent(String(rf)) +
+      '&cash=' + encodeURIComponent(String(cash)) + '&download=1'
+    );
+  }
+
+  function renderAll(data, isInitial) {
+    state.data = data;
+    var codes = (data.correlation && data.correlation.codes) || [];
+    if (!state.fundsInitialized) {
+      state.activeFunds = new Set(codes);
+      state.fundsInitialized = true;
+    } else {
+      var valid = new Set(codes);
+      Array.from(state.activeFunds).forEach(function (code) {
+        if (!valid.has(code)) state.activeFunds.delete(code);
+      });
+    }
+    var errors = [];
+    function run(label, fn) {
+      try { fn(data); }
+      catch (err) { errors.push(label + '：' + (err && err.message ? err.message : String(err))); }
+    }
+    run('顶栏', renderHeader);
+    run('KPI', renderKpis);
+    run('配置', renderAllocation);
+    run('类别分布', renderCategory);
+    run('净值走势控件', renderChartControls);
+    run('净值走势图', drawChart);
+    run('持仓明细', renderHoldings);
+    run('相关性热力图', renderCorrelation);
+    run('再平衡', renderRebalance);
+    run('分散度提示', renderHints);
+    if (errors.length) showBanner('部分区块渲染失败：' + errors.join('；'));
+    else hideBanner();
+  }
+
+  function readInputs() {
+    var cashRaw = $('cash-input').value.trim();
+    var rfRaw = $('rf-input').value.trim();
+    if (cashRaw === '') throw new Error('请输入可用现金（元）');
+    if (rfRaw === '') throw new Error('请输入无风险利率（%）');
+    var cash = Number(cashRaw);
+    var rfPct = Number(rfRaw);
+    if (!Number.isFinite(cash)) throw new Error('可用现金必须是数字');
+    if (cash < 0) throw new Error('可用现金不能为负数');
+    if (!Number.isFinite(rfPct)) throw new Error('无风险利率必须是数字');
+    if (rfPct < -100 || rfPct > 100) throw new Error('无风险利率需在 -100% 到 100% 之间');
+    return { cash: cash, riskFreeRate: rfPct / 100 };
+  }
+
+  function setLoading(loading) {
+    var button = $('refresh-btn');
+    if (!button) return;
+    button.disabled = loading;
+    button.textContent = loading ? '刷新中…' : '刷新';
+  }
+
+  function refreshFromInputs() {
+    var params;
+    try {
+      params = readInputs();
+    } catch (err) {
+      state.requestSeq += 1;
+      setLoading(false);
+      showInputError(err.message || '输入不合法');
+      return;
+    }
+    hideInputError();
+    updateDownloadLink(params);
+    var seq = ++state.requestSeq;
+    var url = '/api/dashboard?risk_free_rate=' + encodeURIComponent(String(params.riskFreeRate)) +
+      '&cash=' + encodeURIComponent(String(params.cash));
+    setLoading(true);
+    fetch(url, { headers: { 'Accept': 'application/json' } })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (body) {
+          if (!response.ok) {
+            var message = body && body.error ? body.error : '请求失败（HTTP ' + response.status + '）';
+            throw new Error(message);
+          }
+          return body;
+        });
+      })
+      .then(function (data) {
+        if (seq !== state.requestSeq) return;
+        renderAll(data, false);
+      })
+      .catch(function (err) {
+        if (seq !== state.requestSeq) return;
+        showInputError('刷新失败：' + (err && err.message ? err.message : '未知错误'));
+      })
+      .finally(function () {
+        if (seq === state.requestSeq) setLoading(false);
+      });
+  }
+
+  function scheduleRefresh() {
+    clearTimeout(state.debounceTimer);
+    state.debounceTimer = setTimeout(refreshFromInputs, 260);
+  }
+
+  function init() {
+    try {
+      var initial = window.__INITIAL_DATA__;
+      if (!initial || typeof initial !== 'object') {
+        showBanner('页面未获取到初始数据，请确认服务正常运行后刷新重试。');
+        return;
+      }
+      renderAll(initial, true);
+      syncInputsFromData(initial);
+      var query = initial.query || {};
+      updateDownloadLink({
+        cash: num(query.cash) === null ? 0 : query.cash,
+        riskFreeRate: num(query.risk_free_rate) === null ? 0.02 : query.risk_free_rate
+      });
+      $('refresh-btn').addEventListener('click', refreshFromInputs);
+      $('cash-input').addEventListener('input', scheduleRefresh);
+      $('rf-input').addEventListener('input', scheduleRefresh);
+      var resizeTimer = null;
+      window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+          if (state.data) {
+            try { drawChart(); } catch (err) { /* 保持页面可用 */ }
+          }
+        }, 160);
+      });
+    } catch (err) {
+      showBanner('页面初始化失败：' + (err && err.message ? err.message : String(err)));
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
+"""
+
+
+def render_dashboard_html(initial_data: dict[str, Any]) -> str:
+    """把初始数据安全嵌入单页 HTML 并返回。"""
+    payload = json.dumps(initial_data, ensure_ascii=False, separators=(",", ":"))
+    payload = (
+        payload.replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+    return HTML_TEMPLATE.replace("__INITIAL_DATA_JSON__", payload)

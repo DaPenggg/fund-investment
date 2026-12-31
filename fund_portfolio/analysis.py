@@ -72,19 +72,19 @@ def build_diversification_hints(
     for row in funds:
         if row["target_weight"] > 0.5:
             hints.append(
-                f"基金 {row['code']}（{row['name']}）目标权重 {row['target_weight']:.1%}，"
+                f"基金 {row['code']}（{row['name']}）目标权重 {row['target_weight']:.2%}，"
                 "单一基金超过 50%，集中度较高。"
             )
         elif row["current_weight"] > 0.5:
             hints.append(
-                f"基金 {row['code']}（{row['name']}）当前权重 {row['current_weight']:.1%}，"
+                f"基金 {row['code']}（{row['name']}）当前权重 {row['current_weight']:.2%}，"
                 "单一基金超过 50%，集中度较高。"
             )
 
     for item in category_distribution:
         if item["target_weight"] > 0.8:
             hints.append(
-                f"类别「{item['category']}」目标权重 {item['target_weight']:.1%}，"
+                f"类别「{item['category']}」目标权重 {item['target_weight']:.2%}，"
                 "类别集中度超过 80%。"
             )
 

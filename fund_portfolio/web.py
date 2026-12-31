@@ -1,0 +1,259 @@
+"""本地 Web 仪表盘后端：标准库 HTTP 服务与 JSON/Markdown 接口。"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
+
+from .analysis import analyze_portfolio
+from .data import align_nav_series
+from .metrics import portfolio_nav_from_returns, returns_from_navs
+from .models import NavSeries, Portfolio
+from .rebalance import rebalance_portfolio
+from .report import build_markdown_report
+from .templates import render_dashboard_html
+
+DEFAULT_RISK_FREE_RATE = 0.02
+DEFAULT_CASH = 0.0
+
+
+def validate_dashboard_params(risk_free_rate: float, cash: float) -> None:
+    """校验仪表盘接口风险利率与现金参数。"""
+    if not math.isfinite(risk_free_rate):
+        raise ValueError("无风险利率必须是有限数字")
+    if risk_free_rate < -1.0 or risk_free_rate > 1.0:
+        raise ValueError("无风险利率需在 -100% 到 100% 之间（小数 -1 到 1）")
+    if not math.isfinite(cash):
+        raise ValueError("可用现金必须是有限数字")
+    if cash < 0:
+        raise ValueError("可用现金不能为负数")
+
+
+def parse_dashboard_params(
+    params: dict[str, list[str]],
+    default_risk_free_rate: float = DEFAULT_RISK_FREE_RATE,
+    default_cash: float = DEFAULT_CASH,
+) -> tuple[float, float]:
+    """解析查询串中的 risk_free_rate 与 cash 参数。"""
+    def parse_float(name: str, default: float) -> float:
+        values = params.get(name)
+        if not values:
+            return default
+        raw = values[-1].strip()
+        if raw == "":
+            raise ValueError(f"参数 {name} 不能为空")
+        try:
+            value = float(raw)
+        except ValueError as exc:
+            raise ValueError(f"参数 {name} 必须是数字，当前为 {raw!r}") from exc
+        if not math.isfinite(value):
+            raise ValueError(f"参数 {name} 必须是有限数字")
+        return value
+
+    risk_free_rate = parse_float("risk_free_rate", default_risk_free_rate)
+    cash = parse_float("cash", default_cash)
+    validate_dashboard_params(risk_free_rate, cash)
+    return risk_free_rate, cash
+
+
+def build_dashboard_data(
+    portfolio: Portfolio,
+    nav_data: dict[str, NavSeries],
+    risk_free_rate: float = DEFAULT_RISK_FREE_RATE,
+    cash: float = DEFAULT_CASH,
+) -> dict[str, Any]:
+    """构建仪表盘所需完整数据：分析结果 + 净值曲线 + 再平衡结果。"""
+    validate_dashboard_params(risk_free_rate, cash)
+    analysis = analyze_portfolio(portfolio, nav_data, risk_free_rate)
+    rebalance = rebalance_portfolio(portfolio, nav_data, cash)
+
+    codes = [fund.code for fund in portfolio.funds]
+    dates, aligned_navs = align_nav_series(nav_data, codes)
+    returns_by_fund = {code: returns_from_navs(aligned_navs[code]) for code in codes}
+    weights = {fund.code: fund.target_weight for fund in portfolio.funds}
+    portfolio_nav = portfolio_nav_from_returns(returns_by_fund, weights)
+
+    data = dict(analysis)
+    data["nav_series"] = {
+        "dates": [d.isoformat() for d in dates],
+        "portfolio": portfolio_nav,
+        "funds": aligned_navs,
+    }
+    data["rebalance"] = rebalance
+    data["query"] = {"risk_free_rate": risk_free_rate, "cash": cash}
+    return data
+
+
+class DashboardHTTPServer(ThreadingHTTPServer):
+    """携带组合与净值数据的多线程 HTTP 服务。"""
+
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        portfolio: Portfolio,
+        nav_data: dict[str, NavSeries],
+    ) -> None:
+        self.portfolio = portfolio
+        self.nav_data = nav_data
+        super().__init__(server_address, DashboardRequestHandler)
+
+
+class DashboardRequestHandler(BaseHTTPRequestHandler):
+    """处理仪表盘页面与 API 请求。"""
+
+    server: DashboardHTTPServer
+    server_version = "FundPortfolioDashboard/0.2"
+
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        # 默认静默，设置环境变量后可输出访问日志
+        if os.environ.get("FUND_PORTFOLIO_WEB_LOG"):
+            super().log_message(format, *args)
+
+    def _send_bytes(
+        self,
+        status: int,
+        body: bytes,
+        content_type: str,
+        extra_headers: dict[str, str] | None = None,
+    ) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if extra_headers:
+            for key, value in extra_headers.items():
+                self.send_header(key, value)
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def _send_json(self, status: int, payload: dict[str, Any]) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self._send_bytes(status, body, "application/json; charset=utf-8")
+
+    def _send_error_json(self, status: int, message: str) -> None:
+        self._send_json(status, {"error": message})
+
+    def _query_params(self, query: str) -> dict[str, list[str]]:
+        return parse_qs(query, keep_blank_values=True)
+
+    def do_GET(self) -> None:  # noqa: N802
+        parsed = urlsplit(self.path)
+        path = parsed.path
+        params = self._query_params(parsed.query)
+
+        try:
+            if path in ("/", "/index.html"):
+                initial_data = build_dashboard_data(
+                    self.server.portfolio, self.server.nav_data
+                )
+                html = render_dashboard_html(initial_data)
+                self._send_bytes(
+                    HTTPStatus.OK, html.encode("utf-8"), "text/html; charset=utf-8"
+                )
+                return
+
+            if path == "/api/dashboard":
+                risk_free_rate, cash = parse_dashboard_params(params)
+                data = build_dashboard_data(
+                    self.server.portfolio,
+                    self.server.nav_data,
+                    risk_free_rate,
+                    cash,
+                )
+                self._send_json(HTTPStatus.OK, data)
+                return
+
+            if path == "/api/report":
+                risk_free_rate, cash = parse_dashboard_params(params)
+                markdown = build_markdown_report(
+                    self.server.portfolio,
+                    self.server.nav_data,
+                    risk_free_rate,
+                    cash,
+                )
+                download_raw = params.get("download", ["0"])[-1].strip().lower()
+                headers: dict[str, str] = {}
+                if download_raw in ("1", "true", "yes", "download"):
+                    headers["Content-Disposition"] = (
+                        'attachment; filename="fund_portfolio_report.md"'
+                    )
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    markdown.encode("utf-8"),
+                    "text/markdown; charset=utf-8",
+                    headers,
+                )
+                return
+
+            if path == "/favicon.ico":
+                self._send_bytes(HTTPStatus.NO_CONTENT, b"", "image/x-icon")
+                return
+
+            self._send_error_json(HTTPStatus.NOT_FOUND, "未找到请求的资源")
+        except Exception as exc:  # noqa: BLE001
+            # 参数及数据校验错误返回 400，其余返回 500；均为 JSON
+            if isinstance(exc, ValueError):
+                self._send_error_json(HTTPStatus.BAD_REQUEST, str(exc))
+            else:
+                self._send_error_json(
+                    HTTPStatus.INTERNAL_SERVER_ERROR, f"服务器内部错误: {exc}"
+                )
+
+    def do_POST(self) -> None:  # noqa: N802
+        self._send_bytes(
+            HTTPStatus.METHOD_NOT_ALLOWED,
+            json.dumps({"error": "仅支持 GET 请求"}, ensure_ascii=False).encode("utf-8"),
+            "application/json; charset=utf-8",
+            {"Allow": "GET"},
+        )
+
+
+def create_dashboard_server(
+    portfolio: Portfolio,
+    nav_data: dict[str, NavSeries],
+    host: str = "127.0.0.1",
+    port: int = 8765,
+) -> DashboardHTTPServer:
+    """创建仪表盘 HTTP 服务（调用方负责 serve_forever / shutdown / server_close）。"""
+    return DashboardHTTPServer((host, port), portfolio, nav_data)
+
+
+def serve_dashboard(
+    portfolio: Portfolio,
+    nav_data: dict[str, NavSeries],
+    host: str = "127.0.0.1",
+    port: int = 8765,
+) -> None:
+    """阻塞启动仪表盘服务，直到 Ctrl+C 中断。"""
+    server = create_dashboard_server(portfolio, nav_data, host, port)
+    bound_host, bound_port = server.server_address[:2]
+    display_host = host
+    if host in ("0.0.0.0", ""):
+        display_host = "127.0.0.1"
+    elif host == "::":
+        display_host = "[::1]"
+    print(
+        f"基金组合仪表盘已启动: http://{display_host}:{bound_port} "
+        f"(绑定 {bound_host}:{bound_port})",
+        flush=True,
+    )
+    print("按 Ctrl+C 停止服务", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    print("服务已停止", flush=True)
