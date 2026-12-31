@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "scope": "preferred_index_universe",
   "preference_note": "仅保留用户偏好范围：红利指数、创业板指（仅低估时条件卫星）、科创50（仅低估时条件卫星）、海外指数（纳指100/标普500）、债券指数、货币指数、黄金指数（518880，仅 10a/10c 各 5% 小仓位避险卫星）；不配置沪深300/中证500/中证1000/中证A500/上证50等A股宽基，不配置主动股票/混合基金。模型组合精简为 5 套：6a/8a/10a/10c/10d。",
-  "disclaimer": "本模型组合仅用于研究与资产配置参考，只使用被动指数基金/ETF/指数联接/QDII指数/债券指数/货币或同业存单指数，不配置主动管理型基金，不构成任何投资建议；预期收益、波动与最大回撤均为基于长期假设的区间估计，不代表实际收益，也不保证未来表现。创业板/科创50 仅在估值低估时小仓位配置。基金投资有风险，入市需谨慎。",
+  "disclaimer": "本模型组合仅用于研究与资产配置参考，只使用被动指数基金/ETF/指数联接/QDII指数/债券指数/货币或同业存单指数，不配置主动管理型基金，不构成任何投资建议。模型名中的 6%/8%/10% 只是目标档位/命名而非承诺；current_forecast（当前估值下 10 年预期中位/p5~p95/达标概率/低于本金概率/回撤）与 10 年真实回测均由scripts/update_model_forecasts.py 从当前前瞻预测与真实历史数据生成，不代表实际收益，也不保证未来表现。创业板/科创50 仅在估值低估时小仓位配置；基金投资有风险，入市需谨慎。",
   "placeholder_note": "模型组合给出的是指数类别与子类参考占比（含条件卫星上限与未触发时转入货币指数的 fallback）；具体指数基金需通过基金池/选基模块按指数类别映射、跟踪误差、费率、规模与折溢价等筛选后填入。",
   "models": [
     {
@@ -24,21 +24,13 @@
         "债券指数": 0.6,
         "货币指数": 0.1
       },
-      "expected_annual_return": "5.5%-6.5%",
+      "expected_annual_return": "3.49%（当前估值 10 年中位，非承诺）",
       "expected_annual_return_range": {
-        "min": 5.5,
-        "max": 6.5
+        "min": 0.25,
+        "max": 6.77
       },
-      "expected_volatility": "6%-8%",
-      "expected_volatility_range": {
-        "min": 6,
-        "max": 8
-      },
-      "expected_max_drawdown": "8%-10%",
-      "expected_max_drawdown_range": {
-        "min": 8,
-        "max": 10
-      },
+      "expected_volatility": "5.81%",
+      "expected_max_drawdown": "中位 10.17% / p95 19.61%",
       "horizon": "1-3年",
       "description": "红利指数30%增强收益+债券指数60%与货币指数10%压舱石；只使用被动指数基金，不配置沪深300等A股宽基、不配置主动股票/混合基金（本模型不配置黄金）。红利低波/红利ETF股息率较高但风格集中，历史收益不代表未来。",
       "fund_types": {
@@ -54,8 +46,36 @@
       "risks": [
         "红利风格集中，可能阶段性跑输其他风格",
         "指数基金存在跟踪误差、费率与流动性风险",
-        "历史收益不代表未来，预期区间为长期假设，不保证实现，不构成投资建议"
-      ]
+        "历史收益不代表未来，当前估值下 10 年预期与目标档位均不保证实现，不构成投资建议"
+      ],
+      "current_forecast": {
+        "as_of": "2027-01-01",
+        "horizon_years": 10,
+        "runs": 4000,
+        "seed": 42,
+        "scenario": "mean_reversion",
+        "scenario_label": "当前估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入）",
+        "target_annual_return": 6.0,
+        "expected_annual_return": 0.03660294,
+        "annualized_p5": 0.00252729,
+        "annualized_p50": 0.03491655,
+        "annualized_p95": 0.06767278,
+        "prob_target": 0.1031875,
+        "prob_target_label": "P(≥目标档位 6%)",
+        "prob_below_principal": 0.0374375,
+        "max_drawdown_p50": 0.10170375,
+        "max_drawdown_p95": 0.19613729,
+        "expected_volatility": 0.0580517,
+        "backtest_10y": {
+          "start": "2016-01-04",
+          "end": "2026-12-31",
+          "annualized_return": 0.03424218,
+          "annualized_volatility": 0.0389162,
+          "max_drawdown": 0.05366927
+        },
+        "summary_text": "目标档位 6% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 3.5% 附近（p5~p95 0.3%~6.8%，P(≥目标档位) 10.3%）；仅顺风/低估情景下才接近目标。",
+        "note": "目标档位（模型名中的 6%/8%/10%）是命名/目标而非承诺；current_forecast 由 scripts/update_model_forecasts.py 从 10 年前瞻预测（含真实估值均值回归；美股不纳入）与 10 年真实回测自动生成，与 forecast.html / forecast.json 口径一致。"
+      }
     },
     {
       "id": "8a",
@@ -78,21 +98,13 @@
         "债券指数": 0.45,
         "货币指数": 0.1
       },
-      "expected_annual_return": "7%-8.5%",
+      "expected_annual_return": "3.98%（当前估值 10 年中位，非承诺）",
       "expected_annual_return_range": {
-        "min": 7,
-        "max": 8.5
+        "min": -0.22,
+        "max": 8.23
       },
-      "expected_volatility": "11%-13%",
-      "expected_volatility_range": {
-        "min": 11,
-        "max": 13
-      },
-      "expected_max_drawdown": "12%-16%",
-      "expected_max_drawdown_range": {
-        "min": 12,
-        "max": 16
-      },
+      "expected_volatility": "7.53%",
+      "expected_max_drawdown": "中位 13.66% / p95 26.22%",
       "horizon": "1-3年",
       "description": "红利指数25% / 海外指数20%（纳指100 10% + 标普500 10%）/ 债券指数45% / 货币指数10%；不配置沪深300等A股宽基、不配置主动股票/混合基金（本模型不配置黄金）。海外资产存在汇率与QDII溢价/限购风险，历史收益不代表未来。",
       "fund_types": {
@@ -109,8 +121,36 @@
         "红利风格集中，可能阶段性跑输其他风格",
         "纳指与标普500高重叠且均为美元资产，存在汇率、QDII溢价/限购风险",
         "指数基金存在跟踪误差、费率与流动性风险",
-        "历史收益不代表未来，预期区间为长期假设，不保证实现，不构成投资建议"
-      ]
+        "历史收益不代表未来，当前估值下 10 年预期与目标档位均不保证实现，不构成投资建议"
+      ],
+      "current_forecast": {
+        "as_of": "2027-01-01",
+        "horizon_years": 10,
+        "runs": 4000,
+        "seed": 42,
+        "scenario": "mean_reversion",
+        "scenario_label": "当前估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入）",
+        "target_annual_return": 8.0,
+        "expected_annual_return": 0.04261912,
+        "annualized_p5": -0.00215178,
+        "annualized_p50": 0.03980858,
+        "annualized_p95": 0.08230621,
+        "prob_target": 0.059875,
+        "prob_target_label": "P(≥目标档位 8%)",
+        "prob_below_principal": 0.060375,
+        "max_drawdown_p50": 0.13664329,
+        "max_drawdown_p95": 0.26220923,
+        "expected_volatility": 0.07528512,
+        "backtest_10y": {
+          "start": "2016-01-04",
+          "end": "2026-12-30",
+          "annualized_return": 0.06081572,
+          "annualized_volatility": 0.05424827,
+          "max_drawdown": 0.08260045
+        },
+        "summary_text": "目标档位 8% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 4.0% 附近（p5~p95 -0.2%~8.2%，P(≥目标档位) 6.0%）；仅顺风/低估情景下才接近目标。",
+        "note": "目标档位（模型名中的 6%/8%/10%）是命名/目标而非承诺；current_forecast 由 scripts/update_model_forecasts.py 从 10 年前瞻预测（含真实估值均值回归；美股不纳入）与 10 年真实回测自动生成，与 forecast.html / forecast.json 口径一致。"
+      }
     },
     {
       "id": "10a",
@@ -136,21 +176,13 @@
         "黄金指数": 0.05,
         "货币指数": 0.05
       },
-      "expected_annual_return": "8.5%-11%",
+      "expected_annual_return": "4.62%（当前估值 10 年中位，非承诺）",
       "expected_annual_return_range": {
-        "min": 8.5,
-        "max": 11
+        "min": -1.76,
+        "max": 11.21
       },
-      "expected_volatility": "15%-18%",
-      "expected_volatility_range": {
-        "min": 15,
-        "max": 18
-      },
-      "expected_max_drawdown": "20%-25%",
-      "expected_max_drawdown_range": {
-        "min": 20,
-        "max": 25
-      },
+      "expected_volatility": "11.52%",
+      "expected_max_drawdown": "中位 22.16% / p95 41.13%",
       "horizon": "3-5年",
       "description": "红利指数25% / 条件成长卫星15%（创业板指上限10% + 科创50上限5%，仅估值历史分位≤30%低估时各自触发；未触发部分转入货币指数，当前真实估值下创业板指低估已触发10%、科创50中性未触发5%转货币，另有基础货币5%，合计货币10%）/ 海外指数35%（纳指100 15% + 标普500 20%）/ 债券指数15% / 黄金指数5%（518880 小仓位尾部风险/抗通胀分散，不重仓不追高）/ 货币指数5%（条件卫星未触发时另加）。不配置沪深300等A股宽基、不配置主动股票/混合基金。成长卫星高波动高回撤，只做小仓位卫星；黄金无现金流且高波动（2022–2026 真实最大回撤约39%），仅作5%避险卫星；历史数据不代表未来。",
       "fund_types": {
@@ -184,11 +216,39 @@
         "红利风格集中，可能阶段性跑输其他风格",
         "纳指与标普500高重叠且均为美元资产，存在汇率、QDII溢价/限购风险",
         "指数基金存在跟踪误差、费率与流动性风险",
-        "历史收益不代表未来，预期区间为长期假设，不保证实现，不构成投资建议",
+        "历史收益不代表未来，当前估值下 10 年预期与目标档位均不保证实现，不构成投资建议",
         "创业板/科创50 高波动、高回撤（历史最大回撤约55%）、与创业板相关性约0.85，仅在估值历史分位≤30%低估时小仓位配置，不能与红利/美股同等长期重仓",
         "长期从高点买入成长指数可能亏钱；未触发低估时权重转入货币指数等待机会",
         "黄金无股息/利息、无PE估值，历史波动与回撤大（2022–2026 最大回撤约39%），仅5%小仓位分散，不追高不重仓"
-      ]
+      ],
+      "current_forecast": {
+        "as_of": "2027-01-01",
+        "horizon_years": 10,
+        "runs": 4000,
+        "seed": 42,
+        "scenario": "mean_reversion",
+        "scenario_label": "当前估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入）",
+        "target_annual_return": 10.0,
+        "expected_annual_return": 0.05296878,
+        "annualized_p5": -0.01755372,
+        "annualized_p50": 0.04622422,
+        "annualized_p95": 0.11209043,
+        "prob_target": 0.08825,
+        "prob_target_label": "P(≥目标档位 10%)",
+        "prob_below_principal": 0.1146875,
+        "max_drawdown_p50": 0.22158218,
+        "max_drawdown_p95": 0.41126416,
+        "expected_volatility": 0.11523042,
+        "backtest_10y": {
+          "start": "2016-01-04",
+          "end": "2026-12-30",
+          "annualized_return": 0.08479279,
+          "annualized_volatility": 0.09380181,
+          "max_drawdown": 0.15058925
+        },
+        "summary_text": "目标档位 10% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 4.6% 附近（p5~p95 -1.8%~11.2%，P(≥目标档位) 8.8%）；仅顺风/低估情景下才接近目标。",
+        "note": "目标档位（模型名中的 6%/8%/10%）是命名/目标而非承诺；current_forecast 由 scripts/update_model_forecasts.py 从 10 年前瞻预测（含真实估值均值回归；美股不纳入）与 10 年真实回测自动生成，与 forecast.html / forecast.json 口径一致。"
+      }
     },
     {
       "id": "10c",
@@ -212,21 +272,13 @@
         "黄金指数": 0.05,
         "货币指数": 0.05
       },
-      "expected_annual_return": "8%-10%",
+      "expected_annual_return": "4.74%（当前估值 10 年中位，非承诺）",
       "expected_annual_return_range": {
-        "min": 8,
-        "max": 10
+        "min": -2.47,
+        "max": 12.2
       },
-      "expected_volatility": "15%-18%",
-      "expected_volatility_range": {
-        "min": 15,
-        "max": 18
-      },
-      "expected_max_drawdown": "20%-28%",
-      "expected_max_drawdown_range": {
-        "min": 20,
-        "max": 28
-      },
+      "expected_volatility": "13.13%",
+      "expected_max_drawdown": "中位 25.56% / p95 46.71%",
       "horizon": "3-5年",
       "description": "纳斯达克100 25% / 标普500 30% / 红利低波25% / 债券指数10% / 黄金指数5%（518880 小仓位尾部风险/抗通胀分散，不重仓不追高）/ 货币指数5%；不配置沪深300等A股宽基、不配置主动股票/混合基金。纳指与标普500高重叠且均为美元资产，存在汇率、QDII溢价/限购、估值与跟踪误差风险；黄金无现金流、高波动（2022–2026 真实最大回撤约39%），仅作5%避险卫星。",
       "fund_types": {
@@ -243,9 +295,37 @@
         "红利风格集中，可能阶段性跑输其他风格",
         "纳指与标普500高重叠且均为美元资产，存在汇率、QDII溢价/限购风险",
         "指数基金存在跟踪误差、费率与流动性风险",
-        "历史收益不代表未来，预期区间为长期假设，不保证实现，不构成投资建议",
+        "历史收益不代表未来，当前估值下 10 年预期与目标档位均不保证实现，不构成投资建议",
         "黄金无股息/利息、无PE估值，历史波动与回撤大（2022–2026 最大回撤约39%），仅5%小仓位分散，不追高不重仓"
-      ]
+      ],
+      "current_forecast": {
+        "as_of": "2027-01-01",
+        "horizon_years": 10,
+        "runs": 4000,
+        "seed": 42,
+        "scenario": "mean_reversion",
+        "scenario_label": "当前估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入）",
+        "target_annual_return": 10.0,
+        "expected_annual_return": 0.05616519,
+        "annualized_p5": -0.02466203,
+        "annualized_p50": 0.04741965,
+        "annualized_p95": 0.12204699,
+        "prob_target": 0.1209375,
+        "prob_target_label": "P(≥目标档位 10%)",
+        "prob_below_principal": 0.1373125,
+        "max_drawdown_p50": 0.25561008,
+        "max_drawdown_p95": 0.46705566,
+        "expected_volatility": 0.13125319,
+        "backtest_10y": {
+          "start": "2018-12-19",
+          "end": "2026-12-30",
+          "annualized_return": 0.1392219,
+          "annualized_volatility": 0.129261,
+          "max_drawdown": 0.1967102
+        },
+        "summary_text": "目标档位 10% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 4.7% 附近（p5~p95 -2.5%~12.2%，P(≥目标档位) 12.1%）；仅顺风/低估情景下才接近目标。",
+        "note": "目标档位（模型名中的 6%/8%/10%）是命名/目标而非承诺；current_forecast 由 scripts/update_model_forecasts.py 从 10 年前瞻预测（含真实估值均值回归；美股不纳入）与 10 年真实回测自动生成，与 forecast.html / forecast.json 口径一致。"
+      }
     },
     {
       "id": "10d",
@@ -266,21 +346,13 @@
         "标普500": 0.4,
         "红利低波": 0.3
       },
-      "expected_annual_return": "9%-12%",
+      "expected_annual_return": "5.01%（当前估值 10 年中位，非承诺）",
       "expected_annual_return_range": {
-        "min": 9,
-        "max": 12
+        "min": -3.88,
+        "max": 14.31
       },
-      "expected_volatility": "18%-22%",
-      "expected_volatility_range": {
-        "min": 18,
-        "max": 22
-      },
-      "expected_max_drawdown": "30%-40%",
-      "expected_max_drawdown_range": {
-        "min": 30,
-        "max": 40
-      },
+      "expected_volatility": "16.24%",
+      "expected_max_drawdown": "中位 31.83% / p95 55.98%",
       "horizon": "5年以上",
       "description": "纯指数三标的组合（纳斯达克100 30%、标普500 40%、红利低波30%）；不配置沪深300等A股宽基、不配置主动股票/混合基金（本模型不配置黄金）。长期收益潜力高但波动/回撤大，需能承受30%+回撤并长期持有；纳指与标普500重叠度高，历史收益不代表未来。",
       "fund_types": {
@@ -297,9 +369,48 @@
         "红利风格集中，可能阶段性跑输其他风格",
         "纳指与标普500高重叠且均为美元资产，存在汇率、QDII溢价/限购风险",
         "指数基金存在跟踪误差、费率与流动性风险",
-        "历史收益不代表未来，预期区间为长期假设，不保证实现，不构成投资建议",
+        "历史收益不代表未来，当前估值下 10 年预期与目标档位均不保证实现，不构成投资建议",
         "纯权益指数组合，历史最大回撤可能超过30%，需长期持有"
-      ]
+      ],
+      "current_forecast": {
+        "as_of": "2027-01-01",
+        "horizon_years": 10,
+        "runs": 4000,
+        "seed": 42,
+        "scenario": "mean_reversion",
+        "scenario_label": "当前估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入）",
+        "target_annual_return": 10.0,
+        "expected_annual_return": 0.06365822,
+        "annualized_p5": -0.03876941,
+        "annualized_p50": 0.05008515,
+        "annualized_p95": 0.14313965,
+        "prob_target": 0.18525,
+        "prob_target_label": "P(≥目标档位 10%)",
+        "prob_below_principal": 0.1735,
+        "max_drawdown_p50": 0.3183089,
+        "max_drawdown_p95": 0.55977943,
+        "expected_volatility": 0.16236748,
+        "backtest_10y": {
+          "start": "2018-12-19",
+          "end": "2026-12-30",
+          "annualized_return": 0.15859457,
+          "annualized_volatility": 0.16187614,
+          "max_drawdown": 0.24400361
+        },
+        "summary_text": "目标档位 10% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 5.0% 附近（p5~p95 -3.9%~14.3%，P(≥目标档位) 18.5%）；仅顺风/低估情景下才接近目标。",
+        "note": "目标档位（模型名中的 6%/8%/10%）是命名/目标而非承诺；current_forecast 由 scripts/update_model_forecasts.py 从 10 年前瞻预测（含真实估值均值回归；美股不纳入）与 10 年真实回测自动生成，与 forecast.html / forecast.json 口径一致。"
+      }
     }
-  ]
+  ],
+  "forecast_basis": {
+    "as_of": "2027-01-01",
+    "horizon_years": 10,
+    "runs": 4000,
+    "seed": 42,
+    "scenario": "mean_reversion",
+    "scenario_label": "当前估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入）",
+    "backtest_window": "10 年真实复权净值（各基金从实际成立/可得日起）",
+    "generator": "scripts/update_model_forecasts.py",
+    "note": "模型名中的 6%/8%/10% 为目标档位/命名而非承诺；current_forecast / expected_* 字段由脚本从当前 10 年前瞻预测与 10 年真实回测生成，不得手工改写成与 forecast 不一致的静态区间。"
+  }
 }

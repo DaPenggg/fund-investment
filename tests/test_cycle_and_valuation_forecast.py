@@ -266,6 +266,23 @@ class TestUSExcludedFromMeanReversion(unittest.TestCase):
         self.assertIn("included_in_mean_reversion=false", page)
         self.assertIn("仅红利/创业板/科创50", page)
         self.assertIn("不纳入机械估值均值回归", page)
+        # 目标档位（非承诺）+ 当前估值 10 年预期 + P(≥目标档位) + 10 年真实回测
+        for text in (
+            "模型目标档位 vs 当前估值下 10 年预期",
+            "目标档位（命名/非承诺）",
+            "当前估值 10 年中位",
+            "P(≥目标档位)",
+            "10 年末低于本金概率",
+            "10 年真实回测年化",
+            "目标档位 6% 只是命名/目标而非承诺",
+            "目标档位 8% 只是命名/目标而非承诺",
+            "目标档位 10% 只是命名/目标而非承诺",
+            "顺风/低估情景下才接近目标",
+            "3.5%",
+            "10.3%",
+            "+3.42%",
+        ):
+            self.assertIn(text, page)
         scenarios = payload["valuation_scenarios"]
         self.assertIn("美股", scenarios["notes"])
         for mode in ("base", "mean_reversion", "undervalued"):

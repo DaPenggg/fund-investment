@@ -123,6 +123,7 @@ def validate_model_library(library: Mapping[str, Any]) -> None:
         "expected_annual_return",
         "expected_volatility",
         "expected_max_drawdown",
+        "current_forecast",
         "horizon",
         "description",
         "fund_types",
@@ -208,6 +209,67 @@ def validate_model_library(library: Mapping[str, Any]) -> None:
         _check_range(model_id, model, "expected_annual_return", "expected_annual_return_range")
         _check_range(model_id, model, "expected_volatility", "expected_volatility_range")
         _check_range(model_id, model, "expected_max_drawdown", "expected_max_drawdown_range")
+        cf = model.get("current_forecast")
+        if not isinstance(cf, Mapping):
+            raise ModelLibraryError(f"模型 {model_id}: current_forecast 必须是对象")
+        cf_fields = (
+            "target_annual_return",
+            "expected_annual_return",
+            "annualized_p5",
+            "annualized_p50",
+            "annualized_p95",
+            "prob_target",
+            "prob_below_principal",
+            "max_drawdown_p50",
+            "max_drawdown_p95",
+            "expected_volatility",
+        )
+        for field in cf_fields:
+            value = cf.get(field)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+                raise ModelLibraryError(f"模型 {model_id}: current_forecast.{field} 必须是有限数字")
+        if abs(float(cf["target_annual_return"]) - target_value) > 1e-9:
+            raise ModelLibraryError(
+                f"模型 {model_id}: current_forecast.target_annual_return 必须与 target_annual_return 一致"
+            )
+        if not (
+            float(cf["annualized_p5"])
+            <= float(cf["annualized_p50"])
+            <= float(cf["annualized_p95"])
+        ):
+            raise ModelLibraryError(
+                f"模型 {model_id}: current_forecast 年化分位必须满足 p5 <= p50 <= p95"
+            )
+        for field in ("prob_target", "prob_below_principal"):
+            prob = float(cf[field])
+            if prob < 0.0 or prob > 1.0:
+                raise ModelLibraryError(f"模型 {model_id}: current_forecast.{field} 必须在 [0,1]")
+        if not (
+            0.0
+            <= float(cf["max_drawdown_p50"])
+            <= float(cf["max_drawdown_p95"])
+            <= 1.0
+        ):
+            raise ModelLibraryError(
+                f"模型 {model_id}: current_forecast 最大回撤分位必须在 [0,1] 且 p50 <= p95"
+            )
+        if not isinstance(cf.get("summary_text"), str) or not cf["summary_text"].strip():
+            raise ModelLibraryError(f"模型 {model_id}: current_forecast.summary_text 必须是非空字符串")
+        if "非承诺" not in cf["summary_text"] or "目标档位" not in cf["summary_text"]:
+            raise ModelLibraryError(
+                f"模型 {model_id}: current_forecast.summary_text 必须说明目标档位非承诺"
+            )
+        if int(cf.get("horizon_years", 0)) != 10:
+            raise ModelLibraryError(f"模型 {model_id}: current_forecast.horizon_years 必须为 10")
+        backtest = cf.get("backtest_10y")
+        if not isinstance(backtest, Mapping):
+            raise ModelLibraryError(f"模型 {model_id}: current_forecast.backtest_10y 必须是对象")
+        for field in ("annualized_return", "annualized_volatility", "max_drawdown"):
+            value = backtest.get(field)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+                raise ModelLibraryError(
+                    f"模型 {model_id}: current_forecast.backtest_10y.{field} 必须是有限数字"
+                )
         if not isinstance(model.get("horizon"), str) or not model["horizon"].strip():
             raise ModelLibraryError(f"模型 {model_id}: horizon 必须是非空字符串")
         if not isinstance(model.get("description"), str) or not model["description"].strip():
@@ -323,11 +385,35 @@ def format_model_card(model: Mapping[str, Any]) -> str:
         lines.append(f"  条件仓位: {line}")
     if not conditions:
         lines.append("  条件仓位: 无（本模型不配置创业板/科创50条件卫星）")
-    lines.append(
-        f"  预期年化: {model['expected_annual_return']} | "
-        f"预期波动: {model['expected_volatility']} | "
-        f"预期最大回撤: {model['expected_max_drawdown']}"
-    )
+    cf = model.get("current_forecast") or {}
+    target = float(model["target_annual_return"])
+    if cf:
+        lines.append(f"  目标档位: {target:g}%（命名/目标，非承诺）")
+        lines.append(
+            f"  当前估值下 10 年预期: 中位 {float(cf['annualized_p50']) * 100:.2f}% | "
+            f"p5~p95 {float(cf['annualized_p5']) * 100:.2f}%~{float(cf['annualized_p95']) * 100:.2f}% | "
+            f"P(≥目标档位 {target:g}%) {float(cf['prob_target']) * 100:.1f}% | "
+            f"10 年末低于本金 {float(cf['prob_below_principal']) * 100:.1f}%"
+        )
+        lines.append(
+            f"  当前估值下 10 年预期波动/最大回撤: {float(cf['expected_volatility']) * 100:.1f}% / "
+            f"p50 {float(cf['max_drawdown_p50']) * 100:.1f}% · p95 {float(cf['max_drawdown_p95']) * 100:.1f}%"
+        )
+        backtest = cf.get("backtest_10y") or {}
+        if backtest:
+            lines.append(
+                f"  10 年真实回测（{backtest.get('start')}~{backtest.get('end')}）: "
+                f"年化 {float(backtest['annualized_return']) * 100:+.2f}% | "
+                f"波动 {float(backtest['annualized_volatility']) * 100:.1f}% | "
+                f"最大回撤 {float(backtest['max_drawdown']) * 100:.1f}%（交叉验证）"
+            )
+        lines.append(f"  目标档位说明: {cf.get('summary_text', '')}")
+    else:
+        lines.append(
+            f"  当前估值下 10 年预期: {model['expected_annual_return']} | "
+            f"波动: {model['expected_volatility']} | "
+            f"最大回撤: {model['expected_max_drawdown']}"
+        )
     sub = " / ".join(
         f"{key} {_format_weight(value)}"
         for key, value in (model.get("effective_sub_allocation") or model["sub_allocation"]).items()

@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import html
 import json
 from pathlib import Path
@@ -119,6 +120,16 @@ def build_forecast_payload(
         )
         for model in models
     ]
+    library_models = {str(model.get("id")): model for model in library.get("models", [])}
+    for result in results:
+        mid = str((result.get("model") or {}).get("id"))
+        lib_model = library_models.get(mid)
+        if lib_model is not None:
+            result["model"]["target_tier_label"] = (
+                f"目标档位 {float(lib_model.get('target_annual_return', 0)):g}%（命名/目标，非承诺）"
+            )
+            if lib_model.get("current_forecast"):
+                result["model"]["current_forecast"] = copy.deepcopy(lib_model["current_forecast"])
     valuation = evaluate_valuation()
     scen_runs = int(valuation_scenario_runs or max(1200, min(2000, runs // 2)))
     sensitivity_year = 10 if 10 in years_list else max(years_list)
@@ -392,6 +403,75 @@ def _render_valuation_scenarios_html(payload: Mapping[str, Any]) -> str:
     return "\n".join(parts)
 
 
+def _render_model_target_summary_html(payload: Mapping[str, Any]) -> str:
+    results = list(payload.get("models", []))
+    if not results:
+        return ""
+    cycle = payload.get("cycle_analysis") or {}
+    backtests = cycle.get("model_backtests") or {}
+    parts = [
+        '<h3 class="subsection-title">模型目标档位 vs 当前估值下 10 年预期（目标档位是命名/目标，非承诺）</h3>'
+    ]
+    parts.append(
+        '<div class="note"><strong>目标档位 ≠ 承诺收益：</strong>模型名中的 6%/8%/10% 只是目标档位/命名；'
+        '当前估值下 10 年预期更可能落在下表「当前估值 10 年中位」附近，只有顺风/低估情景下才接近目标档位。'
+        '同时列出 10 年真实回测（各基金从实际成立/可得日起，历史不代表未来）作为交叉验证；'
+        '当前前瞻含估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入），4000 次 seed=42。</div>'
+    )
+    parts.append(
+        '<div class="table-wrap"><table><thead><tr>'
+        '<th>模型</th><th>目标档位（命名/非承诺）</th><th class="num">当前估值 10 年中位</th>'
+        '<th class="num">10 年 p5~p95</th><th class="num">P(≥目标档位)</th>'
+        '<th class="num">10 年末低于本金概率</th><th class="num">10 年真实回测年化</th>'
+        '<th class="num">回测波动 / 最大回撤</th><th>目标档位说明</th>'
+        '</tr></thead><tbody>'
+    )
+    for result in results:
+        model = result.get("model", {})
+        mid = str(model.get("id"))
+        target = float(model.get("target_annual_return") or 0)
+        horizon = (result.get("horizons") or {}).get("10", {})
+        ann = horizon.get("annualized_return", {})
+        probs = horizon.get("target_probabilities", {})
+        prob_key = f"{target:g}%"
+        prob_target = probs.get(prob_key)
+        below = horizon.get("below_principal_probability", horizon.get("loss_probability"))
+        cf = model.get("current_forecast") or {}
+        bt = (backtests.get(mid) or {}).get("long") or cf.get("backtest_10y") or {}
+        if cf.get("summary_text"):
+            summary_text = str(cf["summary_text"])
+        else:
+            summary_text = (
+                f"目标档位 {target:g}% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 "
+                f"{_fmt_pct(ann.get('p50'), 1)} 附近（p5~p95 {_fmt_pct(ann.get('p5'), 1)}~{_fmt_pct(ann.get('p95'), 1)}，"
+                f"P(≥目标档位) {_fmt_pct(prob_target, 1)}）；仅顺风/低估情景下才接近目标。"
+            )
+        bt_ret = bt.get("annualized_return")
+        bt_vol = bt.get("annualized_volatility")
+        bt_mdd = bt.get("max_drawdown")
+        bt_text = "-"
+        if bt_ret is not None:
+            bt_text = f"{float(bt_ret) * 100:+.2f}%"
+        bt_risk = "-"
+        if bt_vol is not None and bt_mdd is not None:
+            bt_risk = f"{_fmt_pct(bt_vol, 1)} / -{_fmt_pct(bt_mdd, 1)}"
+        parts.append(
+            "<tr>"
+            f"<td><strong>{_esc(mid)}</strong> {_esc(model.get('name'))}</td>"
+            f"<td>{target:g}%（命名/目标，非承诺）</td>"
+            f"<td class=\"num\"><strong>{_fmt_pct(ann.get('p50'), 2)}</strong></td>"
+            f"<td class=\"num\">{_fmt_pct(ann.get('p5'), 2)} ~ {_fmt_pct(ann.get('p95'), 2)}</td>"
+            f"<td class=\"num\"><strong>{_fmt_pct(prob_target, 1)}</strong></td>"
+            f"<td class=\"num\">{_fmt_pct(below, 1)}</td>"
+            f"<td class=\"num\">{bt_text}</td>"
+            f"<td class=\"num\">{bt_risk}</td>"
+            f"<td class=\"small\">{_esc(summary_text)}</td>"
+            "</tr>"
+        )
+    parts.append("</tbody></table></div>")
+    return "\n".join(parts)
+
+
 def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
     """渲染可内嵌的「前瞻预测 / 情景与概率」HTML 板块（不含外部依赖）。"""
     results = list(payload.get("models", []))
@@ -420,6 +500,7 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
         "不构成投资建议；历史 NAV 表现与前瞻假设分开表述，不混淆。实际收益可能大幅偏离甚至为负。"
         ' 历史 2022–2026 是红利/美股/黄金相对顺风的窗口，不能把短窗口高收益线性外推到 10 年。</div>'
     )
+    parts.append(_render_model_target_summary_html(payload))
     parts.append(f'<p class="muted small">{_esc(payload.get("preference_note") or PREFERENCE_NOTE)}</p>')
     valuation = payload.get("valuation") or {}
     if isinstance(valuation, Mapping) and valuation.get("indices"):
@@ -475,7 +556,7 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
             parts.append(
                 "<tr>"
                 f"<td><strong>{_esc(model.get('id'))}</strong> {_esc(model.get('name'))}"
-                f"<div class=\"muted small\">目标年化 {_esc(model.get('target_annual_return'))}% · "
+                f"<div class=\"muted small\">目标档位 {_esc(model.get('target_annual_return'))}%（命名/目标，非承诺） · "
                 f"{_esc(model.get('risk_level'))}"
                 + "".join(
                     f"<div class=\"muted small\">{_esc(line)}</div>"

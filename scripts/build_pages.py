@@ -488,14 +488,41 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         cond_lines = model.get("conditional_display") or []
         cond_text = "；".join(cond_lines) if cond_lines else "无（不配置创业板/科创50条件卫星）"
         sub = model.get("effective_sub_allocation") or model.get("sub_allocation") or {}
+        cf = model.get("current_forecast") or {}
+        bt = cf.get("backtest_10y") or {}
+        target = model.get("target_annual_return")
+        target_cell = f"目标档位 {float(target):g}%（命名/目标，非承诺）"
+        if cf:
+            forecast_cell = (
+                f"中位 {_format_pct(cf.get('annualized_p50'))}，"
+                f"p5~p95 {_format_pct(cf.get('annualized_p5'))}~{_format_pct(cf.get('annualized_p95'))}"
+            )
+            prob_cell = (
+                f"P(≥{float(target):g}%) {_format_pct(cf.get('prob_target'))}<br>"
+                f"10 年末低于本金 {_format_pct(cf.get('prob_below_principal'))}"
+            )
+            backtest_cell = (
+                f"年化 {_format_pct(bt.get('annualized_return'))}，"
+                f"波动 {_format_pct(bt.get('annualized_volatility'))}，"
+                f"最大回撤 {_format_pct(bt.get('max_drawdown'))}"
+                + (f"<br><span class=\"muted\">{html.escape(str(bt.get('start')))}~{html.escape(str(bt.get('end')))}</span>" if bt.get('start') else "")
+            )
+            summary_cell = str(cf.get("summary_text") or "")
+        else:
+            forecast_cell = str(model.get("expected_annual_return"))
+            prob_cell = "-"
+            backtest_cell = "-"
+            summary_cell = "目标档位只是命名/目标而非承诺。"
         models_rows.append(
             "<tr>"
             f"<td><strong>{html.escape(str(model.get('id')))}</strong></td>"
             f"<td>{html.escape(str(model.get('name')))}</td>"
             f"<td>{html.escape(str(model.get('risk_level')))}</td>"
-            f"<td>{html.escape(str(model.get('expected_annual_return')))}</td>"
-            f"<td>{html.escape(str(model.get('expected_volatility')))}</td>"
-            f"<td>{html.escape(str(model.get('expected_max_drawdown')))}</td>"
+            f"<td>{html.escape(target_cell)}</td>"
+            f"<td>{html.escape(forecast_cell)}</td>"
+            f"<td>{html.escape(prob_cell)}</td>"
+            f"<td>{html.escape(backtest_cell)}</td>"
+            f"<td class=\"small\">{html.escape(summary_cell)}</td>"
             f"<td>{html.escape(str(model.get('horizon')))}</td>"
             f"<td>{html.escape(' / '.join(cat_items))}</td>"
             f"<td>{html.escape(' / '.join(f'{k} {_format_pct(v)}' for k, v in sub.items() if float(v) > 1e-12))}</td>"
@@ -609,11 +636,11 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   <h2 class="section-title">纯指数基金模型组合（6% / 8% / 10%）</h2>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>ID</th><th>名称</th><th>风险</th><th>目标年化</th><th>预期波动</th><th>预期最大回撤</th><th>建议持有</th><th>有效类别权重</th><th>有效子类参考</th><th>条件仓位状态</th></tr></thead>
+      <thead><tr><th>ID</th><th>名称</th><th>风险</th><th>目标档位（命名/非承诺）</th><th>当前估值下 10 年预期（中位，p5~p95）</th><th>P(≥目标档位) / 10 年末低于本金</th><th>10 年真实回测（年化 / 波动 / 最大回撤）</th><th>目标档位说明</th><th>建议持有</th><th>有效类别权重</th><th>有效子类参考</th><th>条件仓位状态</th></tr></thead>
       <tbody>{''.join(models_rows)}</tbody>
     </table>
   </div>
-  <p class="doc-footer">全部模型只使用被动指数基金/ETF/指数联接/QDII 指数/债券指数/货币或同业存单指数，不配置主动管理型基金；预期收益、波动与最大回撤均为长期假设区间，不保证未来表现，不构成投资建议。</p>
+  <p class="doc-footer">全部模型只使用被动指数基金/ETF/指数联接/QDII 指数/债券指数/货币或同业存单指数，不配置主动管理型基金。模型名中的 6%/8%/10% 只是<b>目标档位/命名而非承诺</b>；当前估值下 10 年预期由 10 年前瞻预测（4000 次，seed=42；仅红利/创业板/科创50 纳入估值均值回归，美股不纳入）与 10 年真实回测自动生成/校验，历史回测不代表未来，不构成投资建议。</p>
 
   <h2 class="section-title">用户偏好、条件卫星、真实估值与黄金 5% 避险卫星</h2>
   <div class="card">

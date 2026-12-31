@@ -398,6 +398,7 @@ td.num { font-variant-numeric: tabular-nums; }
 .risk-balanced { background: var(--warn-bg); color: var(--warn); }
 .risk-aggressive { background: var(--negative-bg); color: var(--negative); }
 .model-meta { color: var(--muted); font-size: 12px; }
+.model-forecast-note { font-size: 11.5px; color: var(--text); background: var(--info-bg); border-radius: 8px; padding: 7px 9px; line-height: 1.55; }
 .model-desc { margin: 0; color: var(--text); font-size: 12.5px; line-height: 1.6; }
 .model-stack { height: 16px; border-radius: 6px; overflow: hidden; display: flex; background: var(--surface-3); }
 .model-stack-seg { height: 100%; min-width: 0; }
@@ -687,7 +688,7 @@ td.num { font-variant-numeric: tabular-nums; }
       <div class="section-head">
         <div>
           <h2 id="models-title">模型组合推荐（纯指数基金）</h2>
-          <p>仅使用红利、海外（纳指100/标普500）、债券、货币指数基金，以及仅在低估时配置的创业板/科创50条件卫星；黄金 518880 仅作为 10a/10c 各 5% 小仓位避险卫星（不加入 6a/8a/10d）；不配置A股宽基</p>
+          <p>仅使用红利、海外（纳指100/标普500）、债券、货币指数基金，以及仅在低估时配置的创业板/科创50条件卫星；黄金 518880 仅作为 10a/10c 各 5% 小仓位避险卫星（不加入 6a/8a/10d）；不配置A股宽基。模型名中的 6%/8%/10% 是<b>目标档位（命名/非承诺）</b>，同时展示当前估值下 10 年预期中位、p5~p95、P(≥目标档位)、低于本金概率与 10 年真实回测交叉验证。</p>
         </div>
         <div class="model-controls">
           <div class="chip-row" id="model-filter" role="group" aria-label="模型目标收益筛选">
@@ -1711,19 +1712,40 @@ __STATIC_BOOTSTRAP__
           var riskItems = (model.risks || []).map(function (risk) {
             return '<li>' + esc(risk) + '</li>';
           }).join('');
+          var cf = model.current_forecast || {};
+          var bt = cf.backtest_10y || {};
+          var target = Number(model.target_annual_return);
+          var metricsHtml;
+          if (cf && cf.annualized_p50 !== undefined) {
+            metricsHtml = '<div class="model-metrics">' +
+              '<div class="model-metric"><span>当前估值 10 年中位</span><strong>' + fmtPct(cf.annualized_p50, {digits: 2}) + '</strong></div>' +
+              '<div class="model-metric"><span>10 年 p5~p95</span><strong>' + fmtPct(cf.annualized_p5, {digits: 2}) + '~' + fmtPct(cf.annualized_p95, {digits: 2}) + '</strong></div>' +
+              '<div class="model-metric"><span>P(≥目标档位 ' + esc(target) + '%)</span><strong>' + fmtPct(cf.prob_target, {digits: 1}) + '</strong></div>' +
+              '<div class="model-metric"><span>10 年末低于本金概率</span><strong>' + fmtPct(cf.prob_below_principal, {digits: 1}) + '</strong></div>' +
+              '<div class="model-metric"><span>预期波动（年化）</span><strong>' + fmtPct(cf.expected_volatility, {digits: 1}) + '</strong></div>' +
+              '<div class="model-metric"><span>最大回撤 p50/p95</span><strong>' + fmtPct(cf.max_drawdown_p50, {digits: 1}) + ' / ' + fmtPct(cf.max_drawdown_p95, {digits: 1}) + '</strong></div>' +
+              '<div class="model-metric"><span>10 年真实回测年化（交叉验证）</span><strong>' + fmtPct(bt.annualized_return, {digits: 2, signed: true}) + '</strong></div>' +
+              '<div class="model-metric"><span>回测波动 / 最大回撤</span><strong>' + fmtPct(bt.annualized_volatility, {digits: 1}) + ' / ' + fmtPct(bt.max_drawdown, {digits: 1}) + '</strong></div>' +
+            '</div>';
+          } else {
+            metricsHtml = '<div class="model-metrics">' +
+              '<div class="model-metric"><span>当前估值 10 年预期</span><strong>' + esc(model.expected_annual_return) + '</strong></div>' +
+              '<div class="model-metric"><span>预期波动</span><strong>' + esc(model.expected_volatility) + '</strong></div>' +
+              '<div class="model-metric"><span>预期最大回撤</span><strong>' + esc(model.expected_max_drawdown) + '</strong></div>' +
+            '</div>';
+          }
+          var summaryText = cf.summary_text || ('目标档位 ' + target + '% 只是命名/目标而非承诺，当前估值下 10 年更可能落在中位附近；仅顺风/低估情景下才接近目标。');
+          var backtestLine = bt && bt.start ? '<div class="muted small">10 年真实回测区间 ' + esc(bt.start) + ' ~ ' + esc(bt.end) + '（与前瞻分开表述，历史不代表未来，仅作交叉验证）。</div>' : '';
           return '<article class="model-card">' +
             '<div class="model-head"><div><span class="model-id">' + esc(model.id) + '</span>' +
             '<h3>' + esc(model.name) + '</h3></div>' +
             '<span class="risk-badge ' + riskClass(model.risk_level) + '">' + esc(model.risk_level) + '</span></div>' +
-            '<div class="model-meta">目标年化 ' + esc(model.target_annual_return) + '% · 建议持有 ' + esc(model.horizon) + ' · 纯指数基金</div>' +
+            '<div class="model-meta">目标档位 ' + esc(model.target_annual_return) + '%（命名/目标，非承诺） · 建议持有 ' + esc(model.horizon) + ' · 纯指数基金</div>' +
             '<p class="model-desc">' + esc(model.description) + '</p>' +
             '<div class="model-stack">' + stack + '</div>' +
             '<div class="model-cat-list">' + catList + '</div>' +
-            '<div class="model-metrics">' +
-              '<div class="model-metric"><span>预期年化</span><strong>' + esc(model.expected_annual_return) + '</strong></div>' +
-              '<div class="model-metric"><span>预期波动</span><strong>' + esc(model.expected_volatility) + '</strong></div>' +
-              '<div class="model-metric"><span>预期最大回撤</span><strong>' + esc(model.expected_max_drawdown) + '</strong></div>' +
-            '</div>' +
+            metricsHtml +
+            '<div class="model-forecast-note">' + esc(summaryText) + backtestLine + '</div>' +
             condHtml +
             '<div class="model-sub"><span class="model-sub-label">有效子类权重</span>' + subTags + '</div>' +
             (riskItems ? '<div class="model-risks"><strong>风险提示</strong><ul>' + riskItems + '</ul></div>' : '') +

@@ -17,6 +17,8 @@ from pathlib import Path
 from fund_portfolio.analysis import analyze_portfolio
 from fund_portfolio.categories import INDEX_CATEGORIES
 from fund_portfolio.data import load_nav_csv, load_portfolio
+from fund_portfolio.forecast import build_forecast
+from fund_portfolio.history_cycle import build_cycle_analysis
 from fund_portfolio.model_portfolios import (
     CATEGORIES,
     RISK_LEVELS,
@@ -98,22 +100,38 @@ class TestIndexModelLibrary(unittest.TestCase):
         for model_id in ("10a", "10c", "10d"):
             self.assertEqual(models[model_id]["risk_level"], "进取")
             self.assertEqual(models[model_id]["target_annual_return"], 10)
-        # 目标区间按用户要求
-        self.assertEqual(models["6a"]["expected_annual_return"], "5.5%-6.5%")
-        self.assertEqual(models["6a"]["expected_volatility"], "6%-8%")
-        self.assertEqual(models["6a"]["expected_max_drawdown"], "8%-10%")
+        # 模型名中的 6%/8%/10% 只是目标档位；旧的过时静态区间必须移除，改为当前前瞻/回测导出的 current_forecast
+        for model_id, model in models.items():
+            target = model["target_annual_return"]
+            cf = model["current_forecast"]
+            self.assertIn("目标档位", cf["summary_text"])
+            self.assertIn("非承诺", cf["summary_text"])
+            self.assertAlmostEqual(cf["target_annual_return"], target)
+            self.assertEqual(cf["horizon_years"], 10)
+            self.assertEqual(cf["scenario"], "mean_reversion")
+            self.assertEqual(cf["runs"], 4000)
+            self.assertEqual(cf["seed"], 42)
+            self.assertLessEqual(cf["annualized_p5"], cf["annualized_p50"])
+            self.assertLessEqual(cf["annualized_p50"], cf["annualized_p95"])
+            self.assertIn("backtest_10y", cf)
+            self.assertIn("annualized_return", cf["backtest_10y"])
+            self.assertNotIn("expected_volatility_range", model)
+            self.assertNotIn("expected_max_drawdown_range", model)
         self.assertEqual(models["6a"]["horizon"], "1-3年")
-        self.assertEqual(models["8a"]["expected_annual_return"], "7%-8.5%")
-        self.assertEqual(models["8a"]["expected_volatility"], "11%-13%")
-        self.assertEqual(models["8a"]["expected_max_drawdown"], "12%-16%")
         self.assertEqual(models["8a"]["horizon"], "1-3年")
-        self.assertEqual(models["10a"]["expected_annual_return"], "8.5%-11%")
-        self.assertEqual(models["10a"]["expected_volatility"], "15%-18%")
-        self.assertEqual(models["10a"]["expected_max_drawdown"], "20%-25%")
         self.assertEqual(models["10a"]["horizon"], "3-5年")
-        self.assertEqual(models["10c"]["expected_annual_return"], "8%-10%")
-        self.assertEqual(models["10d"]["expected_annual_return"], "9%-12%")
+        self.assertAlmostEqual(models["6a"]["current_forecast"]["annualized_p50"], 0.03491655, places=5)
+        self.assertAlmostEqual(models["6a"]["current_forecast"]["prob_target"], 0.1031875, places=5)
+        self.assertAlmostEqual(
+            models["6a"]["current_forecast"]["backtest_10y"]["annualized_return"], 0.03424218, places=6
+        )
+        self.assertAlmostEqual(
+            models["6a"]["current_forecast"]["backtest_10y"]["max_drawdown"], 0.05366927, places=6
+        )
         library_text = json.dumps(self.library, ensure_ascii=False)
+        old_static_ranges = ("5.5%-6.5%", "7%-8.5%", "8.5%-11%", "9%-12%")
+        for old in old_static_ranges:
+            self.assertNotIn(old, library_text)
         self.assertNotIn("股票型", library_text)
         self.assertNotIn("混合型", library_text)
         self.assertIn("黄金指数", library_text)
@@ -479,6 +497,73 @@ class TestIndexModelExport(unittest.TestCase):
         self.assertTrue(all(item["category"] in INDEX_CATEGORIES for item in exported["funds"]))
 
 
+class TestModelForecastConsistency(unittest.TestCase):
+    def test_current_forecast_matches_forecast_and_backtest(self) -> None:
+        library = load_model_library()
+        cycle = build_cycle_analysis()
+        backtests = cycle.get("model_backtests") or {}
+        for model in library["models"]:
+            mid = model["id"]
+            cf = model["current_forecast"]
+            result = build_forecast(
+                model_id=mid,
+                years=[10],
+                runs=4000,
+                seed=42,
+                valuation_mode="mean_reversion",
+            )
+            horizon = result["horizons"]["10"]
+            ann = horizon["annualized_return"]
+            mdd = horizon["max_drawdown"]
+            target = model["target_annual_return"]
+            prob = horizon["target_probabilities"][f"{target:g}%"]
+            self.assertAlmostEqual(cf["expected_annual_return"], result["expected_annual_return_by_horizon"]["10"], places=7)
+            self.assertAlmostEqual(cf["annualized_p5"], ann["p5"], places=7)
+            self.assertAlmostEqual(cf["annualized_p50"], ann["p50"], places=7)
+            self.assertAlmostEqual(cf["annualized_p95"], ann["p95"], places=7)
+            self.assertAlmostEqual(cf["prob_target"], prob, places=7)
+            self.assertAlmostEqual(
+                cf["prob_below_principal"],
+                horizon["below_principal_probability"],
+                places=7,
+            )
+            self.assertAlmostEqual(cf["max_drawdown_p50"], mdd["p50"], places=7)
+            self.assertAlmostEqual(cf["max_drawdown_p95"], mdd["p95"], places=7)
+            self.assertAlmostEqual(cf["expected_volatility"], result["expected_volatility"], places=7)
+            long_bt = backtests[mid]["long"]
+            self.assertAlmostEqual(
+                cf["backtest_10y"]["annualized_return"], long_bt["annualized_return"], places=6
+            )
+            self.assertAlmostEqual(
+                cf["backtest_10y"]["annualized_volatility"], long_bt["annualized_volatility"], places=6
+            )
+            self.assertAlmostEqual(
+                cf["backtest_10y"]["max_drawdown"], long_bt["max_drawdown"], places=6
+            )
+            self.assertEqual(cf["backtest_10y"]["start"], long_bt["start"])
+            self.assertEqual(cf["backtest_10y"]["end"], long_bt["end"])
+        # 6a 真实回测与文档/页面口径一致（约 +3.42% / 3.9% / -5.4%）
+        cf6a = next(m for m in library["models"] if m["id"] == "6a")["current_forecast"]
+        self.assertAlmostEqual(cf6a["backtest_10y"]["annualized_return"], 0.0342, places=3)
+        self.assertAlmostEqual(cf6a["backtest_10y"]["annualized_volatility"], 0.0389, places=3)
+        self.assertAlmostEqual(cf6a["backtest_10y"]["max_drawdown"], 0.0537, places=3)
+
+    def test_invalid_current_forecast_rejected(self) -> None:
+        library = load_model_library()
+        bad = copy.deepcopy(library)
+        del bad["models"][0]["current_forecast"]
+        with self.assertRaises(ModelLibraryError):
+            validate_model_library(bad)
+        bad2 = copy.deepcopy(library)
+        bad2["models"][0]["current_forecast"]["annualized_p50"] = 0.99
+        with self.assertRaises(ModelLibraryError):
+            validate_model_library(bad2)
+        bad3 = copy.deepcopy(library)
+        bad3["models"][0]["current_forecast"]["summary_text"] = "目标 6%"
+        with self.assertRaises(ModelLibraryError):
+            validate_model_library(bad3)
+
+
 class TestModelsCli(unittest.TestCase):
     def run_cli(self, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -760,6 +845,13 @@ class TestModelsWeb(unittest.TestCase):
             "货币指数",
             "载入此组合",
             "preference-section",
+            "目标档位",
+            "非承诺",
+            "当前估值 10 年中位",
+            "P(≥目标档位",
+            "10 年末低于本金概率",
+            "10 年真实回测年化",
+            "当前估值下 10 年更可能落在",
         ):
             self.assertIn(expected, body)
         self.assertNotIn("股票型", body)
