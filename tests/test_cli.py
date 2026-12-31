@@ -37,7 +37,7 @@ class TestCliSmoke(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         data = json.loads(proc.stdout)
-        self.assertEqual(data["portfolio"]["name"], "稳健增长示例组合")
+        self.assertEqual(data["portfolio"]["name"], "核心指数示例组合（真实数据）")
         self.assertEqual(data["portfolio"]["frequency"], "daily")
         self.assertEqual(len(data["allocation"]["funds"]), 5)
         self.assertEqual(len(data["performance"]["funds"]), 5)

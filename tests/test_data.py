@@ -120,7 +120,7 @@ class TestNavLoading(unittest.TestCase):
 
     def test_load_sample_nav(self) -> None:
         nav = load_nav_csv(ROOT / "data" / "sample_nav.csv")
-        self.assertEqual(set(nav.keys()), {"110020", "161725", "000171", "000198", "163402"})
+        self.assertEqual(set(nav.keys()), {"510300", "510500", "512890", "511010", "511880"})
         for series in nav.values():
             self.assertGreater(len(series.dates), 400)
             self.assertEqual(series.dates, sorted(series.dates))

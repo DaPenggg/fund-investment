@@ -77,7 +77,7 @@ class TestDashboardWeb(unittest.TestCase):
         initial = json.loads(match.group(1))
         self.assertIn("nav_series", initial)
         self.assertIn("rebalance", initial)
-        self.assertEqual(initial["portfolio"]["name"], "稳健增长示例组合")
+        self.assertEqual(initial["portfolio"]["name"], "核心指数示例组合（真实数据）")
 
     def test_dashboard_api_structure(self) -> None:
         status, headers, body = self.get("/api/dashboard?risk_free_rate=0.02&cash=0")
@@ -94,7 +94,7 @@ class TestDashboardWeb(unittest.TestCase):
             "rebalance",
         ):
             self.assertIn(key, data)
-        self.assertEqual(data["portfolio"]["name"], "稳健增长示例组合")
+        self.assertEqual(data["portfolio"]["name"], "核心指数示例组合（真实数据）")
         self.assertEqual(data["portfolio"]["frequency"], "daily")
         self.assertEqual(data["portfolio"]["risk_free_rate"], 0.02)
         self.assertEqual(len(data["allocation"]["funds"]), 5)
@@ -104,11 +104,11 @@ class TestDashboardWeb(unittest.TestCase):
         self.assertEqual(len(data["correlation"]["matrix"]), 5)
         self.assertTrue(data["diversification"]["hints"])
         nav = data["nav_series"]
-        self.assertEqual(len(nav["dates"]), 783)
-        self.assertEqual(len(nav["portfolio"]), 783)
+        self.assertEqual(len(nav["dates"]), 1214)
+        self.assertEqual(len(nav["portfolio"]), 1214)
         self.assertAlmostEqual(nav["portfolio"][0], 1.0)
         for code in data["correlation"]["codes"]:
-            self.assertEqual(len(nav["funds"][code]), 783)
+            self.assertEqual(len(nav["funds"][code]), 1214)
         self.assertEqual(data["rebalance"]["mode"], "rebalance")
 
     def test_dashboard_api_cash_rebalance(self) -> None:
@@ -178,7 +178,7 @@ class TestDashboardWeb(unittest.TestCase):
         data = build_dashboard_data(self.portfolio, self.nav_data, 0.01, 0.0)
         self.assertEqual(data["portfolio"]["risk_free_rate"], 0.01)
         self.assertEqual(data["query"], {"risk_free_rate": 0.01, "cash": 0.0})
-        self.assertEqual(len(data["nav_series"]["dates"]), 783)
+        self.assertEqual(len(data["nav_series"]["dates"]), 1214)
         # 数据可直接 JSON 序列化
         json.dumps(data, ensure_ascii=False)
 

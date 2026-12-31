@@ -39,8 +39,8 @@ from fund_portfolio.templates import render_dashboard_html
 from fund_portfolio.web import build_dashboard_data
 
 DATA_AS_OF_NOTE = (
-    "示例数据为合成/演示用途（截至 2026-12-31，2027 视角；真实行情数据待接入同花顺 MCP key，当前未配置），"
-    "仅用于研究学习，不构成投资建议。"
+    "真实数据来源：天天基金/东方财富 · 截至 2026-12-31 · 仅研究演示，不构成投资建议；"
+    "历史业绩不代表未来。行情与筛选基于真实指数基金复权净值与元数据（跟踪误差辅助使用腾讯行情/基准指数）。"
 )
 
 SITE_CSS = """
@@ -488,12 +488,12 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     <div class="badge-row">
       <span class="badge">数据截至 2026-12-31（2027 视角）</span>
       <span class="badge">仅被动指数基金 / ETF / 指数联接 / QDII 指数 / 债券指数 / 货币指数</span>
-      <span class="badge">合成演示数据</span>
+      <span class="badge">真实指数基金数据 · 天天基金/东方财富</span>
     </div>
     <div class="cards">
       <div class="card">
         <h3>📊 纯指数基金仪表盘</h3>
-        <p>内联最新示例数据的静态交互页：组合配置、7 套指数模型、净值走势、持仓、相关性、再平衡与指数基金池筛选结果。</p>
+        <p>内联真实指数基金数据的静态交互页：组合配置、7 套指数模型、净值走势、持仓、相关性、再平衡与指数基金池筛选结果。</p>
         <a class="btn" href="dashboard.html">打开静态仪表盘 →</a>
       </div>
       <div class="card">
@@ -518,7 +518,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     <div class="stat"><span>示例组合</span><strong>{html.escape(str(meta.get("name", "-")))}</strong><span>截至 {html.escape(str(meta.get("as_of", "-")))}</span></div>
     <div class="stat"><span>示例组合当前总市值</span><strong>{float(total_value):,.2f} CNY</strong></div>
     <div class="stat"><span>纯指数模型组合</span><strong>{len(models)} 套</strong><span>6% / 8% / 10%</span></div>
-    <div class="stat"><span>指数基金池</span><strong>{len(bundle["screen_result"].get("pass", []))} 通过 / {len(rejected)} 被拒</strong><span>共 {len(bundle["screen_result"].get("pass", [])) + len(rejected)} 只合成指数基金</span></div>
+    <div class="stat"><span>指数基金池</span><strong>{len(bundle["screen_result"].get("pass", []))} 通过 / {len(rejected)} 被拒</strong><span>共 {len(bundle["screen_result"].get("pass", [])) + len(rejected)} 只真实指数基金</span></div>
     <div class="stat"><span>RSI 当前生产版本</span><strong>{html.escape(str(rsi_version))}</strong><span>{rsi_events_count} 条审计事件</span></div>
   </div>
 
@@ -536,11 +536,11 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   <h2 class="section-title">指数基金池（{html.escape(str(bundle["fund_pool"].get("rule", "index_strict")))}，截至 {html.escape(str(bundle["fund_pool"].get("as_of", "-")))}）</h2>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>指数类别</th><th>通过示例（合成）</th><th class="num">通过数</th><th class="num">被拒数</th></tr></thead>
+      <thead><tr><th>指数类别</th><th>通过基金（真实数据）</th><th class="num">通过数</th><th class="num">被拒数</th></tr></thead>
       <tbody>{''.join(pool_rows)}</tbody>
     </table>
   </div>
-  <p class="doc-footer">指数基金池只筛选被动指数基金；被拒原因（成立不足、规模、费率、跟踪误差、折溢价等）可在静态仪表盘的「选基 / 指数基金池」区块查看。合成示例数据非真实净值，不构成投资建议。</p>
+  <p class="doc-footer">指数基金池只筛选被动指数基金；被拒原因（成立不足、规模、费率、跟踪误差、折溢价等）可在静态仪表盘的「选基 / 指数基金池」区块查看。真实数据来源：天天基金/东方财富 · 截至 2026-12-31 · 仅研究演示，不构成投资建议；历史业绩不代表未来。</p>
 
   <h2 class="section-title">本地运行</h2>
   <div class="card">
@@ -548,7 +548,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     <pre><code>python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --host 127.0.0.1 --port 8765
 python3 scripts/build_pages.py --out site_dist
 python3 -m unittest discover -s tests -v</code></pre>
-    <p>真实行情数据仍需接入同花顺 MCP key（当前未配置）；本页面及仓库内容仅用于研究学习，不构成投资建议。</p>
+    <p>真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来。</p>
   </div>
 </main>
 """

@@ -563,7 +563,7 @@ td.num { font-variant-numeric: tabular-nums; }
     <div class="section-head">
       <div>
         <h2 id="screening-title">选基 / 指数基金池</h2>
-        <p>仅被动指数基金/ETF/联接/QDII指数/债券指数/货币或同业存单指数：硬性门槛 + 指数类别相对排名 / 综合打分 + 相关性去重（合成示例数据）</p>
+        <p>仅被动指数基金/ETF/联接/QDII指数/债券指数/货币或同业存单指数：硬性门槛 + 指数类别相对排名 / 综合打分 + 相关性去重（真实数据截至 2026-12-31）</p>
       </div>
       <div class="chip-row" id="screen-rule-filter" role="group" aria-label="筛选规则">
         <button type="button" class="chip" data-screen-rule="index">指数筛选</button>
@@ -1706,7 +1706,7 @@ __STATIC_BOOTSTRAP__
       if (STATIC_MODE) {
         var noteEl = $('static-note');
         if (noteEl) {
-          noteEl.textContent = '静态演示页：数据为合成示例（截至 2026-12-31，真实数据待接入同花顺 MCP key），仅研究学习、不构成投资建议。模型组合载入使用内联数据；实时再平衡刷新、指数筛选交互与 Markdown 报告下载请在本地运行 python3 -m fund_portfolio serve。';
+          noteEl.textContent = '静态演示页：真实数据来源：天天基金/东方财富 · 截至 2026-12-31 · 仅研究演示，不构成投资建议；历史业绩不代表未来。模型组合载入使用内联数据；实时再平衡刷新、指数筛选交互与 Markdown 报告下载请在本地运行 python3 -m fund_portfolio serve。';
           noteEl.classList.remove('hidden');
         }
         ['cash-input', 'rf-input', 'refresh-btn'].forEach(function (id) {
