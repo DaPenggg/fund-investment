@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>基金投资研究 · 纯指数基金组合与 RSI 自我进化</title>
+<style>
+:root {
+  --bg: #f4f6fb; --surface: #ffffff; --surface-2: #f8fafc; --border: #e2e8f0;
+  --text: #0f172a; --muted: #64748b; --accent: #4f46e5; --accent-2: #0d9488;
+  --warn-bg: rgba(217,119,6,.12); --warn: #b45309;
+  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 10px 28px rgba(15,23,42,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #080e1a; --surface: #101a2e; --surface-2: #0d1627; --border: #1f2d47;
+    --text: #e6edf7; --muted: #94a3b8; --accent: #818cf8; --accent-2: #2dd4bf;
+    --warn-bg: rgba(251,191,36,.12); --warn: #fbbf24;
+    --shadow: 0 1px 2px rgba(0,0,0,.25), 0 12px 30px rgba(0,0,0,.28);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; color: var(--text);
+  background: radial-gradient(1100px 500px at 8% -10%, rgba(99,102,241,.10), transparent 60%), var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  line-height: 1.7; font-size: 15px;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.site-nav {
+  max-width: 1180px; margin: 0 auto; padding: 14px 20px 0;
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+  font-size: 13px;
+}
+.site-nav .brand { font-weight: 700; color: var(--text); margin-right: 8px; }
+.site-nav a { padding: 5px 10px; border-radius: 999px; color: var(--muted); }
+.site-nav a.active, .site-nav a:hover { background: var(--surface); color: var(--text); text-decoration: none; box-shadow: var(--shadow); }
+.site-wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 56px; }
+.site-hero { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 28px; box-shadow: var(--shadow); }
+.site-hero h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -.02em; }
+.site-hero p { margin: 6px 0; color: var(--muted); }
+.badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.badge { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 18px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); }
+.card h2, .card h3 { margin-top: 0; }
+.card p { color: var(--muted); font-size: 13px; margin: 6px 0 12px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 18px 0; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.stat span { color: var(--muted); font-size: 12px; display: block; }
+.stat strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #fff; border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600; }
+.btn:hover { text-decoration: none; filter: brightness(1.05); }
+.btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { background: var(--surface-2); color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.section-title { margin: 26px 0 8px; font-size: 18px; }
+.note { border-radius: 12px; padding: 12px 16px; background: var(--warn-bg); color: var(--warn); font-size: 13px; margin: 16px 0; }
+.doc {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+  padding: 28px 34px; box-shadow: var(--shadow);
+}
+.doc h1 { font-size: 28px; margin: 0 0 14px; }
+.doc h2 { font-size: 22px; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.doc h3 { font-size: 17px; margin: 22px 0 8px; }
+.doc p { margin: 9px 0; }
+.doc ul, .doc ol { padding-left: 22px; }
+.doc li { margin: 5px 0; }
+.doc code { background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; font-size: 13px; }
+.doc pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
+.doc pre code { border: none; padding: 0; background: transparent; }
+.doc blockquote { margin: 12px 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--surface-2); color: var(--muted); border-radius: 0 8px 8px 0; }
+.doc table { margin: 12px 0; border: 1px solid var(--border); border-radius: 10px; }
+.doc a { word-break: break-word; }
+.doc-footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
+@media (max-width: 640px) {
+  .site-hero { padding: 20px; }
+  .site-hero h1 { font-size: 22px; }
+  .doc { padding: 20px 16px; }
+  .site-wrap { padding: 16px 12px 40px; }
+}
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="站点导航"><a class="brand" href="index.html">基金投资研究</a><a class="active" href="index.html">首页</a><a href="dashboard.html">仪表盘</a><a href="forecast.html">前瞻预测</a><a href="research.html">调研报告</a><a href="rsi-research.html">RSI 调研</a><a href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">GitHub ↗</a></nav>
+
+<main class="site-wrap">
+  <section class="site-hero">
+    <h1>纯指数基金组合研究 · 自我进化（RSI）</h1>
+    <p>本地优先、纯 Python 3.10 标准库、离线可复现的指数基金资产配置、指数基金池筛选与可审计自我进化研究工具。</p>
+    <div class="badge-row">
+      <span class="badge">数据截至 2026-12-31（2027 视角）</span>
+      <span class="badge">仅被动指数基金 / ETF / 指数联接 / QDII 指数 / 债券指数 / 货币指数</span>
+      <span class="badge">真实指数基金数据 · 天天基金/东方财富</span>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <h3>📊 纯指数基金仪表盘</h3>
+        <p>内联真实指数基金数据的静态交互页：组合配置、5 套指数模型、净值走势、持仓、相关性、再平衡与指数基金池筛选结果。</p>
+        <a class="btn" href="dashboard.html">打开静态仪表盘 →</a>
+      </div>
+      <div class="card">
+        <h3>🔮 前瞻预测 / 情景与概率</h3>
+        <p>2027-01-01 前瞻视角：透明收益 building blocks、真实数据协方差、Student-t 肥尾蒙特卡洛与 bull/base/bear 三情景、6%/10% 达标概率与目标规划。</p>
+        <a class="btn" href="forecast.html">打开前瞻预测 →</a>
+      </div>
+      <div class="card">
+        <h3>🧬 自我进化（RSI）面板</h3>
+        <p>直接查看 evolution_demo/ 的真实产物：适应度曲线、版本演进、被拒候选、Meta-evolution 与 lessons 证据门控。</p>
+        <a class="btn" href="dashboard.html#evolution-section">查看自我进化面板 →</a>
+      </div>
+      <div class="card">
+        <h3>📚 RSI 自我进化调研</h3>
+        <p>Recursive Self-Improvement 文献与项目调研：EvoStock、ATLAS、Evolver、ARSI 等，以及基金组合场景的升级方案。</p>
+        <a class="btn ghost" href="rsi-research.html">阅读 RSI 调研 →</a>
+      </div>
+      <div class="card">
+        <h3>📚 竞品与项目调研</h3>
+        <p>GitHub 上基金组合、基金筛选、资产配置与再平衡相关项目的调研与差异化分析。</p>
+        <a class="btn ghost" href="research.html">阅读调研报告 →</a>
+      </div>
+      <div class="card">
+        <h3>💻 GitHub 仓库</h3>
+        <p>源码、CLI、单元测试、设计文档与演示账本；全部使用 Python 标准库，无需安装第三方依赖。</p>
+        <a class="btn ghost" href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">访问 GitHub ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><span>示例组合</span><strong>红利+低估创业板+美股 指数示例组合</strong><span>截至 2026-12-30</span></div>
+    <div class="stat"><span>示例组合当前总市值</span><strong>100,000.00 CNY</strong></div>
+    <div class="stat"><span>纯指数模型组合</span><strong>5 套</strong><span>6% / 8% / 10%</span></div>
+    <div class="stat"><span>指数基金池</span><strong>13 通过 / 5 被拒</strong><span>共 18 只真实指数基金</span></div>
+    <div class="stat"><span>RSI 当前生产版本</span><strong>v0</strong><span>273 条审计事件 · 20 代进化</span></div>
+  </div>
+
+  <div class="note">数据说明与免责声明：真实数据来源：天天基金/东方财富 · 截至 2026-12-31 · 仅研究演示，不构成投资建议；历史业绩不代表未来。行情与筛选基于真实指数基金复权净值与元数据（跟踪误差辅助使用腾讯行情/基准指数）。 页面为静态演示，实时交互（再平衡刷新、筛选切换、报告下载）请在本地运行 <code>python3 -m fund_portfolio serve</code>。</div>
+
+  <h2 class="section-title">纯指数基金模型组合（6% / 8% / 10%）</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>名称</th><th>风险</th><th>目标年化</th><th>预期波动</th><th>预期最大回撤</th><th>建议持有</th><th>有效类别权重</th><th>有效子类参考</th><th>条件仓位状态</th></tr></thead>
+      <tbody><tr><td><strong>6a</strong></td><td>稳健红利固收+</td><td>稳健</td><td>5.5%-6.5%</td><td>6%-8%</td><td>8%-10%</td><td>1-3年</td><td>红利指数 30.00% / 债券指数 60.00% / 货币指数 10.00%</td><td>红利指数 30.00% / 债券指数 60.00% / 货币指数 10.00%</td><td>无（不配置创业板/科创50条件卫星）</td></tr><tr><td><strong>8a</strong></td><td>红利+美股平衡</td><td>平衡</td><td>7%-8.5%</td><td>11%-13%</td><td>12%-16%</td><td>1-3年</td><td>红利指数 25.00% / 海外指数 20.00% / 债券指数 45.00% / 货币指数 10.00%</td><td>红利指数 25.00% / 纳斯达克100 10.00% / 标普500 10.00% / 债券指数 45.00% / 货币指数 10.00%</td><td>无（不配置创业板/科创50条件卫星）</td></tr><tr><td><strong>10a</strong></td><td>红利+低估成长+美股</td><td>进取</td><td>8.5%-11%</td><td>15%-18%</td><td>20%-25%</td><td>3-5年</td><td>红利指数 25.00% / 海外指数 35.00% / 债券指数 15.00% / 货币指数 25.00%</td><td>红利指数 25.00% / 纳斯达克100 15.00% / 标普500 20.00% / 债券指数 15.00% / 货币指数 25.00%</td><td>创业板指（仅低估时）目标 10%（当前状态：待估值数据→未触发，实际 0%，转入货币；阈值：历史分位≤30%）；科创50（仅低估时）目标 5%（当前状态：待估值数据→未触发，实际 0%，转入货币；阈值：历史分位≤30%）</td></tr><tr><td><strong>10c</strong></td><td>美股红利·压舱石</td><td>进取</td><td>8%-10%</td><td>15%-18%</td><td>20%-28%</td><td>3-5年</td><td>红利指数 25.00% / 海外指数 60.00% / 债券指数 10.00% / 货币指数 5.00%</td><td>纳斯达克100 25.00% / 标普500 35.00% / 红利低波 25.00% / 债券指数 10.00% / 货币指数 5.00%</td><td>无（不配置创业板/科创50条件卫星）</td></tr><tr><td><strong>10d</strong></td><td>纯三指数进取</td><td>进取</td><td>9%-12%</td><td>18%-22%</td><td>30%-40%</td><td>5年以上</td><td>红利指数 30.00% / 海外指数 70.00%</td><td>纳斯达克100 30.00% / 标普500 40.00% / 红利低波 30.00%</td><td>无（不配置创业板/科创50条件卫星）</td></tr></tbody>
+    </table>
+  </div>
+  <p class="doc-footer">全部模型只使用被动指数基金/ETF/指数联接/QDII 指数/债券指数/货币或同业存单指数，不配置主动管理型基金；预期收益、波动与最大回撤均为长期假设区间，不保证未来表现，不构成投资建议。</p>
+
+  <h2 class="section-title">用户偏好、条件卫星与真实数据结论</h2>
+  <div class="card">
+    <p>用户偏好范围：A股仅认可红利指数与「低估时的创业板/科创50」，不配置沪深300/中证500/中证1000/中证A500/上证50等A股宽基；美股只认可纳斯达克100与标普500；防守仓位保留债券指数与货币指数；不配置黄金与主动基金。</p>
+    <p>创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 阈值（默认 0.30）时配置，未触发/数据未知/高估时目标权重为 0 并转入货币指数；两者相关性约 0.85，只做小仓位卫星。</p>
+    <p class="doc-footer">当前估值快照：2026-12-31 · 待接入估值数据源（同花顺 MCP / 天天基金）；当前未获取真实估值数据，不编造 PE/PB/历史分位</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>指数</th><th>状态</th><th class="num">历史估值分位</th><th class="num">阈值</th><th>未触发 fallback</th></tr></thead>
+        <tbody><tr><td>创业板指（399006）</td><td>待估值数据→未触发</td><td class="num">N/A</td><td class="num">30.00%</td><td>货币指数</td></tr><tr><td>科创50（000688）</td><td>待估值数据→未触发</td><td class="num">N/A</td><td class="num">30.00%</td><td>货币指数</td></tr></tbody>
+      </table>
+    </div>
+    <h3 style="margin-top:18px">真实数据回测结论（历史不代表未来）</h3>
+    <p>数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；红利+美股（+债券/货币压舱石）是数据支持的核心。创业板与科创50相关性约 0.85，高度同步，不互为分散。</p>
+    <p class="doc-footer">以下为真实复权净值统计（2021-12 ~ 2026-12，上游数据口径；不同起止日/复权口径会略有差异）；历史业绩不代表未来，仅研究演示，不构成投资建议。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>标的</th><th class="num">年化收益</th><th class="num">年化波动</th><th class="num">最大回撤</th><th class="num">2026 年</th><th class="num">夏普</th></tr></thead>
+        <tbody><tr><td><strong>科创50（588000/588080/588090）</strong></td><td class="num">约 -2.9% ~ -3.4%</td><td class="num">34.1%</td><td class="num">约 55.5%</td><td class="num">约 -11.3%</td><td class="num">约 -0.14</td></tr><tr><td><strong>创业板指（159915）</strong></td><td class="num">-7.9%</td><td class="num">31.6%</td><td class="num">55.7%</td><td class="num">-31.6%</td><td class="num">-0.31</td></tr><tr><td><strong>红利低波（512890）</strong></td><td class="num">+10.8%</td><td class="num">15.6%</td><td class="num">14.0%</td><td class="num">+7.2%</td><td class="num">0.57</td></tr><tr><td><strong>红利ETF（510880）</strong></td><td class="num">+6.4%</td><td class="num">11.4%</td><td class="num">10.0%</td><td class="num">+10.4%</td><td class="num">-</td></tr><tr><td><strong>纳指100（513100）</strong></td><td class="num">+12.4%</td><td class="num">23.8%</td><td class="num">29.8%</td><td class="num">+3.1%</td><td class="num">-</td></tr><tr><td><strong>标普500（513500）</strong></td><td class="num">+11.6%</td><td class="num">17.5%</td><td class="num">19.5%</td><td class="num">+1.3%</td><td class="num">-</td></tr><tr><td><strong>国债ETF（511010）</strong></td><td class="num">+3.1%</td><td class="num">1.3%</td><td class="num">1.5%</td><td class="num">-</td><td class="num">-</td></tr><tr><td><strong>货币（511880）</strong></td><td class="num">+1.2%</td><td class="num">0.1%</td><td class="num">-</td><td class="num">-</td><td class="num">-</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 class="section-title">指数基金池（index_strict，截至 2026-12-31）</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>指数类别</th><th>通过基金（真实数据）</th><th class="num">通过数</th><th class="num">被拒数</th></tr></thead>
+      <tbody><tr><td>红利指数</td><td>512890 红利低波ETF华泰柏瑞、510880 红利ETF华泰柏瑞、515080 中证红利ETF招商</td><td class="num">3</td><td class="num">0</td></tr><tr><td>创业板指数</td><td>159915 创业板ETF易方达</td><td class="num">1</td><td class="num">0</td></tr><tr><td>科创板指数</td><td>588000 科创50ETF华夏</td><td class="num">1</td><td class="num">2</td></tr><tr><td>海外指数</td><td>513500 标普500ETF博时、513100 纳指ETF国泰</td><td class="num">2</td><td class="num">2</td></tr><tr><td>债券指数</td><td>511010 国债ETF国泰、511260 十年国债ETF国泰、511360 短融ETF海富通、511220 城投债ETF海富通</td><td class="num">4</td><td class="num">0</td></tr><tr><td>货币指数</td><td>511990 华宝添益ETF、511880 银华日利ETF</td><td class="num">2</td><td class="num">1</td></tr></tbody>
+    </table>
+  </div>
+  <p class="doc-footer">指数基金池只筛选被动指数基金；被拒原因（成立不足、规模、费率、跟踪误差、折溢价等）可在静态仪表盘的「选基 / 指数基金池」区块查看。真实数据来源：天天基金/东方财富 · 截至 2026-12-31 · 仅研究演示，不构成投资建议；历史业绩不代表未来。</p>
+
+  <h2 class="section-title">自我进化（RSI）真实产物摘要</h2>
+  <div class="card">
+    <p>以下数据来自仓库 <code>evolution_demo/</code>（真实数据 2022-01-04 ~ 2026-12-31，天天基金/东方财富；回测/模拟推演，不代表未来收益，不构成投资建议）：</p>
+    <div class="stats">
+      <div class="stat"><span>生产版本</span><strong>v0</strong><span>父版本 None · baseline</span></div>
+      <div class="stat"><span>事件账本</span><strong>273 条</strong><span>哈希链校验 通过 · 决策 55 / outcomes 165</span></div>
+      <div class="stat"><span>进化代数</span><strong>20 代</strong><span>seed=42 · population=30</span></div>
+      <div class="stat"><span>经验门控</span><strong>approved 1 / quarantined 9</strong><span>共 10 条 lesson 候选</span></div>
+      <div class="stat"><span>留出集夏普</span><strong>0.396839</strong><span>验证集夏普 0.645241 · 被拒候选 20 条</span></div>
+    </div>
+    <p>变更摘要：<code>基线策略：静态战略配置 + 5% 再平衡带宽（动量/RSI/风险预算信号权重为 0）</code>。如实说明：本次真实数据运行生产版本为 v0，gates 对被拒候选保持拒绝；当前验证集夏普 0.645241、留出集夏普 0.396839。回测/模拟推演不代表未来收益，不构成投资建议，这也正是证据门控与不夸大预测的体现。</p>
+    <p><a class="btn" href="dashboard.html#evolution-section">打开仪表盘自我进化面板 →</a> <a class="btn ghost" href="https://github.com/DaPenggg/fund-investment/blob/main/evolution_demo/evolution_report.md" target="_blank" rel="noopener">查看完整进化报告 ↗</a></p>
+  </div>
+
+  <h2 class="section-title">本地运行</h2>
+  <div class="card">
+    <p>本地交互服务与静态站点构建：</p>
+    <pre><code>python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --host 127.0.0.1 --port 8765
+python3 scripts/build_pages.py --out site_dist
+python3 -m unittest discover -s tests -v</code></pre>
+    <p>真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来。</p>
+  </div>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>前瞻预测 / 情景与概率 · 基金投资研究</title>
+<style>
+:root {
+  --bg:#f4f6fb; --surface:#ffffff; --surface-2:#f8fafc; --border:#e2e8f0;
+  --text:#0f172a; --muted:#64748b; --accent:#4f46e5; --warn:#b45309; --warn-bg:rgba(217,119,6,.12);
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 10px 28px rgba(15,23,42,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#080e1a; --surface:#101a2e; --surface-2:#0d1627; --border:#1f2d47;
+    --text:#e6edf7; --muted:#94a3b8; --accent:#818cf8; --warn:#fbbf24; --warn-bg:rgba(251,191,36,.12);
+    --shadow:0 1px 2px rgba(0,0,0,.25),0 12px 30px rgba(0,0,0,.28); }
+}
+* { box-sizing:border-box; }
+body { margin:0; color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif; line-height:1.65; font-size:14px;
+  background:radial-gradient(1100px 500px at 8% -10%,rgba(99,102,241,.10),transparent 60%),var(--bg); }
+.wrap { max-width:1240px; margin:0 auto; padding:20px 18px 52px; }
+.nav { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-bottom:16px; font-size:13px; }
+.nav a { color:var(--muted); text-decoration:none; padding:5px 10px; border-radius:999px; }
+.nav a.active,.nav a:hover { background:var(--surface); color:var(--text); box-shadow:var(--shadow); }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow); padding:20px 22px; }
+h2 { margin:0; font-size:20px; }
+h3.subsection-title { margin:20px 0 8px; font-size:15px; }
+.section-head p { margin:4px 0 1px; color:var(--muted); font-size:12px; }
+.note { border-radius:12px; padding:10px 14px; margin:12px 0 16px; background:var(--warn-bg); color:var(--warn); font-size:12.5px; }
+.table-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
+table { width:100%; border-collapse:collapse; font-size:12.5px; }
+th,td { padding:8px 10px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+th { background:var(--surface-2); color:var(--muted); font-weight:600; white-space:nowrap; }
+tr:last-child td { border-bottom:none; }
+.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.muted { color:var(--muted); }
+.small { font-size:11.5px; }
+.disclaimer { color:var(--muted); font-size:11.5px; margin-top:16px; border-top:1px dashed var(--border); padding-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav">
+    <a href="index.html">首页</a>
+    <a href="dashboard.html">静态仪表盘</a>
+    <a href="forecast.html" class="active">前瞻预测 / 情景</a>
+    <a href="research.html">调研报告</a>
+  </nav>
+  <section class="card" id="forecast">
+<div class="section-head"><div><h2>前瞻预测 / 情景与概率</h2><p>2027-01-01 前瞻视角 · 透明收益 building blocks + 历史波动/相关性（不足用假设）+ Student-t 肥尾蒙特卡洛 · 模拟 2000 次，seed=42</p></div></div>
+<div class="note">概率推演基于假设，不是对未来收益的预测或承诺，不构成投资建议；历史 NAV 表现与前瞻假设分开表述，不混淆。实际收益可能大幅偏离甚至为负。</div>
+<p class="muted small">用户偏好范围：A股仅认可红利指数与「低估时的创业板/科创50」，不配置沪深300/中证500/中证1000/中证A500/上证50等A股宽基；美股只认可纳斯达克100与标普500；防守仓位保留债券指数与货币指数；不配置黄金与主动基金。</p>
+<div class="note"><strong>条件卫星状态：</strong>创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 阈值（默认 0.30）时配置，未触发/数据未知/高估时目标权重为 0 并转入货币指数；两者相关性约 0.85，只做小仓位卫星。<ul>
+<li>创业板指（399006）：待估值数据→未触发；历史估值分位 待接入/未知，阈值 ≤30%；未触发时转入货币指数</li>
+<li>科创50（000688）：待估值数据→未触发；历史估值分位 待接入/未知，阈值 ≤30%；未触发时转入货币指数</li>
+</ul></div>
+<h3 class="subsection-title">持有 5 年预测对比（含 6%/10% 目标达标概率）</h3>
+<div class="table-wrap"><table><thead><tr><th>模型</th><th>预期年化（bear~bull）</th><th class="num">预期波动</th><th class="num">年化 p5</th><th class="num">年化中位 p50</th><th class="num">年化 p95</th><th class="num">P(年化≥6%)</th><th class="num">P(年化≥10%)</th><th class="num">亏损概率</th><th class="num">最大回撤 p50/p95</th></tr></thead><tbody>
+<tr><td><strong>6a</strong> 稳健红利固收+<div class="muted small">目标年化 6% · 稳健</div></td><td>3.6% ~ 5.0%</td><td class="num">4.0%</td><td class="num">1.2%</td><td class="num">4.2%</td><td class="num">7.4%</td><td class="num">17.3%</td><td class="num">0.2%</td><td class="num">1.2%</td><td class="num">4.1% / 8.9%</td></tr>
+<tr><td><strong>8a</strong> 红利+美股平衡<div class="muted small">目标年化 8% · 平衡</div></td><td>4.0% ~ 5.7%</td><td class="num">5.2%</td><td class="num">0.7%</td><td class="num">4.6%</td><td class="num">8.9%</td><td class="num">29.0%</td><td class="num">2.0%</td><td class="num">2.7%</td><td class="num">5.9% / 12.6%</td></tr>
+<tr><td><strong>10a</strong> 红利+低估成长+美股<div class="muted small">目标年化 10% · 进取<div class="muted small">创业板指（仅低估时）目标 10%（当前状态：待估值数据→未触发，实际 0%，转入货币；阈值：历史分位≤30%）</div><div class="muted small">科创50（仅低估时）目标 5%（当前状态：待估值数据→未触发，实际 0%，转入货币；阈值：历史分位≤30%）</div></div></td><td>4.3% ~ 6.1%</td><td class="num">7.7%</td><td class="num">-0.9%</td><td class="num">4.8%</td><td class="num">11.1%</td><td class="num">37.1%</td><td class="num">8.7%</td><td class="num">8.2%</td><td class="num">10.0% / 20.7%</td></tr>
+<tr><td><strong>10c</strong> 美股红利·压舱石<div class="muted small">目标年化 10% · 进取</div></td><td>5.3% ~ 7.5%</td><td class="num">12.5%</td><td class="num">-3.7%</td><td class="num">5.4%</td><td class="num">15.7%</td><td class="num">45.9%</td><td class="num">22.4%</td><td class="num">16.3%</td><td class="num">17.6% / 34.6%</td></tr>
+<tr><td><strong>10d</strong> 纯三指数进取<div class="muted small">目标年化 10% · 进取</div></td><td>5.8% ~ 8.2%</td><td class="num">14.7%</td><td class="num">-4.9%</td><td class="num">5.8%</td><td class="num">18.0%</td><td class="num">48.9%</td><td class="num">27.3%</td><td class="num">18.7%</td><td class="num">20.9% / 40.4%</td></tr>
+</tbody></table></div>
+<h3 class="subsection-title">三情景结果（bull / base / bear，持有 5 年）</h3>
+<div class="table-wrap"><table><thead><tr><th>模型</th><th>情景</th><th class="num">权重</th><th class="num">预期年化</th><th class="num">年化中位</th><th class="num">累计中位</th><th class="num">P(≥6%)</th><th class="num">P(≥10%)</th><th class="num">最大回撤 p50</th></tr></thead><tbody>
+<tr><td><strong>6a</strong></td><td>乐观 bull</td><td class="num">25%</td><td class="num">5.00%</td><td class="num">4.9%</td><td class="num">27.2%</td><td class="num">27.4%</td><td class="num">0.4%</td><td class="num">3.8%</td></tr>
+<tr><td><strong>6a</strong></td><td>基准 base</td><td class="num">50%</td><td class="num">4.23%</td><td class="num">4.2%</td><td class="num">22.6%</td><td class="num">16.1%</td><td class="num">0.1%</td><td class="num">4.2%</td></tr>
+<tr><td><strong>6a</strong></td><td>保守 bear</td><td class="num">25%</td><td class="num">3.60%</td><td class="num">3.5%</td><td class="num">18.9%</td><td class="num">9.4%</td><td class="num">0.1%</td><td class="num">4.5%</td></tr>
+<tr><td><strong>8a</strong></td><td>乐观 bull</td><td class="num">25%</td><td class="num">5.68%</td><td class="num">5.5%</td><td class="num">30.9%</td><td class="num">42.6%</td><td class="num">4.0%</td><td class="num">5.5%</td></tr>
+<tr><td><strong>8a</strong></td><td>基准 base</td><td class="num">50%</td><td class="num">4.69%</td><td class="num">4.6%</td><td class="num">24.9%</td><td class="num">27.1%</td><td class="num">1.5%</td><td class="num">6.0%</td></tr>
+<tr><td><strong>8a</strong></td><td>保守 bear</td><td class="num">25%</td><td class="num">4.00%</td><td class="num">3.9%</td><td class="num">20.9%</td><td class="num">19.0%</td><td class="num">0.9%</td><td class="num">6.4%</td></tr>
+<tr><td><strong>10a</strong></td><td>乐观 bull</td><td class="num">25%</td><td class="num">6.12%</td><td class="num">5.8%</td><td class="num">32.8%</td><td class="num">48.3%</td><td class="num">13.2%</td><td class="num">9.2%</td></tr>
+<tr><td><strong>10a</strong></td><td>基准 base</td><td class="num">50%</td><td class="num">4.99%</td><td class="num">4.7%</td><td class="num">25.8%</td><td class="num">35.9%</td><td class="num">8.1%</td><td class="num">10.0%</td></tr>
+<tr><td><strong>10a</strong></td><td>保守 bear</td><td class="num">25%</td><td class="num">4.28%</td><td class="num">4.0%</td><td class="num">21.6%</td><td class="num">28.1%</td><td class="num">5.4%</td><td class="num">10.6%</td></tr>
+<tr><td><strong>10c</strong></td><td>乐观 bull</td><td class="num">25%</td><td class="num">7.45%</td><td class="num">6.7%</td><td class="num">38.3%</td><td class="num">54.4%</td><td class="num">28.7%</td><td class="num">16.5%</td></tr>
+<tr><td><strong>10c</strong></td><td>基准 base</td><td class="num">50%</td><td class="num">6.09%</td><td class="num">5.3%</td><td class="num">29.8%</td><td class="num">44.9%</td><td class="num">21.6%</td><td class="num">17.7%</td></tr>
+<tr><td><strong>10c</strong></td><td>保守 bear</td><td class="num">25%</td><td class="num">5.25%</td><td class="num">4.5%</td><td class="num">24.7%</td><td class="num">39.5%</td><td class="num">17.8%</td><td class="num">18.4%</td></tr>
+<tr><td><strong>10d</strong></td><td>乐观 bull</td><td class="num">25%</td><td class="num">8.25%</td><td class="num">7.2%</td><td class="num">41.6%</td><td class="num">56.4%</td><td class="num">34.2%</td><td class="num">19.7%</td></tr>
+<tr><td><strong>10d</strong></td><td>基准 base</td><td class="num">50%</td><td class="num">6.73%</td><td class="num">5.7%</td><td class="num">31.9%</td><td class="num">48.3%</td><td class="num">26.2%</td><td class="num">21.0%</td></tr>
+<tr><td><strong>10d</strong></td><td>保守 bear</td><td class="num">25%</td><td class="num">5.81%</td><td class="num">4.8%</td><td class="num">26.3%</td><td class="num">42.8%</td><td class="num">22.4%</td><td class="num">21.9%</td></tr>
+</tbody></table></div>
+<h3 class="subsection-title">真实数据结论与风险提示（历史不代表未来）</h3>
+<div class="note">数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；红利+美股（+债券/货币压舱石）是数据支持的核心。创业板与科创50相关性约 0.85，高度同步，不互为分散。</div>
+<p class="muted small">以下为真实复权净值统计（2021-12 ~ 2026-12，上游数据口径；不同起止日/复权口径会略有差异）；历史业绩不代表未来，仅研究演示，不构成投资建议。</p>
+<div class="table-wrap"><table><thead><tr><th>标的</th><th class="num">年化收益</th><th class="num">年化波动</th><th class="num">最大回撤</th><th class="num">2026 年</th><th class="num">夏普</th></tr></thead><tbody>
+<tr><td><strong>科创50（588000/588080/588090）</strong></td><td class="num">约 -2.9% ~ -3.4%</td><td class="num">34.1%</td><td class="num">约 55.5%</td><td class="num">约 -11.3%</td><td class="num">约 -0.14</td></tr>
+<tr><td><strong>创业板指（159915）</strong></td><td class="num">-7.9%</td><td class="num">31.6%</td><td class="num">55.7%</td><td class="num">-31.6%</td><td class="num">-0.31</td></tr>
+<tr><td><strong>红利低波（512890）</strong></td><td class="num">+10.8%</td><td class="num">15.6%</td><td class="num">14.0%</td><td class="num">+7.2%</td><td class="num">0.57</td></tr>
+<tr><td><strong>红利ETF（510880）</strong></td><td class="num">+6.4%</td><td class="num">11.4%</td><td class="num">10.0%</td><td class="num">+10.4%</td><td class="num">-</td></tr>
+<tr><td><strong>纳指100（513100）</strong></td><td class="num">+12.4%</td><td class="num">23.8%</td><td class="num">29.8%</td><td class="num">+3.1%</td><td class="num">-</td></tr>
+<tr><td><strong>标普500（513500）</strong></td><td class="num">+11.6%</td><td class="num">17.5%</td><td class="num">19.5%</td><td class="num">+1.3%</td><td class="num">-</td></tr>
+<tr><td><strong>国债ETF（511010）</strong></td><td class="num">+3.1%</td><td class="num">1.3%</td><td class="num">1.5%</td><td class="num">-</td><td class="num">-</td></tr>
+<tr><td><strong>货币（511880）</strong></td><td class="num">+1.2%</td><td class="num">0.1%</td><td class="num">-</td><td class="num">-</td><td class="num">-</td></tr>
+</tbody></table></div>
+<h3 class="subsection-title">前瞻收益假设与来源（2027-01-01）</h3>
+<div class="table-wrap"><table><thead><tr><th>资产类别/子类</th><th class="num">基准年化</th><th class="num">情景区间</th><th class="num">假设波动</th><th>building blocks</th><th>来源/说明</th></tr></thead><tbody>
+<tr><td><strong>红利指数</strong><div class="muted small">红利/红利低波（中证红利、红利低波 100 等）</div></td><td class="num">7.50%</td><td class="num">6.50% ~ 9.00%</td><td class="num">16.0%</td><td class="small">{&quot;dividend_yield&quot;: 0.05, &quot;earnings_growth&quot;: 0.028, &quot;valuation_change&quot;: {&quot;bear&quot;: -0.01, &quot;base&quot;: 0.0, &quot;bull&quot;: 0.015}, &quot;yield_to_maturity&quot;: null, &quot;real_return&quot;: null, &quot;inflation&quot;: null, &quot;risk_discount&quot;: {&quot;bear&quot;: -0.003, &quot;base&quot;: -0.003, &quot;bull&quot;: -0.003}}</td><td class="small">中证红利/红利低波长期股息率与盈利增长假设；高股息策略长期收益主要来自股息再投资（2027-01-01 整理）<div class="muted">股息率按当前偏高水平假设，未来若股息率回落或盈利下滑将压低收益；估值偏高时取下沿。</div></td></tr>
+<tr><td><strong>债券指数</strong><div class="muted small">债券指数（国债/信用债/债券指数基金）</div></td><td class="num">3.00%</td><td class="num">2.50% ~ 3.50%</td><td class="num">5.0%</td><td class="small">{&quot;dividend_yield&quot;: null, &quot;earnings_growth&quot;: null, &quot;valuation_change&quot;: {&quot;bear&quot;: -0.005, &quot;base&quot;: 0.0, &quot;bull&quot;: 0.005}, &quot;yield_to_maturity&quot;: 0.03, &quot;real_return&quot;: null, &quot;inflation&quot;: null, &quot;risk_discount&quot;: {&quot;bear&quot;: 0.0, &quot;base&quot;: 0.0, &quot;bull&quot;: 0.0}}</td><td class="small">中国债券指数长期到期收益率约 2.5%–3.5% 区间假设（2027-01-01 整理）<div class="muted">以 YTM 作为核心收益来源，利率变化带来资本利得/损失；未单独填 dividend_yield/earnings_growth（不适用于债券）。</div></td></tr>
+<tr><td><strong>货币指数</strong><div class="muted small">货币/同业存单指数（货币 ETF、同业存单指数基金）</div></td><td class="num">1.75%</td><td class="num">1.50% ~ 2.00%</td><td class="num">1.0%</td><td class="small">{&quot;dividend_yield&quot;: null, &quot;earnings_growth&quot;: null, &quot;valuation_change&quot;: {&quot;bear&quot;: -0.0025, &quot;base&quot;: 0.0, &quot;bull&quot;: 0.0025}, &quot;yield_to_maturity&quot;: 0.0175, &quot;real_return&quot;: null, &quot;inflation&quot;: null, &quot;risk_discount&quot;: {&quot;bear&quot;: 0.0, &quot;base&quot;: 0.0, &quot;bull&quot;: 0.0}}</td><td class="small">货币市场/同业存单利率长期 1.5%–2.0% 假设（2027-01-01 整理）<div class="muted">以 yield_to_maturity 表示货币市场收益率；实际收益随政策利率变化。</div></td></tr>
+</tbody></table></div>
+<p class="disclaimer">本前瞻假设为基于公开长期规律的透明情景推演，仅用于研究与资产配置参考，不是对未来收益的预测或承诺，也不构成任何投资建议。所有数值均可能因估值、利率、盈利、汇率、政策与地缘变化而大幅偏离；实际收益可能为负。 以上为基于前瞻假设与历史/假设波动率的概率推演，不是对未来收益的预测或承诺，不构成投资建议；实际收益可能显著偏离，甚至为负。</p>
+</section>
+</div>
+</body>
+</html>
