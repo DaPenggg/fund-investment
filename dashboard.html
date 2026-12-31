@@ -882,7 +882,7 @@ td.num { font-variant-numeric: tabular-nums; }
         </div>
       </div>
       <div class="inline-note" role="note">
-        条件卫星：创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 30% 时配置；真实估值快照（蛋卷基金指数估值 API，截至 2026-12-31）：创业板指 低估→已触发（综合分位 9.1%，实际 10%）；科创50 中性→未触发（综合分位 43.6%，5% 转入货币）。红利估值处于高估（上证红利 000015 84.3% / 中证红利 000922 76.2% / 红利低波 H30269 72.7%），10 年预测已计入估值均值回归拖累，新增资金宜分批避免追高。黄金 518880 仅 10a/10c 各 5% 小仓位避险卫星。
+        条件卫星：创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 30% 时配置；真实估值快照（蛋卷基金指数估值 API，截至 2026-12-31）：创业板指 低估→已触发（综合分位 9.1%，实际 10%）；科创50 中性→未触发（综合分位 43.6%，5% 转入货币）。红利估值处于高估（上证红利 000015 84.3% / 中证红利 000922 76.2% / 红利低波 H30269 72.7%），10 年预测已计入估值均值回归拖累，新增资金宜分批避免追高。美股 NDX 46.7% / SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），三情景下美股预期收益一致。黄金 518880 仅 10a/10c 各 5% 小仓位避险卫星。
       </div>
       <div class="inline-note" role="note">
         数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；两者相关性约 0.85，不互为分散。红利+美股（+债券/货币压舱石）是数据支持的核心；10 年周期视角见下方「10 年周期视角」区块（2016-01~2026-12 真实数据，历史不代表未来）。以下为真实复权净值统计（2021-12~2026-12 短窗口；黄金为 2022-2026 真实数据）。
@@ -2628,9 +2628,16 @@ td.num { font-variant-numeric: tabular-nums; }
     if (result.valuation_adjustment) {
       var va = result.valuation_adjustment || {};
       var pa = va.portfolio_adjustment_by_year || {};
+      var vaAssets = va.assets || {};
+      var excludedNames = (va.excluded_assets || []).filter(function (key) {
+        var d = vaAssets[key] || {};
+        return d.informational_only;
+      });
       html += '<div class="inline-note" style="margin-top:10px;"><strong>估值均值回归调整（' + esc(va.mode || '-') + '）：</strong>' +
         esc(va.label || '') + '；组合年化调整 ' + Object.keys(pa).map(function (k) { return k + '年 ' + pct(pa[k], 2); }).join(' / ') +
-        '。10 年预测对假设高度敏感，不是承诺；红利当前真实估值分位处于高估，新增资金宜分批/降低追高比例，等待回归。</div>';
+        '。仅红利/创业板/科创50 纳入；' +
+        (excludedNames.length ? '美股不纳入均值回归（included_in_mean_reversion=false：' + esc(excludedNames.join('、')) + '，PE/分位仅展示与风险提示，三情景预期收益一致）；' : '') +
+        '10 年预测对假设高度敏感，不是承诺；红利当前真实估值分位处于高估，新增资金宜分批/降低追高比例，等待回归。</div>';
     }
     if (result.assumptions_meta && result.assumptions_meta.methodology) {
       html += '<div class="muted" style="font-size:11.5px;margin-top:8px;">方法：' + esc(result.assumptions_meta.methodology) + '</div>';
