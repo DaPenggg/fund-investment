@@ -549,7 +549,8 @@ fund-investment/
 │   ├── research.md                  # 竞品调研与 MVP 范围
 │   ├── rsi-research.md              # 自我进化（RSI）调研与升级方案
 │   ├── rsi-architecture.md          # RSI 模块、数据流、门控与 meta-evolution 架构
-│   └── fund-selection.md            # 指数基金池与选基方法论、字段、规则与用法
+│   ├── fund-selection.md            # 指数基金池与选基方法论、字段、规则与用法
+│   └── forward-looking.md           # 前瞻预测框架、假设来源、蒙特卡洛与模型局限
 ├── data/
 │   ├── sample_portfolio.json        # 核心指数示例组合（真实数据，5 只指数基金）
 │   ├── sample_nav.csv               # 真实样本净值（2022-01-04 ~ 2026-12-31，1214 交易日）
@@ -563,12 +564,13 @@ fund-investment/
 ├── scripts/
 │   ├── fetch_eastmoney.py           # 天天基金/东方财富真实数据抓取脚本
 │   ├── generate_sample_data.py      # 从真实基金池提取示例组合与示例净值（离线）
-│   └── build_pages.py               # GitHub Pages 静态站点构建脚本
+│   ├── build_pages.py               # GitHub Pages 静态站点构建脚本
+│   └── build_forecast_page.py       # 生成前瞻预测静态页 forecast.html / forecast.json
 ├── fund_portfolio/
-│   ├── ...                          # 分析/再平衡/报告/模型/筛选/自我进化/Web/CLI
+│   ├── ...                          # 分析/再平衡/报告/模型/筛选/自我进化/前瞻预测/Web/CLI
 │   └── evolution/                   # 自我进化（RSI）研究引擎
 └── tests/
-    └── ...                          # 129 项单元与集成测试
+    └── ...                          # 146 项单元与集成测试
 ```
 
 ## 指标口径说明
@@ -588,10 +590,10 @@ fund-investment/
 
 ## 状态
 
-纯指数基金组合研究系统已实现：真实数据截至 **2026-12-31**，支持组合配置校验、组合分析、再平衡、Markdown 投研报告、`--json` 输出、`serve` 本地 Web 仪表盘、7 套纯指数模型组合、真实指数基金池筛选（21 只样本，16 通过 / 5 被拒）、以及 `evolve` 可审计自我进化引擎；纯 Python 3.10 标准库实现，无第三方依赖。
+纯指数基金组合研究系统已实现：真实数据截至 **2026-12-31**，支持组合配置校验、组合分析、再平衡、Markdown 投研报告、`--json` 输出、`serve` 本地 Web 仪表盘、7 套纯指数模型组合、真实指数基金池筛选（21 只样本，16 通过 / 5 被拒）、`forecast`/`plan` 前瞻预测与目标规划（2027-01-01 前瞻假设，与历史真实数据分开表述）、以及 `evolve` 可审计自我进化引擎；纯 Python 3.10 标准库实现，无第三方依赖。
 
-- 在线演示：<https://dapenggg.github.io/fund-investment/>（`dashboard.html` / `research.html` / `rsi-research.html` 由 `scripts/build_pages.py` 从仓库内容生成）
+- 在线演示：<https://dapenggg.github.io/fund-investment/>（`dashboard.html` / `forecast.html` / `research.html` / `rsi-research.html` 由 `scripts/build_pages.py` 与 `scripts/build_forecast_page.py` 从仓库内容生成）
 - 数据来源：真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来。
 - RSI 演示产物：`evolution_demo/`（55 条决策、165 条 outcomes、14 条候选 lesson 中 1 条批准、v1 生产版本、`evolution_report.md`）
-- 测试：`python3 -m unittest discover -s tests -v`，共 129 项全部通过。
-- 入口：`python3 -m fund_portfolio {analyze,rebalance,report,serve,evolve,models,screen} ...`
+- 测试：`python3 -m unittest discover -s tests -v`，共 146 项全部通过。
+- 入口：`python3 -m fund_portfolio {analyze,rebalance,report,serve,evolve,models,screen,forecast,plan} ...`
