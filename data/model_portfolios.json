@@ -1,0 +1,224 @@
+{
+  "schema_version": "1.0",
+  "disclaimer": "本模型组合仅用于研究与资产配置参考，不构成任何投资建议；预期收益、波动与最大回撤均为基于长期假设的区间估计，不代表实际收益，也不保证未来表现。基金投资有风险，入市需谨慎。",
+  "placeholder_note": "模型组合给出的是资产类别与子类参考占比，不直接推荐具体基金；具体基金需通过基金池/选基模块按类别映射、排名与风险指标筛选后填入。",
+  "models": [
+    {
+      "id": "6a",
+      "name": "稳健固收+",
+      "target_annual_return": 6,
+      "risk_level": "稳健",
+      "category_weights": {
+        "股票型": 0.2,
+        "混合型": 0.1,
+        "债券型": 0.6,
+        "货币型": 0.1
+      },
+      "sub_allocation": {
+        "宽基指数": 0.18,
+        "行业/主题": 0.02,
+        "偏债混合": 0.1,
+        "纯债": 0.35,
+        "中短债": 0.25,
+        "货币": 0.1
+      },
+      "expected_annual_return": "5.5%-6.5%",
+      "expected_annual_return_range": {
+        "min": 5.5,
+        "max": 6.5
+      },
+      "expected_volatility": "6%-8%",
+      "expected_volatility_range": {
+        "min": 6,
+        "max": 8
+      },
+      "expected_max_drawdown": "8%-10%",
+      "expected_max_drawdown_range": {
+        "min": 8,
+        "max": 10
+      },
+      "horizon": "1-3年",
+      "description": "宽基指数打底，纯债/中短债为主，偏债混合增强收益弹性，货币基金做流动性垫；适合作为稳健型投资者的底仓配置。",
+      "fund_type_hints": {
+        "股票型": "宽基指数基金为主，少量行业/主题基金增强弹性",
+        "混合型": "偏债混合型基金，权益仓位适中",
+        "债券型": "纯债基金与中短债基金为主，控制久期与信用风险",
+        "货币型": "高流动性货币市场基金"
+      }
+    },
+    {
+      "id": "6b",
+      "name": "偏债防守",
+      "target_annual_return": 6,
+      "risk_level": "保守",
+      "category_weights": {
+        "股票型": 0.15,
+        "混合型": 0.05,
+        "债券型": 0.65,
+        "货币型": 0.15
+      },
+      "sub_allocation": {
+        "宽基指数": 0.12,
+        "行业/主题": 0.03,
+        "偏债混合": 0.05,
+        "纯债": 0.35,
+        "中短债": 0.3,
+        "货币": 0.15
+      },
+      "expected_annual_return": "5%-6%",
+      "expected_annual_return_range": {
+        "min": 5,
+        "max": 6
+      },
+      "expected_volatility": "4%-6%",
+      "expected_volatility_range": {
+        "min": 4,
+        "max": 6
+      },
+      "expected_max_drawdown": "5%-7%",
+      "expected_max_drawdown_range": {
+        "min": 5,
+        "max": 7
+      },
+      "horizon": "1-3年",
+      "description": "更高债券与货币仓位、较低权益暴露，以控制回撤和波动为首要目标，适合风险承受能力较低或临近用钱的投资者。",
+      "fund_type_hints": {
+        "股票型": "宽基指数基金，低仓位参与权益市场",
+        "混合型": "偏债混合型基金",
+        "债券型": "纯债与中短债基金为主",
+        "货币型": "货币市场基金作为流动性缓冲"
+      }
+    },
+    {
+      "id": "8a",
+      "name": "平衡配置",
+      "target_annual_return": 8,
+      "risk_level": "平衡",
+      "category_weights": {
+        "股票型": 0.45,
+        "混合型": 0.1,
+        "债券型": 0.4,
+        "货币型": 0.05
+      },
+      "sub_allocation": {
+        "宽基指数": 0.25,
+        "行业/主题": 0.08,
+        "海外QDII": 0.12,
+        "偏债混合": 0.1,
+        "纯债": 0.25,
+        "中短债": 0.15,
+        "货币": 0.05
+      },
+      "expected_annual_return": "7%-8.5%",
+      "expected_annual_return_range": {
+        "min": 7,
+        "max": 8.5
+      },
+      "expected_volatility": "11%-13%",
+      "expected_volatility_range": {
+        "min": 11,
+        "max": 13
+      },
+      "expected_max_drawdown": "12%-16%",
+      "expected_max_drawdown_range": {
+        "min": 12,
+        "max": 16
+      },
+      "horizon": "3-5年",
+      "description": "股债相对均衡的平衡档配置，权益端以宽基为主并加入少量行业/主题与海外分散，债券端兼顾纯债与中短债，适合长期稳健增值。",
+      "fund_type_hints": {
+        "股票型": "A股宽基指数为核心，行业/主题与海外QDII卫星配置",
+        "混合型": "偏债混合型基金",
+        "债券型": "纯债与中短债基金组合",
+        "货币型": "货币市场基金"
+      }
+    },
+    {
+      "id": "10a",
+      "name": "核心卫星（A股为主）",
+      "target_annual_return": 10,
+      "risk_level": "进取",
+      "category_weights": {
+        "股票型": 0.7,
+        "混合型": 0.1,
+        "债券型": 0.15,
+        "货币型": 0.05
+      },
+      "sub_allocation": {
+        "宽基指数": 0.4,
+        "行业/主题": 0.15,
+        "海外QDII": 0.15,
+        "偏债混合": 0.1,
+        "纯债": 0.15,
+        "货币": 0.05
+      },
+      "expected_annual_return": "8.5%-11%",
+      "expected_annual_return_range": {
+        "min": 8.5,
+        "max": 11
+      },
+      "expected_volatility": "15%-18%",
+      "expected_volatility_range": {
+        "min": 15,
+        "max": 18
+      },
+      "expected_max_drawdown": "20%-25%",
+      "expected_max_drawdown_range": {
+        "min": 20,
+        "max": 25
+      },
+      "horizon": "5年以上",
+      "description": "以A股宽基指数为核心，行业/主题与海外QDII作为卫星增强收益，搭配少量混合与债券资产缓冲波动；适合能承受较大回撤的长期进取型投资者。",
+      "fund_type_hints": {
+        "股票型": "A股宽基指数约40%，行业/主题约15%，海外QDII约15%",
+        "混合型": "偏债或平衡混合型基金",
+        "债券型": "纯债基金",
+        "货币型": "货币市场基金"
+      }
+    },
+    {
+      "id": "10b",
+      "name": "全球分散",
+      "target_annual_return": 10,
+      "risk_level": "进取",
+      "category_weights": {
+        "股票型": 0.65,
+        "混合型": 0.1,
+        "债券型": 0.2,
+        "货币型": 0.05
+      },
+      "sub_allocation": {
+        "宽基指数": 0.35,
+        "海外QDII": 0.2,
+        "行业/主题": 0.1,
+        "偏债混合": 0.1,
+        "纯债": 0.12,
+        "中短债": 0.08,
+        "货币": 0.05
+      },
+      "expected_annual_return": "8%-10%",
+      "expected_annual_return_range": {
+        "min": 8,
+        "max": 10
+      },
+      "expected_volatility": "13%-16%",
+      "expected_volatility_range": {
+        "min": 13,
+        "max": 16
+      },
+      "expected_max_drawdown": "15%-20%",
+      "expected_max_drawdown_range": {
+        "min": 15,
+        "max": 20
+      },
+      "horizon": "5年以上",
+      "description": "在A股宽基之外提高海外市场配置比例，通过地域分散降低单一市场风险，搭配债券与货币资产控制整体波动；适合长期全球配置需求。",
+      "fund_type_hints": {
+        "股票型": "A股宽基约35%，海外QDII约20%，行业/主题约10%",
+        "混合型": "偏债或平衡混合型基金",
+        "债券型": "纯债与中短债基金",
+        "货币型": "货币市场基金"
+      }
+    }
+  ]
+}

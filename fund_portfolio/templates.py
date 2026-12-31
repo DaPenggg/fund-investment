@@ -368,6 +368,55 @@ td.num { font-variant-numeric: tabular-nums; }
 }
 .hint-item.info .hint-icon { background: var(--info); }
 .hint-item.warn .hint-icon { background: var(--warn); }
+
+.models-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.model-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.model-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.model-id {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--info-bg);
+  border-radius: 6px;
+  padding: 1px 6px;
+  margin-bottom: 4px;
+}
+.model-card h3 { margin: 0; font-size: 16px; }
+.risk-badge { border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.risk-conservative { background: var(--info-bg); color: var(--info); }
+.risk-steady { background: var(--positive-bg); color: var(--positive); }
+.risk-balanced { background: var(--warn-bg); color: var(--warn); }
+.risk-aggressive { background: var(--negative-bg); color: var(--negative); }
+.model-meta { color: var(--muted); font-size: 12px; }
+.model-desc { margin: 0; color: var(--text); font-size: 12.5px; line-height: 1.6; }
+.model-stack { height: 16px; border-radius: 6px; overflow: hidden; display: flex; background: var(--surface-3); }
+.model-stack-seg { height: 100%; min-width: 0; }
+.model-cat-list { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 11.5px; color: var(--muted); }
+.model-cat-list .legend-item { gap: 4px; }
+.model-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.model-metric { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 7px 8px; min-width: 0; }
+.model-metric span { display: block; color: var(--muted); font-size: 10.5px; }
+.model-metric strong { display: block; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.model-sub { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 11px; color: var(--muted); }
+.model-sub-label { color: var(--muted); }
+.model-tag { background: var(--surface-3); color: var(--text); border-radius: 6px; padding: 2px 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.model-hints { font-size: 11.5px; color: var(--muted); }
+.model-hints summary { cursor: pointer; color: var(--accent); }
+.model-hints ul { margin: 6px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
+.model-card .btn { margin-top: auto; width: 100%; }
+.model-disclaimer { color: var(--muted); font-size: 11px; margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px; }
+.inline-note { border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 12px; background: var(--info-bg); color: var(--info); }
+.inline-note.error { background: var(--negative-bg); color: var(--negative); }
 .footer { color: var(--muted); font-size: 11px; text-align: center; padding-top: 4px; }
 
 @media (max-width: 1120px) {
@@ -466,6 +515,24 @@ td.num { font-variant-numeric: tabular-nums; }
       <div id="chart-canvas"></div>
       <div id="chart-tooltip" class="chart-tooltip hidden"></div>
     </div>
+  </section>
+
+  <section class="card" aria-labelledby="models-title">
+    <div class="section-head">
+      <div>
+        <h2 id="models-title">模型组合推荐</h2>
+        <p>按目标年化收益与风险等级给出的资产配置参考模板；点击卡片按钮可载入分析</p>
+      </div>
+      <div class="chip-row" id="model-filter" role="group" aria-label="模型目标收益筛选">
+        <button type="button" class="chip active" data-model-filter="all">全部</button>
+        <button type="button" class="chip" data-model-filter="6">6%</button>
+        <button type="button" class="chip" data-model-filter="8">8%</button>
+        <button type="button" class="chip" data-model-filter="10">10%</button>
+      </div>
+    </div>
+    <div id="model-status" class="inline-note hidden" role="status"></div>
+    <div id="models-grid" class="models-grid"></div>
+    <div id="model-disclaimer" class="model-disclaimer"></div>
   </section>
 
   <section class="card" aria-labelledby="holdings-title">
@@ -574,6 +641,8 @@ td.num { font-variant-numeric: tabular-nums; }
   'use strict';
 
   var CATEGORY_COLORS = ['#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#0ea5e9', '#8b5cf6', '#ef4444', '#84cc16', '#06b6d4', '#f97316'];
+  var MODEL_CATEGORY_COLORS = { '股票型': '#6366f1', '混合型': '#14b8a6', '债券型': '#f59e0b', '货币型': '#0ea5e9' };
+  var MODEL_CATEGORIES = ['股票型', '混合型', '债券型', '货币型'];
   var FUND_COLORS = ['#0ea5e9', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6', '#f97316'];
   var PORTFOLIO_COLOR = '#6366f1';
   var ACTION_LABELS = { buy: '买入', sell: '卖出', hold: '持有' };
@@ -582,7 +651,9 @@ td.num { font-variant-numeric: tabular-nums; }
     activeFunds: new Set(),
     fundsInitialized: false,
     requestSeq: 0,
-    debounceTimer: null
+    debounceTimer: null,
+    modelsPayload: null,
+    modelFilter: 'all'
   };
 
   function $(id) { return document.getElementById(id); }
@@ -1110,6 +1181,134 @@ td.num { font-variant-numeric: tabular-nums; }
     }).join('');
   }
 
+  function riskClass(level) {
+    return {
+      '保守': 'risk-conservative',
+      '稳健': 'risk-steady',
+      '平衡': 'risk-balanced',
+      '进取': 'risk-aggressive'
+    }[level] || 'risk-steady';
+  }
+
+  function renderModels(payload) {
+    state.modelsPayload = payload || { models: [], disclaimer: '', placeholder_note: '' };
+    var grid = $('models-grid');
+    var disclaimerEl = $('model-disclaimer');
+    var models = state.modelsPayload.models || [];
+    if (state.modelsPayload.error) {
+      grid.innerHTML = '<div class="empty">模型组合暂不可用：' + esc(state.modelsPayload.error) + '</div>';
+    } else if (!models.length) {
+      grid.innerHTML = '<div class="empty">暂无模型组合数据</div>';
+    } else {
+      var filter = state.modelFilter;
+      var visible = models.filter(function (model) {
+        if (filter === 'all') return true;
+        return String(model.target_annual_return) === String(filter);
+      });
+      if (!visible.length) {
+        grid.innerHTML = '<div class="empty">该目标收益下暂无模型组合</div>';
+      } else {
+        grid.innerHTML = visible.map(function (model) {
+          var weights = model.category_weights || {};
+          var stack = MODEL_CATEGORIES.map(function (category) {
+            var weight = Math.max(0, Math.min(1, Number(weights[category]) || 0));
+            return '<div class="model-stack-seg" style="width:' + (weight * 100).toFixed(2) +
+              '%;background:' + MODEL_CATEGORY_COLORS[category] + '" title="' +
+              esc(category) + ' ' + fmtPct(weight) + '"></div>';
+          }).join('');
+          var catList = MODEL_CATEGORIES.map(function (category) {
+            return '<span class="legend-item"><i class="swatch" style="background:' +
+              MODEL_CATEGORY_COLORS[category] + '"></i>' + esc(category) + ' ' +
+              fmtPct(weights[category]) + '</span>';
+          }).join('');
+          var sub = model.sub_allocation || {};
+          var subTags = Object.keys(sub).map(function (key) {
+            return '<span class="model-tag">' + esc(key) + ' ' + fmtPct(sub[key]) + '</span>';
+          }).join('');
+          var hints = model.fund_type_hints || {};
+          var hintItems = MODEL_CATEGORIES.map(function (category) {
+            if (!hints[category]) return '';
+            return '<li><strong>' + esc(category) + '：</strong>' + esc(hints[category]) + '</li>';
+          }).join('');
+          return '<article class="model-card">' +
+            '<div class="model-head"><div><span class="model-id">' + esc(model.id) + '</span>' +
+            '<h3>' + esc(model.name) + '</h3></div>' +
+            '<span class="risk-badge ' + riskClass(model.risk_level) + '">' + esc(model.risk_level) + '</span></div>' +
+            '<div class="model-meta">目标年化 ' + esc(model.target_annual_return) + '% · 建议持有 ' + esc(model.horizon) + '</div>' +
+            '<p class="model-desc">' + esc(model.description) + '</p>' +
+            '<div class="model-stack">' + stack + '</div>' +
+            '<div class="model-cat-list">' + catList + '</div>' +
+            '<div class="model-metrics">' +
+              '<div class="model-metric"><span>预期年化</span><strong>' + esc(model.expected_annual_return) + '</strong></div>' +
+              '<div class="model-metric"><span>预期波动</span><strong>' + esc(model.expected_volatility) + '</strong></div>' +
+              '<div class="model-metric"><span>预期最大回撤</span><strong>' + esc(model.expected_max_drawdown) + '</strong></div>' +
+            '</div>' +
+            '<div class="model-sub"><span class="model-sub-label">子类参考</span>' + subTags + '</div>' +
+            '<details class="model-hints"><summary>基金类型提示（非具体基金推荐）</summary><ul>' + hintItems + '</ul></details>' +
+            '<button type="button" class="btn primary model-load-btn" data-model-id="' + esc(model.id) + '">载入此组合</button>' +
+          '</article>';
+        }).join('');
+        grid.querySelectorAll('.model-load-btn').forEach(function (button) {
+          button.addEventListener('click', function () {
+            loadModelPortfolio(button.getAttribute('data-model-id'));
+          });
+        });
+      }
+    }
+    var disclaimer = state.modelsPayload.disclaimer || '';
+    var note = state.modelsPayload.placeholder_note || '';
+    disclaimerEl.innerHTML = (disclaimer ? '免责声明：' + esc(disclaimer) : '') +
+      (note ? '<br>' + esc(note) : '');
+  }
+
+  function loadModelPortfolio(modelId) {
+    if (!modelId) return;
+    var status = $('model-status');
+    status.textContent = '正在载入模型组合 ' + modelId + ' …';
+    status.classList.remove('hidden');
+    status.classList.remove('error');
+    var url = '/api/models/export?id=' + encodeURIComponent(modelId) + '&format=dashboard';
+    fetch(url, { headers: { 'Accept': 'application/json' } })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (body) {
+          if (!response.ok) {
+            throw new Error(body && body.error ? body.error : '请求失败（HTTP ' + response.status + '）');
+          }
+          return body;
+        });
+      })
+      .then(function (data) {
+        renderAll(data, false);
+        syncInputsFromData(data);
+        updateDownloadLink({
+          cash: data.query && num(data.query.cash) !== null ? data.query.cash : 0,
+          riskFreeRate: data.query && num(data.query.risk_free_rate) !== null ? data.query.risk_free_rate : 0.02
+        });
+        status.textContent = '已载入模型组合 ' + modelId + '：' + ((data.portfolio && data.portfolio.name) || '');
+        status.classList.remove('error');
+      })
+      .catch(function (err) {
+        status.textContent = '载入失败：' + (err && err.message ? err.message : '未知错误');
+        status.classList.add('error');
+      });
+  }
+
+  function initModelFilter() {
+    var container = $('model-filter');
+    if (!container) return;
+    container.querySelectorAll('button[data-model-filter]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        state.modelFilter = button.getAttribute('data-model-filter') || 'all';
+        container.querySelectorAll('button[data-model-filter]').forEach(function (item) {
+          var active = item === button;
+          item.classList.toggle('active', active);
+          item.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        if (state.modelsPayload) renderModels(state.modelsPayload);
+      });
+    });
+  }
+
   function syncInputsFromData(data) {
     var query = data.query || {};
     var cash = num(query.cash);
@@ -1235,6 +1434,8 @@ td.num { font-variant-numeric: tabular-nums; }
       }
       renderAll(initial, true);
       syncInputsFromData(initial);
+      initModelFilter();
+      if (initial.model_portfolios) renderModels(initial.model_portfolios);
       var query = initial.query || {};
       updateDownloadLink({
         cash: num(query.cash) === null ? 0 : query.cash,

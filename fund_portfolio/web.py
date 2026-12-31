@@ -13,13 +13,21 @@ from urllib.parse import parse_qs, urlsplit
 from .analysis import analyze_portfolio
 from .data import align_nav_series
 from .metrics import portfolio_nav_from_returns, returns_from_navs
-from .models import NavSeries, Portfolio
+from .model_portfolios import (
+    ModelLibraryError,
+    export_model_portfolio,
+    filter_models,
+    get_model,
+    load_model_library,
+)
+from .models import Fund, NavSeries, Portfolio
 from .rebalance import rebalance_portfolio
 from .report import build_markdown_report
 from .templates import render_dashboard_html
 
 DEFAULT_RISK_FREE_RATE = 0.02
 DEFAULT_CASH = 0.0
+DEFAULT_MODEL_TOTAL_ASSETS = 100000.0
 
 
 def validate_dashboard_params(risk_free_rate: float, cash: float) -> None:
@@ -59,6 +67,70 @@ def parse_dashboard_params(
     cash = parse_float("cash", default_cash)
     validate_dashboard_params(risk_free_rate, cash)
     return risk_free_rate, cash
+
+
+def parse_models_filters(
+    params: dict[str, list[str]],
+) -> tuple[float | None, str | None]:
+    """解析 /api/models 的 target / risk 查询参数。"""
+    target: float | None = None
+    risk: str | None = None
+    if "target" in params and params["target"]:
+        raw = params["target"][-1].strip()
+        if raw == "":
+            raise ValueError("参数 target 不能为空")
+        try:
+            target = float(raw)
+        except ValueError as exc:
+            raise ValueError(f"参数 target 必须是数字，当前为 {raw!r}") from exc
+        if not math.isfinite(target) or target <= 0:
+            raise ValueError("参数 target 必须为正数")
+    if "risk" in params and params["risk"]:
+        risk = params["risk"][-1].strip()
+        if risk == "":
+            raise ValueError("参数 risk 不能为空")
+    return target, risk
+
+
+def build_models_payload(
+    *,
+    target: float | None = None,
+    risk: str | None = None,
+    library: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    library_data = library if library is not None else load_model_library()
+    models = filter_models(
+        library_data, target=target, risk=risk, include_all=True
+    )
+    return {
+        "filters": {"target": target, "risk": risk},
+        "count": len(models),
+        "models": models,
+        "disclaimer": library_data.get("disclaimer", ""),
+        "placeholder_note": library_data.get("placeholder_note", ""),
+    }
+
+
+def _portfolio_from_model_dict(data: dict[str, Any]) -> Portfolio:
+    funds: list[Fund] = []
+    for item in data.get("funds", []):
+        shares = item.get("shares")
+        amount = item.get("amount")
+        funds.append(
+            Fund(
+                code=str(item["code"]),
+                name=str(item.get("name", item["code"])),
+                category=str(item["category"]),
+                target_weight=float(item["target_weight"]),
+                shares=float(shares) if shares is not None else None,
+                amount=float(amount) if amount is not None else None,
+            )
+        )
+    return Portfolio(
+        name=str(data.get("name", "模型组合")),
+        funds=funds,
+        base_currency=str(data.get("base_currency", "CNY")),
+    )
 
 
 def build_dashboard_data(
@@ -158,6 +230,20 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 initial_data = build_dashboard_data(
                     self.server.portfolio, self.server.nav_data
                 )
+                try:
+                    library = load_model_library()
+                    initial_data["model_portfolios"] = {
+                        "models": library.get("models", []),
+                        "disclaimer": library.get("disclaimer", ""),
+                        "placeholder_note": library.get("placeholder_note", ""),
+                    }
+                except (ModelLibraryError, ValueError) as exc:
+                    initial_data["model_portfolios"] = {
+                        "models": [],
+                        "disclaimer": "",
+                        "placeholder_note": "",
+                        "error": str(exc),
+                    }
                 html = render_dashboard_html(initial_data)
                 self._send_bytes(
                     HTTPStatus.OK, html.encode("utf-8"), "text/html; charset=utf-8"
@@ -173,6 +259,52 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     cash,
                 )
                 self._send_json(HTTPStatus.OK, data)
+                return
+
+            if path == "/api/models":
+                target, risk = parse_models_filters(params)
+                payload = build_models_payload(target=target, risk=risk)
+                self._send_json(HTTPStatus.OK, payload)
+                return
+
+            if path == "/api/models/export":
+                model_id = params.get("id", [""])[-1].strip()
+                if not model_id:
+                    raise ValueError("缺少参数 id（模型组合 id，如 6a）")
+                library = load_model_library()
+                try:
+                    model = get_model(model_id, library)
+                except ModelLibraryError as exc:
+                    self._send_error_json(HTTPStatus.NOT_FOUND, str(exc))
+                    return
+                exported = export_model_portfolio(
+                    model_id,
+                    nav_data=self.server.nav_data,
+                    catalog_portfolio=self.server.portfolio,
+                    total_assets=DEFAULT_MODEL_TOTAL_ASSETS,
+                    library=library,
+                )
+                fmt = params.get("format", ["portfolio"])[-1].strip().lower()
+                dashboard_flag = params.get("dashboard", ["0"])[-1].strip().lower()
+                if fmt == "dashboard" or dashboard_flag in ("1", "true", "yes"):
+                    risk_free_rate, cash = parse_dashboard_params(params)
+                    model_portfolio = _portfolio_from_model_dict(exported)
+                    dashboard = build_dashboard_data(
+                        model_portfolio,
+                        self.server.nav_data,
+                        risk_free_rate,
+                        cash,
+                    )
+                    dashboard["model"] = {
+                        "id": model["id"],
+                        "name": model["name"],
+                        "target_annual_return": model["target_annual_return"],
+                        "risk_level": model["risk_level"],
+                        "exported_portfolio": exported,
+                    }
+                    self._send_json(HTTPStatus.OK, dashboard)
+                else:
+                    self._send_json(HTTPStatus.OK, exported)
                 return
 
             if path == "/api/report":
