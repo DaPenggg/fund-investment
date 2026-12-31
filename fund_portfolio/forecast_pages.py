@@ -34,8 +34,8 @@ SCENARIO_LABELS = {"bull": "乐观 bull", "base": "基准 base", "bear": "保守
 VALUATION_MODE_ORDER = ("base", "mean_reversion", "undervalued")
 VALUATION_MODE_LABELS = {
     "base": "基准情景（仅 building blocks，不额外叠加分位回归）",
-    "mean_reversion": "估值回归情景（当前真实分位→10 年回归 50% 中位）",
-    "undervalued": "低估情景（假设各风险资产分位降至 25%）",
+    "mean_reversion": "估值回归情景（仅红利/创业板/科创50 按真实分位→10 年回归 50% 中位；美股不纳入）",
+    "undervalued": "低估情景（仅红利/创业板/科创50 假设分位降至 25%；美股不纳入）",
 }
 
 
@@ -176,9 +176,11 @@ def build_forecast_payload(
             for mode in VALUATION_MODE_ORDER
         },
         "notes": (
-            "基准情景为 building-block 原始情景；估值回归情景使用 valuation_snapshot.json 真实 PE/PB 综合分位"
-            "（蛋卷基金指数估值 API，截至 2026-12-31/12-30）按期限敏感度向 50% 中位回归；"
-            "低估情景假设各风险资产分位降至 25%，为敏感性假设而非预测；"
+            "基准情景为 building-block 原始情景；估值回归情景仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）"
+            "使用 valuation_snapshot.json 真实 PE/PB 综合分位（蛋卷基金指数估值 API，截至 2026-12-31/12-30）按期限敏感度向 50% 中位回归；"
+            "低估情景仅假设上述纳入均值回归的风险资产分位降至 25%，为敏感性假设而非预测；"
+            "美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false），"
+            "base/mean_reversion/undervalued 三情景下美股预期收益保持一致，PE/分位仅作信息展示与风险提示；"
             "黄金无 PE/PB，不参与估值分位回归，仅用长期名义年化假设。"
         ),
     }
@@ -259,6 +261,23 @@ def _render_valuation_snapshot_html(valuation: Mapping[str, Any]) -> str:
             "</tr>"
         )
     parts.append("</tbody></table></div>")
+    us_items = [
+        info for info in indices.values() if str(info.get("kind") or "").lower() == "us"
+    ]
+    if us_items:
+        us_text = "；".join(
+            f"{info.get('index_name')}（{info.get('code')}）PE {info.get('pe') if info.get('pe') is not None else 'N/A'}、"
+            f"综合分位 {_fmt_pct(info.get('percentile'), 1)}（{info.get('label') or info.get('state') or '中性'}）"
+            for info in us_items
+        )
+        parts.append(
+            '<div class="note"><strong>美股估值信息（仅展示与风险提示，美股不纳入均值回归）：</strong>'
+            + _esc(us_text)
+            + '。美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械估值均值回归会系统性偏离，'
+            '因此 <code>included_in_mean_reversion=false</code>：前瞻预期收益只用 building-block 基础假设，'
+            'base / mean_reversion / undervalued 三情景下美股预期收益一致，PE/分位仅提示不进入主分布；'
+            '若当前 PE/分位偏高，仅提示关注估值与集中度风险，不做机械回归加减项。</div>'
+        )
     parts.append(
         '<p class="muted small">条件卫星规则保持不变：创业板指（399006）/科创50（000688）历史估值分位 ≤ 30% 时配置，'
         '未触发/高估/pending 时权重转入货币指数。当前真实数据：'
@@ -274,15 +293,19 @@ def _render_valuation_snapshot_html(valuation: Mapping[str, Any]) -> str:
 def _render_valuation_adjustment_html(first_result: Mapping[str, Any]) -> str:
     val_adj = first_result.get("valuation_adjustment") or {}
     assets = val_adj.get("assets") or {}
-    parts = ['<h3 class="subsection-title">估值均值回归调整（透明公式，可配置于 data/forward_assumptions.json）</h3>']
+    parts = ['<h3 class="subsection-title">估值均值回归调整（仅红利/创业板/科创50；美股不纳入；透明公式，可配置于 data/forward_assumptions.json）</h3>']
     parts.append(
         '<div class="note"><strong>公式：</strong>' + _esc(val_adj.get("formula") or "")
         + '<br><strong>说明：</strong>' + _esc(val_adj.get("note") or "")
+        + '<br><strong>美股不纳入均值回归：</strong>纳斯达克100（NDX）与标普500（SP500）标记 '
+          '<code>included_in_mean_reversion=false</code>，当前 PE/分位仅作信息展示与风险提示，'
+          '不按估值分位做均值回归加减项，base / mean_reversion / undervalued 三情景下美股预期收益一致；'
+          '表中「假设纳入压力测试」仅供参考，不进入主分布。'
         + '<br>10 年预测对假设高度敏感，不是承诺；估值回归时点与幅度不确定，高估可能长期持续。</div>'
     )
     parts.append(
         '<div class="table-wrap"><table><thead><tr>'
-        "<th>资产</th><th class=\"num\">权重</th><th class=\"num\">当前分位</th><th>分位来源/状态</th>"
+        "<th>资产</th><th class=\"num\">权重</th><th>纳入均值回归</th><th class=\"num\">当前分位</th><th>分位来源/状态</th>"
         "<th>as_of</th><th class=\"num\">1 年调整</th><th class=\"num\">3 年</th><th class=\"num\">5 年</th>"
         "<th class=\"num\">10 年调整</th><th>假设/备注</th>"
         "</tr></thead><tbody>"
@@ -290,10 +313,23 @@ def _render_valuation_adjustment_html(first_result: Mapping[str, Any]) -> str:
     for key, detail in assets.items():
         adj = detail.get("adjustment_by_year") or {}
         pct = detail.get("percentile")
+        included = bool(detail.get("included_in_mean_reversion", False))
+        if not included:
+            include_label = "否（仅展示）" if detail.get("informational_only") else "不适用"
+        else:
+            include_label = "是"
+        stress = detail.get("hypothetical_stress_test_by_year_if_included") or {}
+        note_text = detail.get("assumption_note") or ""
+        if detail.get("informational_only") and detail.get("not_included_reason"):
+            note_text = str(detail.get("not_included_reason")) + (
+                f" 非默认压力测试提示：若强行按当前分位纳入，10 年年化 {_fmt_pct_signed(stress.get('10'), 2)}（不进入主分布）。"
+                if stress.get("10") is not None else ""
+            )
         parts.append(
             "<tr>"
             f"<td><strong>{_esc(key)}</strong><div class=\"muted small\">{_esc(detail.get('display_name'))}</div></td>"
             f"<td class=\"num\">{_fmt_pct(detail.get('weight'), 0)}</td>"
+            f"<td class=\"small\">{_esc(include_label)}<div class=\"muted\">included_in_mean_reversion={str(included).lower()}</div></td>"
             f"<td class=\"num\">{_fmt_pct(pct, 1) if pct is not None else 'N/A'}</td>"
             f"<td class=\"small\">{_esc(detail.get('state_label'))} / {_esc(detail.get('percentile_source'))}<div class=\"muted\">{_esc(detail.get('source'))}</div></td>"
             f"<td class=\"small\">{_esc(detail.get('as_of') or '-')}</td>"
@@ -301,7 +337,7 @@ def _render_valuation_adjustment_html(first_result: Mapping[str, Any]) -> str:
             f"<td class=\"num\">{_fmt_pct_signed(adj.get('3'), 2)}</td>"
             f"<td class=\"num\">{_fmt_pct_signed(adj.get('5'), 2)}</td>"
             f"<td class=\"num\"><strong>{_fmt_pct_signed(adj.get('10'), 2)}</strong></td>"
-            f"<td class=\"small\">{_esc(detail.get('assumption_note'))}</td>"
+            f"<td class=\"small\">{_esc(note_text)}</td>"
             "</tr>"
         )
     parts.append("</tbody></table></div>")
@@ -318,9 +354,11 @@ def _render_valuation_scenarios_html(payload: Mapping[str, Any]) -> str:
         f'<h3 class="subsection-title">估值三情景敏感性：5 套模型持有 {year} 年 P(≥6%/8%/10%) 影响（基准 vs 估值回归 vs 低估）</h3>'
     ]
     parts.append(
-        '<div class="note">基准 = 仅 building blocks；估值回归 = 当前真实分位按期限敏感度回归 50% 中位'
-        '（红利高估拖累、创业板/科创50 按真实分位、美股按真实分位、黄金无 PE 不调整）；'
-        '低估 = 假设各风险资产分位降至 25% 的敏感性情景（不是预测）。'
+        '<div class="note">基准 = 仅 building blocks；估值回归 = 仅红利/创业板/科创50 按当前真实分位与期限敏感度回归 50% 中位'
+        '（红利高估拖累、创业板/科创50 按真实分位、黄金无 PE 不调整）；'
+        '低估 = 仅假设红利/创业板/科创50 分位降至 25% 的敏感性情景（不是预测）；'
+        '<strong>美股不纳入均值回归</strong>：纳斯达克100/标普500（included_in_mean_reversion=false）在三种估值情景下预期收益一致，'
+        '仅展示 PE/分位与风险提示。'
         f' 模拟 {_esc(scenarios.get("runs"))} 次，seed={_esc(scenarios.get("seed"))}。</div>'
     )
     parts.append(
@@ -368,8 +406,14 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
     parts.append('<section class="card" id="forecast">')
     parts.append(
         '<div class="section-head"><div><h2>前瞻预测 / 情景与概率（1 / 3 / 5 / 10 年）</h2>'
-        f'<p>2027-01-01 前瞻视角 · 透明收益 building blocks + 估值分位均值回归 + 10 年真实 NAV 波动/相关性（不足用假设）+ Student-t 肥尾蒙特卡洛 · '
+        f'<p>2027-01-01 前瞻视角 · 透明收益 building blocks + 估值分位均值回归（仅红利/创业板/科创50；美股不纳入）+ 10 年真实 NAV 波动/相关性（不足用假设）+ Student-t 肥尾蒙特卡洛 · '
         f'模拟 {int(payload.get("runs", 0))} 次，seed={_esc(payload.get("seed"))}</p></div></div>'
+    )
+    parts.append(
+        '<div class="note"><strong>美股不纳入均值回归：</strong>纳斯达克100（NDX）与标普500（SP500）仅用 building-block 基础假设'
+        '（股息/盈利增长/估值变化情景/风险折价），不做估值分位均值回归加减项（included_in_mean_reversion=false），'
+        'base / mean_reversion / undervalued 三情景下美股预期收益保持一致；PE/分位仅作信息展示与风险提示。'
+        '原因：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离。</div>'
     )
     parts.append(
         '<div class="note"><strong>10 年预测对假设高度敏感，不是承诺。</strong> 概率推演基于假设，不是对未来收益的预测或承诺，'
@@ -459,7 +503,7 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
     if payload.get("valuation_scenarios"):
         parts.append(_render_valuation_scenarios_html(payload))
     parts.append(
-        f'<h3 class="subsection-title">三情景结果（bull / base / bear，持有 {primary_year} 年，含估值调整）</h3>'
+        f'<h3 class="subsection-title">三情景结果（bull / base / bear，持有 {primary_year} 年，含估值调整；仅红利/创业板/科创50，美股不纳入）</h3>'
     )
     parts.append('<div class="table-wrap"><table><thead><tr>'
                  "<th>模型</th><th>情景</th><th class=\"num\">权重</th><th class=\"num\">building block 预期年化</th>"
@@ -524,18 +568,27 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
     first = results[0]
     parts.append('<div class="table-wrap"><table><thead><tr>'
                  "<th>资产类别/子类</th><th class=\"num\">基准年化</th><th class=\"num\">情景区间</th>"
-                 "<th class=\"num\">假设波动</th><th>building blocks</th><th>来源/说明</th>"
+                 "<th class=\"num\">假设波动</th><th>估值均值回归</th><th>building blocks</th><th>来源/说明</th>"
                  "</tr></thead><tbody>")
     for item in first.get("assumptions_summary", []):
         sr = item.get("scenario_returns", {})
         rng = item.get("expected_return_range", {})
         blocks = item.get("building_blocks", {})
+        included = bool(item.get("included_in_mean_reversion", False))
+        adj_cfg = item.get("valuation_adjustment") or {}
+        if included:
+            mr_label = "纳入（included_in_mean_reversion=true）"
+        elif adj_cfg.get("informational_only"):
+            mr_label = "不纳入，仅展示（included_in_mean_reversion=false）"
+        else:
+            mr_label = "不适用（included_in_mean_reversion=false）"
         parts.append(
             "<tr>"
             f"<td><strong>{_esc(item.get('key'))}</strong><div class=\"muted small\">{_esc(item.get('display_name'))}</div></td>"
             f"<td class=\"num\">{_fmt_pct(sr.get('base'), 2)}</td>"
             f"<td class=\"num\">{_fmt_pct(rng.get('min'), 2)} ~ {_fmt_pct(rng.get('max'), 2)}</td>"
             f"<td class=\"num\">{_fmt_pct(item.get('volatility'))}</td>"
+            f"<td class=\"small\">{_esc(mr_label)}</td>"
             f"<td class=\"small\">{_esc(json.dumps(blocks, ensure_ascii=False))}</td>"
             f"<td class=\"small\">{_esc(item.get('source'))}<div class=\"muted\">{_esc(item.get('notes'))}</div></td>"
             "</tr>"

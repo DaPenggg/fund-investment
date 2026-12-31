@@ -50,7 +50,7 @@
 - 真实数据（截至 2026-12-31/12-30）：上证红利 84.26%、中证红利 76.22%、红利低波 72.68% → **红利当前高估**；创业板指 9.10% 低估→触发；科创50 43.59% 中性→未触发；NDX 46.72%、SP500 52.30% 中性。
 - `data/valuation_config.json`：`buy_percentile_threshold=0.30`（可配置）、`high_percentile_threshold=0.70`、`fallback_category=货币指数`、`manual_overrides`（手动填写/更新，必须 0-1 且带 source/as_of，非法报错）。
 - 未触发时：条件卫星目标权重为 0，权重转入货币指数，有效权重合计仍为 100%。当前 10a 有效权重：红利 25% / 创业板指 10% / 科创50 0%（5% 转货币）/ 纳指100 15% / 标普500 20% / 债券 15% / 黄金 5% / 货币 10%。
-- 查看/更新：`python3 -m fund_portfolio valuation` / `--json`；手动覆盖 `valuation --set 000922=0.85 --source manual --as-of 2026-12-31 --write` 或编辑 `manual_overrides`。红利/美股估值仅用于 10 年预测的估值均值回归调整与页面提示，不改变 5 套模型目标权重。
+- 查看/更新：`python3 -m fund_portfolio valuation` / `--json`；手动覆盖 `valuation --set 000922=0.85 --source manual --as-of 2026-12-31 --write` 或编辑 `manual_overrides`。红利/创业板/科创50 估值用于 10 年预测的估值均值回归调整与页面提示；美股 NDX/SP500 不纳入机械估值均值回归（`included_in_mean_reversion=false`），仅作信息展示与风险提示；上述均不改变 5 套模型目标权重。
 
 ## 3. 筛选工作流与真实阈值
 
@@ -104,7 +104,7 @@
 - **10c**：纳指100 25% / 标普500 30% / 红利低波 25% / 债券 10% / 黄金 5% / 货币 5%（原标普 35% 调为 30%，加入 5% 黄金，权重守恒）。
 - **6a/8a/10d 不配置黄金**，权重不变。
 - `models --export <id> --pool data/fund_pool.json` 按有效子类权重匹配基金池：10a 当前分配 159915 与 518880、不分配 588000；若示例 NAV 缺少某类别/子类，成长/黄金卫星按防御回退至货币指数并给出警告（不错误加仓其他权益）。
-- `forecast` 使用 effective weights 并叠加估值分位均值回归（默认 `mean_reversion`），展示 1/3/5/10 年与估值三情景；10a 同时输出 `requested_allocation` 与 `valuation_conditions`。
+- `forecast` 使用 effective weights，仅对红利/创业板/科创50 叠加估值分位均值回归（默认 `mean_reversion`；美股 NDX/SP500 不纳入、三情景预期收益一致），展示 1/3/5/10 年与估值三情景；10a 同时输出 `requested_allocation` 与 `valuation_conditions`。
 - Web `/api/valuation`、`/api/models`、`/api/models/export`、`/api/forecast`、仪表盘/forecast.html/research.html/index.html 均展示真实估值状态、红利高估提示、黄金 5% 卫星与 10 年周期视角。
 
 ## 5. CLI 用法

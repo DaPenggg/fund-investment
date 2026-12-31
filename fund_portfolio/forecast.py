@@ -288,6 +288,16 @@ def validate_forward_assumptions(data: Any) -> None:
             raise ForecastError(f"{context}.valuation_adjustment 必须是对象")
         if not isinstance(adj.get("enabled", False), bool):
             raise ForecastError(f"{context}.valuation_adjustment.enabled 必须是布尔值")
+        if "included_in_mean_reversion" in adj and not isinstance(
+            adj.get("included_in_mean_reversion"), bool
+        ):
+            raise ForecastError(
+                f"{context}.valuation_adjustment.included_in_mean_reversion 必须是布尔值"
+            )
+        if "informational_only" in adj and not isinstance(adj.get("informational_only"), bool):
+            raise ForecastError(
+                f"{context}.valuation_adjustment.informational_only 必须是布尔值"
+            )
         if "index_code" in adj and adj["index_code"] is not None and not isinstance(adj["index_code"], str):
             raise ForecastError(f"{context}.valuation_adjustment.index_code 必须是字符串或 null")
         codes = adj.get("index_codes")
@@ -1094,6 +1104,37 @@ def valuation_annual_adjustment(
     return annual
 
 
+def _snapshot_percentile_info(
+    codes: Sequence[str],
+    evaluation: Mapping[str, Any],
+) -> dict[str, Any] | None:
+    indices = evaluation.get("indices") or {}
+    available: list[dict[str, Any]] = []
+    for code in codes:
+        info = indices.get(code)
+        if isinstance(info, Mapping) and info.get("has_data") and info.get("percentile") is not None:
+            available.append(dict(info))
+    if not available:
+        return None
+    pcts = [float(item["percentile"]) for item in available]
+    avg = sum(pcts) / len(pcts)
+    labels = []
+    for item in available:
+        labels.append(
+            f"{item.get('index_name') or item.get('code')} {item.get('state_label')}({item.get('percentile'):.4f})"
+        )
+    as_of_values = sorted({str(item.get("as_of")) for item in available if item.get("as_of")})
+    return {
+        "percentile": round(avg, 6),
+        "percentile_source": "snapshot",
+        "status": "ok",
+        "state_label": available[0].get("state_label") if len(available) == 1 else "综合",
+        "as_of": as_of_values[-1] if as_of_values else evaluation.get("as_of"),
+        "source": available[0].get("source") or evaluation.get("source"),
+        "component_labels": labels,
+    }
+
+
 def _asset_percentile_for_mode(
     key: str,
     asset: Mapping[str, Any],
@@ -1105,6 +1146,10 @@ def _asset_percentile_for_mode(
 ) -> dict[str, Any]:
     adj_cfg = asset.get("valuation_adjustment") or {}
     enabled = bool(adj_cfg.get("enabled", False))
+    included = bool(adj_cfg.get("included_in_mean_reversion", enabled))
+    informational = bool(adj_cfg.get("informational_only", False)) or (
+        enabled and not included
+    )
     codes = list(adj_cfg.get("index_codes") or [])
     if not codes and adj_cfg.get("index_code"):
         codes = [str(adj_cfg["index_code"])]
@@ -1125,6 +1170,8 @@ def _asset_percentile_for_mode(
             raise ForecastError(f"估值分位覆盖必须在 [0,1]: {key}={override_pct}")
         return {
             "enabled": enabled,
+            "included_in_mean_reversion": included,
+            "informational_only": informational,
             "percentile": override_pct,
             "percentile_source": override_source,
             "status": "override",
@@ -1134,9 +1181,11 @@ def _asset_percentile_for_mode(
             "index_codes": codes,
         }
     policy = str(mode_cfg.get("percentile_policy", "snapshot"))
-    if not enabled:
+    if not enabled and not informational:
         return {
             "enabled": False,
+            "included_in_mean_reversion": False,
+            "informational_only": False,
             "percentile": None,
             "percentile_source": "not_applicable",
             "status": "not_applicable",
@@ -1145,10 +1194,53 @@ def _asset_percentile_for_mode(
             "source": str(adj_cfg.get("source") or "不适用"),
             "index_codes": [],
         }
+    if not included:
+        # 不纳入机械均值回归的资产（如美股 NDX/SP500）：无论估值情景模式，都只读取
+        # 估值快照做信息展示与风险提示，不假设分位降至 25%，也不产生年化调整。
+        snapshot = _snapshot_percentile_info(codes, evaluation)
+        if snapshot is not None:
+            return {
+                "enabled": True,
+                "included_in_mean_reversion": False,
+                "informational_only": True,
+                "index_codes": codes,
+                **snapshot,
+            }
+        assumed = adj_cfg.get("assumed_percentile")
+        if assumed is not None:
+            return {
+                "enabled": True,
+                "included_in_mean_reversion": False,
+                "informational_only": True,
+                "percentile": float(assumed),
+                "percentile_source": "assumption",
+                "status": "ok",
+                "state_label": "假设",
+                "as_of": evaluation.get("as_of"),
+                "source": str(adj_cfg.get("assumption_note") or "仅信息展示，不进入均值回归"),
+                "index_codes": codes,
+            }
+        return {
+            "enabled": True,
+            "included_in_mean_reversion": False,
+            "informational_only": True,
+            "percentile": None,
+            "percentile_source": "pending_data",
+            "status": "pending_data",
+            "state_label": "待数据",
+            "as_of": evaluation.get("as_of"),
+            "source": str(
+                adj_cfg.get("assumption_note")
+                or "无真实估值；仅信息展示，不进入机械均值回归"
+            ),
+            "index_codes": codes,
+        }
     if policy == "fixed":
         pct = float(mode_cfg.get("percentile_override"))
         return {
             "enabled": True,
+            "included_in_mean_reversion": True,
+            "informational_only": False,
             "percentile": pct,
             "percentile_source": "hypothesis",
             "status": "ok",
@@ -1157,34 +1249,21 @@ def _asset_percentile_for_mode(
             "source": str(mode_cfg.get("label") or "假设情景（非预测）"),
             "index_codes": codes,
         }
-    indices = evaluation.get("indices") or {}
-    available: list[dict[str, Any]] = []
-    for code in codes:
-        info = indices.get(code)
-        if isinstance(info, Mapping) and info.get("has_data") and info.get("percentile") is not None:
-            available.append(dict(info))
-    if policy == "snapshot" and available:
-        pcts = [float(item["percentile"]) for item in available]
-        avg = sum(pcts) / len(pcts)
-        labels = []
-        for item in available:
-            labels.append(f"{item.get('index_name') or item.get('code')} {item.get('state_label')}({item.get('percentile'):.4f})")
-        as_of_values = sorted({str(item.get("as_of")) for item in available if item.get("as_of")})
+    snapshot = _snapshot_percentile_info(codes, evaluation)
+    if policy == "snapshot" and snapshot is not None:
         return {
             "enabled": True,
-            "percentile": round(avg, 6),
-            "percentile_source": "snapshot",
-            "status": "ok",
-            "state_label": available[0].get("state_label") if len(available) == 1 else "综合",
-            "as_of": as_of_values[-1] if as_of_values else evaluation.get("as_of"),
-            "source": available[0].get("source") or evaluation.get("source"),
+            "included_in_mean_reversion": True,
+            "informational_only": False,
             "index_codes": codes,
-            "component_labels": labels,
+            **snapshot,
         }
     assumed = adj_cfg.get("assumed_percentile")
     if assumed is not None and policy in ("snapshot", "none"):
         return {
             "enabled": True,
+            "included_in_mean_reversion": True,
+            "informational_only": False,
             "percentile": float(assumed),
             "percentile_source": "assumption",
             "status": "ok",
@@ -1195,6 +1274,8 @@ def _asset_percentile_for_mode(
         }
     return {
         "enabled": True,
+        "included_in_mean_reversion": True,
+        "informational_only": False,
         "percentile": None,
         "percentile_source": "pending_data",
         "status": "pending_data",
@@ -1229,9 +1310,12 @@ def compute_portfolio_valuation_adjustments(
     mode_cfg = modes.get(resolved_mode) or mode_cfg
     asset_details: dict[str, Any] = {}
     portfolio_by_year: dict[str, float] = {str(year): 0.0 for year in years}
+    included_map: dict[str, bool] = {}
     for key in allocation:
         asset = assets[key]
         adj_cfg = dict(asset.get("valuation_adjustment") or {})
+        included = bool(adj_cfg.get("included_in_mean_reversion", adj_cfg.get("enabled", False)))
+        included_map[key] = included
         percentile_info = _asset_percentile_for_mode(
             key,
             asset,
@@ -1240,11 +1324,24 @@ def compute_portfolio_valuation_adjustments(
             mode_cfg=mode_cfg,
             percentile_overrides=percentile_overrides,
         )
-        applied = bool(mode_cfg.get("percentile_policy") != "none") and bool(adj_cfg.get("enabled", False))
+        applied = (
+            bool(mode_cfg.get("percentile_policy") != "none")
+            and bool(adj_cfg.get("enabled", False))
+            and included
+        )
+        informational_only = bool(adj_cfg.get("informational_only", False)) or (
+            bool(adj_cfg.get("enabled", False)) and not included
+        )
         percentile = percentile_info.get("percentile")
         adjustments: dict[str, float] = {}
+        stress_test: dict[str, float] = {}
         for year in years:
-            if applied and percentile is not None and adj_cfg.get("enabled", False):
+            if (
+                applied
+                and adj_cfg.get("enabled", False)
+                and included
+                and percentile is not None
+            ):
                 value = valuation_annual_adjustment(float(percentile), adj_cfg, int(year))
             else:
                 value = 0.0
@@ -1252,10 +1349,16 @@ def compute_portfolio_valuation_adjustments(
             portfolio_by_year[str(year)] = portfolio_by_year.get(str(year), 0.0) + float(
                 allocation[key]
             ) * value
+            if informational_only and percentile is not None:
+                stress_test[str(year)] = round(
+                    valuation_annual_adjustment(float(percentile), adj_cfg, int(year)), 8
+                )
         detail = {
             "display_name": str(asset.get("display_name", key)),
             "weight": round(float(allocation[key]), 8),
             "enabled": bool(adj_cfg.get("enabled", False)),
+            "included_in_mean_reversion": included,
+            "informational_only": informational_only,
             "applied": applied,
             "index_codes": list(percentile_info.get("index_codes") or []),
             "percentile": percentile,
@@ -1271,7 +1374,9 @@ def compute_portfolio_valuation_adjustments(
             "max_annual_adjustment": float(adj_cfg.get("max_annual_adjustment", 0.0)),
             "formula": str(adj_cfg.get("formula") or ""),
             "assumption_note": str(adj_cfg.get("assumption_note") or ""),
+            "not_included_reason": str(adj_cfg.get("not_included_reason") or ""),
             "adjustment_by_year": adjustments,
+            "hypothetical_stress_test_by_year_if_included": stress_test,
             "recommendation": (
                 "红利估值处于高估：新增资金可分批/降低追高比例，等待估值回归；不擅自改 5 套模型目标权重"
                 if key in ("红利指数", "红利低波")
@@ -1282,6 +1387,8 @@ def compute_portfolio_valuation_adjustments(
             ),
         }
         asset_details[key] = detail
+    included_assets = [key for key, flag in included_map.items() if flag]
+    excluded_assets = [key for key, flag in included_map.items() if not flag]
     return {
         "mode": resolved_mode,
         "label": str(mode_cfg.get("label") or resolved_mode),
@@ -1290,18 +1397,25 @@ def compute_portfolio_valuation_adjustments(
         "snapshot_source": evaluation.get("source"),
         "snapshot_fetched_at": evaluation.get("fetched_at"),
         "formula": (
-            "total_effect_h = -full_reversion_impact × clamp((percentile - neutral_percentile)/denom, -1, 1) × horizon_sensitivity[h]；"
-            "annual_adjustment_h = (1 + total_effect_h)^(1/h) - 1，并截断到 ±max_annual_adjustment；"
-            "高估为负拖累、低估为正增益；各期限敏感度见 assets.*.valuation_adjustment.horizon_sensitivity"
+            "总效果_h = -full_reversion_impact × clamp((percentile - neutral_percentile)/denom, -1, 1) × horizon_sensitivity[h]；"
+            "年化调整_h = (1 + 总效果_h)^(1/h) - 1，并截断到 ±max_annual_adjustment；"
+            "高估为负拖累、低估为正增益；仅对 included_in_mean_reversion=true 的资产（红利/创业板/科创50）应用"
         ),
         "assets": asset_details,
+        "included_in_mean_reversion": included_map,
+        "included_assets": included_assets,
+        "excluded_assets": excluded_assets,
         "portfolio_adjustment_by_year": {
             year: round(value, 8) for year, value in portfolio_by_year.items()
         },
         "note": (
             "估值分位来自真实数据（valuation_snapshot.json，当前蛋卷基金指数估值 API）；"
-            "无真实估值/not_applicable 的资产按假设 neutral=0.50 或透明长期假设处理并明确标注；"
-            "短期 1–3 年敏感度较低、10 年更充分体现均值回归；所有数字为模型推演不是预测。"
+            "仅红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）纳入机械估值均值回归调整；"
+            "美股纳斯达克100（NDX）与标普500（SP500）不纳入均值回归（included_in_mean_reversion=false）："
+            "美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，"
+            "因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致；"
+            "美股 PE/分位仅作信息展示与风险提示，压力测试数值不进入主分布；"
+            "无真实估值/not_applicable 的资产按中性或透明长期假设处理并明确标注；所有数字为模型推演不是预测。"
         ),
     }
 
@@ -1329,7 +1443,7 @@ def build_forecast(
     valuation_config: str | Path | Mapping[str, Any] | None = None,
     valuation_percentile_overrides: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
-    """构建单个模型/组合的前瞻预测结果（默认叠加估值分位均值回归调整）。"""
+    """构建单个模型/组合的前瞻预测结果（默认对红利/创业板/科创50叠加估值均值回归，美股不纳入）。"""
     if assumptions is None:
         assumptions_data = load_forward_assumptions(assumptions_path)
     else:
@@ -1540,6 +1654,12 @@ def build_forecast(
             "source": assets[key].get("source"),
             "as_of": assets[key].get("as_of"),
             "notes": assets[key].get("notes"),
+            "included_in_mean_reversion": bool(
+                (assets[key].get("valuation_adjustment") or {}).get(
+                    "included_in_mean_reversion",
+                    (assets[key].get("valuation_adjustment") or {}).get("enabled", False),
+                )
+            ),
             "valuation_adjustment": copy.deepcopy(dict(assets[key].get("valuation_adjustment") or {})),
             "valuation_detail": copy.deepcopy(valuation_data["assets"].get(key, {})),
         }
@@ -1547,6 +1667,15 @@ def build_forecast(
     ]
 
     scenario_values = list(scenario_returns.values())
+    valuation_reversion_summary = {
+        "mode": effective_valuation_mode,
+        "included_in_mean_reversion": copy.deepcopy(
+            valuation_data.get("included_in_mean_reversion", {})
+        ),
+        "included_assets": list(valuation_data.get("included_assets", [])),
+        "excluded_assets": list(valuation_data.get("excluded_assets", [])),
+        "note": str(valuation_data.get("note") or ""),
+    }
     result: dict[str, Any] = {
         "model": (
             {
@@ -1572,8 +1701,10 @@ def build_forecast(
         "method": {
             "description": (
                 "前瞻收益采用股息率+盈利增长+估值变化 / YTM / 实际收益+通胀的透明 building blocks；"
-                "并叠加资产级估值分位均值回归调整（真实 PE/PB 综合分位按期限敏感度向 50% 中位回归，"
-                "高估为负拖累、低估为正增益；黄金无 PE 采用透明长期名义年化假设）；"
+                "仅对红利/创业板/科创50叠加资产级估值分位均值回归调整（真实 PE/PB 综合分位按期限敏感度向 50% 中位回归，"
+                "高估为负拖累、低估为正增益）；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归"
+                "（included_in_mean_reversion=false），仅用 building-block 基础假设、PE/分位仅作展示与风险提示，"
+                "三情景预期收益一致；黄金无 PE 采用透明长期名义年化假设；"
                 "默认使用 10 年真实 NAV（2016-01~2026-12，各基金从实际可得日起）估计波动率与相关性（不足时用假设）；"
                 "月度步长的 Student-t 肥尾蒙特卡洛模拟；主分布按 bear/base/bull 情景权重混合。"
             ),
@@ -1601,12 +1732,18 @@ def build_forecast(
             "valuation_adjustment_applied": any(
                 float(v) != 0.0 for v in valuation_data["portfolio_adjustment_by_year"].values()
             ),
+            "valuation_included_assets": list(valuation_data.get("included_assets", [])),
+            "valuation_excluded_assets": list(valuation_data.get("excluded_assets", [])),
+            "valuation_included_in_mean_reversion": copy.deepcopy(
+                valuation_data.get("included_in_mean_reversion", {})
+            ),
             "valuation_snapshot_as_of": valuation_eval.get("as_of"),
         },
         "expected_annual_return": weighted_return,
         "expected_annual_return_by_horizon": weighted_expected_by_horizon,
         "valuation_mode": effective_valuation_mode,
         "valuation_adjustment": valuation_data,
+        "valuation_reversion": valuation_reversion_summary,
         "valuation_scenarios_config": copy.deepcopy(dict(valuation_cfg)),
         "expected_annual_return_range": {
             "min": min(scenario_values),
@@ -1626,6 +1763,7 @@ def build_forecast(
             "methodology": assumptions_data.get("methodology"),
             "risk_notes": list(assumptions_data.get("risk_notes", [])),
             "scenario_definitions": dict(assumptions_data.get("scenario_definitions", {})),
+            "valuation_reversion": copy.deepcopy(valuation_reversion_summary),
         },
         "disclaimer": f"{assumptions_data.get('disclaimer', '')} {DISCLAIMER}".strip(),
     }
@@ -1968,11 +2106,22 @@ def format_forecast(result: Mapping[str, Any]) -> str:
                 f"（{detail.get('state_label')}，来源 {detail.get('percentile_source')}，as_of {detail.get('as_of')}），"
                 f"10年年化调整 {_fmt_pct(float((detail.get('adjustment_by_year') or {}).get('10', 0.0)), 2)}"
             )
+        elif detail.get("informational_only") and detail.get("percentile") is not None:
+            lines.append(
+                f"    - {key}: 当前分位 {_fmt_pct(float(detail['percentile']), 1)}"
+                f"（{detail.get('state_label')}，as_of {detail.get('as_of')}）；"
+                "included_in_mean_reversion=false，仅信息展示/风险提示，不进入机械均值回归与三情景"
+            )
+    if val_adj.get("excluded_assets"):
+        lines.append(
+            "  说明：美股 NDX/SP500 不纳入机械估值均值回归（included_in_mean_reversion=false），"
+            "三情景下其预期收益一致；仅红利/创业板/科创50 按估值分位调整。"
+        )
     lines.append("")
 
     targets = result.get("targets", [])
     target_labels = [_target_key(float(t)) for t in targets]
-    lines.append("[持有期收益分布（年化与累计，主分布=三情景加权，含估值均值回归调整）]")
+    lines.append("[持有期收益分布（年化与累计，主分布=三情景加权，含估值均值回归调整；美股不纳入）]")
     for year_text, horizon in result.get("horizons", {}).items():
         ann = horizon.get("annualized_return", {})
         cum = horizon.get("cumulative_return", {})

@@ -570,7 +570,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
       </div>
       <div class="card">
         <h3>🔮 前瞻预测 / 情景与概率（1/3/5/10 年）</h3>
-        <p>2027-01-01 前瞻视角：透明收益 building blocks + 真实估值分位均值回归、10 年真实 NAV 协方差、Student-t 肥尾蒙特卡洛与 bull/base/bear 三情景、6%/8%/10% 达标概率、10 年终值分布与估值三情景敏感性。</p>
+        <p>2027-01-01 前瞻视角：透明收益 building blocks + 真实估值分位均值回归（仅红利/创业板/科创50；美股不纳入）、10 年真实 NAV 协方差、Student-t 肥尾蒙特卡洛与 bull/base/bear 三情景、6%/8%/10% 达标概率、10 年终值分布与估值三情景敏感性。</p>
         <a class="btn" href="forecast.html">打开前瞻预测 →</a>
       </div>
       <div class="card">
@@ -620,7 +620,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     <p>{html.escape(PREFERENCE_NOTE)}</p>
     <p>{html.escape(CONDITIONAL_NOTE)}</p>
     <p class="doc-footer">当前估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(str(valuation_meta.get("source") or "-"))}<br>{html.escape(str(valuation_meta.get("percentile_convention") or ""))}</p>
-    <div class="note">真实估值数据核实：上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，均处于高估区间（≥70%）；10 年预测已计入估值均值回归拖累，新增资金可分批/降低红利追高比例，等待回归（不擅自改 5 套模型目标权重）。创业板指 399006 综合分位 9.1% 低估→条件卫星已触发 10%；科创50 000688 综合分位 43.6% 中性→未触发 5% 转入货币。黄金 518880 无 PE/PB，仅作 10a/10c 各 5% 小仓位避险卫星，不编造估值。</div>
+    <div class="note">真实估值数据核实：上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，均处于高估区间（≥70%）；10 年预测已计入估值均值回归拖累，新增资金可分批/降低红利追高比例，等待回归（不擅自改 5 套模型目标权重）。创业板指 399006 综合分位 9.1% 低估→条件卫星已触发 10%；科创50 000688 综合分位 43.6% 中性→未触发 5% 转入货币。美股 NDX 46.7%、SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），base/mean_reversion/undervalued 三情景下美股预期收益一致。黄金 518880 无 PE/PB，仅作 10a/10c 各 5% 小仓位避险卫星，不编造估值。</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>指数</th><th>状态</th><th class="num">PE</th><th class="num">PB</th><th class="num">综合分位</th><th class="num">阈值</th><th>fallback/说明</th><th>as_of</th></tr></thead>
@@ -759,7 +759,7 @@ def build_static_site(out_dir: Path) -> dict[str, Any]:
             ROOT / "docs" / "research.md",
             "基金组合相关项目调研 · fund-investment",
             "research.html",
-            extra_html=cycle_section + '<div class="note">前瞻预测 1/3/5/10 年、估值均值回归三情景与 10 年周期数据见 <a href="forecast.html">forecast.html</a>；模型与估值规则见 docs/fund-selection.md、docs/forward-looking.md。</div>',
+            extra_html=cycle_section + '<div class="note">前瞻预测 1/3/5/10 年、估值均值回归三情景（仅红利/创业板/科创50；美股不纳入均值回归）与 10 年周期数据见 <a href="forecast.html">forecast.html</a>；模型与估值规则见 docs/fund-selection.md、docs/forward-looking.md。</div>',
         ),
         encoding="utf-8",
     )

@@ -196,6 +196,11 @@ class TestForwardAssumptions(unittest.TestCase):
         with self.assertRaises(ForecastError):
             validate_forward_assumptions(bad)
 
+        bad = copy.deepcopy(self.assumptions)
+        bad["assets"]["标普500"]["valuation_adjustment"]["included_in_mean_reversion"] = "no"
+        with self.assertRaises(ForecastError):
+            validate_forward_assumptions(bad)
+
     def test_file_and_cli_overrides(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             override_path = Path(tmp) / "override.json"

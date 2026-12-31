@@ -150,6 +150,129 @@ class TestValuationAdjustmentFormula(unittest.TestCase):
         self.assertAlmostEqual(result["expected_annual_return_by_horizon"]["10"], raw, places=8)
 
 
+class TestUSExcludedFromMeanReversion(unittest.TestCase):
+    def test_us_indices_marked_not_included_and_keep_snapshot_info(self) -> None:
+        result = build_forecast(
+            model_id="10c", years=[1, 3, 5, 10], runs=60, seed=42, historical=False,
+            valuation_mode="mean_reversion",
+        )
+        val = result["valuation_adjustment"]
+        for key, code in (("纳斯达克100", "NDX"), ("标普500", "SP500")):
+            detail = val["assets"][key]
+            self.assertFalse(detail["included_in_mean_reversion"])
+            self.assertTrue(detail["informational_only"])
+            self.assertFalse(detail["applied"])
+            self.assertEqual(detail["status"], "ok")
+            self.assertIn(code, detail["index_codes"])
+            self.assertIsNotNone(detail["percentile"])
+            self.assertGreaterEqual(detail["percentile"], 0.0)
+            self.assertLessEqual(detail["percentile"], 1.0)
+            for year in ("1", "3", "5", "10"):
+                self.assertEqual(detail["adjustment_by_year"][year], 0.0)
+            self.assertTrue(detail["not_included_reason"])
+        self.assertFalse(val["included_in_mean_reversion"]["纳斯达克100"])
+        self.assertFalse(val["included_in_mean_reversion"]["标普500"])
+        self.assertTrue(val["included_in_mean_reversion"]["红利低波"])
+        self.assertIn("纳斯达克100", val["excluded_assets"])
+        self.assertIn("红利低波", val["included_assets"])
+        # 其他资产（红利低波）仍按当前高估分位做负向回归调整
+        self.assertTrue(val["assets"]["红利低波"]["applied"])
+        self.assertLess(val["assets"]["红利低波"]["adjustment_by_year"]["10"], 0.0)
+        # 输出结构与 assumptions_meta / assumptions_summary 明确标注
+        self.assertFalse(result["valuation_reversion"]["included_in_mean_reversion"]["标普500"])
+        self.assertFalse(
+            result["assumptions_meta"]["valuation_reversion"]["included_in_mean_reversion"]["纳斯达克100"]
+        )
+        summary = {item["key"]: item for item in result["assumptions_summary"]}
+        self.assertFalse(summary["纳斯达克100"]["included_in_mean_reversion"])
+        self.assertFalse(summary["标普500"]["included_in_mean_reversion"])
+        self.assertTrue(summary["红利低波"]["included_in_mean_reversion"])
+        self.assertIn("美股", result["method"]["description"])
+        self.assertIn("included_in_mean_reversion=false", result["method"]["description"])
+
+    def test_us_only_portfolio_identical_across_valuation_modes(self) -> None:
+        modes = {}
+        for mode in ("base", "mean_reversion", "undervalued"):
+            modes[mode] = build_forecast(
+                allocation={"纳斯达克100": 0.5, "标普500": 0.5},
+                years=[1, 3, 5, 10], runs=80, seed=42, historical=False,
+                valuation_mode=mode,
+            )
+        base = modes["base"]
+        for mode in ("mean_reversion", "undervalued"):
+            other = modes[mode]
+            self.assertEqual(
+                base["valuation_adjustment"]["portfolio_adjustment_by_year"],
+                other["valuation_adjustment"]["portfolio_adjustment_by_year"],
+            )
+            for year in ("1", "3", "5", "10"):
+                self.assertEqual(
+                    base["expected_annual_return_by_horizon"][year],
+                    other["expected_annual_return_by_horizon"][year],
+                )
+                self.assertEqual(
+                    base["horizons"][year]["target_probabilities"],
+                    other["horizons"][year]["target_probabilities"],
+                )
+            for scenario in ("bear", "base", "bull"):
+                self.assertEqual(
+                    base["scenarios"][scenario]["expected_return"],
+                    other["scenarios"][scenario]["expected_return"],
+                )
+            for key in ("纳斯达克100", "标普500"):
+                detail = other["valuation_adjustment"]["assets"][key]
+                self.assertFalse(detail["included_in_mean_reversion"])
+                self.assertEqual(detail["adjustment_by_year"]["10"], 0.0)
+                self.assertIsNotNone(detail["percentile"])
+        # 美股在 undervalued 情景下也不假设分位降至 25%，仍展示快照真实分位
+        self.assertAlmostEqual(
+            modes["undervalued"]["valuation_adjustment"]["assets"]["标普500"]["percentile"],
+            modes["mean_reversion"]["valuation_adjustment"]["assets"]["标普500"]["percentile"],
+        )
+
+    def test_non_us_assets_still_adjusted_and_overseas_excluded(self) -> None:
+        result = build_forecast(
+            allocation={
+                "红利指数": 0.25,
+                "创业板指": 0.15,
+                "科创50": 0.10,
+                "海外指数": 0.20,
+                "债券指数": 0.30,
+            },
+            years=[1, 10], runs=50, seed=42, historical=False,
+            valuation_mode="mean_reversion",
+        )
+        assets = result["valuation_adjustment"]["assets"]
+        for key in ("红利指数", "创业板指", "科创50"):
+            self.assertTrue(assets[key]["included_in_mean_reversion"], key)
+            self.assertTrue(assets[key]["applied"], key)
+            self.assertNotEqual(assets[key]["adjustment_by_year"]["10"], 0.0, key)
+        self.assertLess(assets["红利指数"]["adjustment_by_year"]["10"], 0.0)
+        self.assertGreater(assets["创业板指"]["adjustment_by_year"]["10"], 0.0)
+        self.assertFalse(assets["海外指数"]["included_in_mean_reversion"])
+        self.assertFalse(assets["海外指数"]["applied"])
+        self.assertEqual(assets["海外指数"]["adjustment_by_year"]["10"], 0.0)
+        self.assertIsNotNone(assets["海外指数"]["percentile"])
+        for key in ("债券指数",):
+            self.assertFalse(assets[key]["included_in_mean_reversion"])
+            self.assertFalse(assets[key]["applied"])
+
+    def test_page_marks_us_excluded_from_mean_reversion(self) -> None:
+        payload = build_forecast_payload(
+            years=[1, 3, 5, 10], runs=30, valuation_scenario_runs=20, seed=42, include_cycle=False
+        )
+        page = render_forecast_page(payload)
+        self.assertIn("美股不纳入均值回归", page)
+        self.assertIn("included_in_mean_reversion=false", page)
+        self.assertIn("仅红利/创业板/科创50", page)
+        self.assertIn("不纳入机械估值均值回归", page)
+        scenarios = payload["valuation_scenarios"]
+        self.assertIn("美股", scenarios["notes"])
+        for mode in ("base", "mean_reversion", "undervalued"):
+            rows = scenarios["modes"][mode]["rows"]
+            self.assertTrue(all("valuation_adjustment" not in row for row in rows))
+
+
 class TestCycleHistory(unittest.TestCase):
     def test_10y_nav_file_covers_ten_years_and_actual_inceptions(self) -> None:
         nav = load_nav_csv(NAV_10Y)
