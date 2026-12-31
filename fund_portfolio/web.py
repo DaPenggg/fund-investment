@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .analysis import analyze_portfolio
 from .data import align_nav_series, load_nav_csv
+from .forecast import ForecastError, build_forecast
 from .metrics import portfolio_nav_from_returns, returns_from_navs
 from .model_portfolios import (
     ModelLibraryError,
@@ -349,6 +350,72 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 target, risk = parse_models_filters(params)
                 payload = build_models_payload(target=target, risk=risk)
                 self._send_json(HTTPStatus.OK, payload)
+                return
+
+            if path == "/api/forecast":
+                model_id = params.get("model", ["10c"])[-1].strip() or "10c"
+                years_raw = params.get("years", ["5"])[-1].strip()
+                if not years_raw:
+                    raise ValueError("参数 years 不能为空")
+                years: list[int] = []
+                for part in years_raw.replace("，", ",").split(","):
+                    text = part.strip()
+                    if not text:
+                        continue
+                    try:
+                        years.append(int(text))
+                    except ValueError as exc:
+                        raise ValueError(
+                            f"参数 years 必须是正整数或逗号分隔的正整数，当前为 {years_raw!r}"
+                        ) from exc
+                if not years:
+                    raise ValueError("参数 years 至少需要一个正整数")
+                targets = None
+                if "target" in params and params["target"] and params["target"][-1].strip():
+                    raw_target = params["target"][-1].strip().rstrip("%")
+                    try:
+                        target_value = float(raw_target)
+                    except ValueError as exc:
+                        raise ValueError(f"参数 target 必须是数字，当前为 {raw_target!r}") from exc
+                    if not math.isfinite(target_value) or target_value <= 0:
+                        raise ValueError("参数 target 必须为正数")
+                    if target_value > 1.0:
+                        target_value = target_value / 100.0
+                    targets = [target_value]
+                runs = 2000
+                if "runs" in params and params["runs"][-1].strip():
+                    try:
+                        runs = int(params["runs"][-1].strip())
+                    except ValueError as exc:
+                        raise ValueError("参数 runs 必须是正整数") from exc
+                seed = 42
+                if "seed" in params and params["seed"][-1].strip():
+                    try:
+                        seed = int(params["seed"][-1].strip())
+                    except ValueError as exc:
+                        raise ValueError("参数 seed 必须是整数") from exc
+                historical = True
+                if "historical" in params and params["historical"][-1].strip().lower() in (
+                    "0",
+                    "false",
+                    "no",
+                ):
+                    historical = False
+                try:
+                    result = build_forecast(
+                        model_id=model_id,
+                        years=years,
+                        runs=runs,
+                        seed=seed,
+                        targets=targets,
+                        historical=historical,
+                    )
+                except ModelLibraryError as exc:
+                    self._send_error_json(HTTPStatus.NOT_FOUND, str(exc))
+                    return
+                except ForecastError as exc:
+                    raise ValueError(str(exc)) from exc
+                self._send_json(HTTPStatus.OK, result)
                 return
 
             if path == "/api/screen":

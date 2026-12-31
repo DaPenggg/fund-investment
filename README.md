@@ -77,6 +77,11 @@ python3 -m fund_portfolio models --export 10d --pool data/fund_pool.json --out d
 python3 -m fund_portfolio screen --nav data/fund_universe_nav.csv --meta data/fund_metadata.csv --rule index_strict --top 5 --show-rejected --out data/fund_pool.json
 python3 -m fund_portfolio analyze --portfolio data/models/10c.json --nav data/sample_nav.csv
 
+# 前瞻预测 / 情景与概率规划（2027-01-01 前瞻假设，不是预测或承诺）
+python3 -m fund_portfolio forecast --model 10c --years 5 --target 0.10 --runs 2000
+python3 -m fund_portfolio forecast --all --years 5
+python3 -m fund_portfolio plan --model 10c --goal 1000000 --years 10 --monthly 3000
+
 # 自我进化（RSI）演示流程（产物写入 evolution_demo/）
 python3 -m fund_portfolio evolve init --root evolution_demo --portfolio data/sample_portfolio.json --nav data/sample_nav.csv
 python3 -m fund_portfolio evolve score --root evolution_demo
@@ -102,6 +107,8 @@ python3 -m fund_portfolio <command> [options]
   serve      启动本地 Web 仪表盘
   models     查看/筛选纯指数基金模型组合并导出组合配置
   screen     指数基金筛选 / 基金池：硬性门槛、可选相对排名、打分与去重
+  forecast   前瞻预测：透明收益假设 + 历史/假设波动率 + 肥尾蒙特卡洛情景分析
+  plan       目标规划：反推所需每月定投或估算给定定投下的达标概率
   evolve     自我进化（RSI）研究引擎（init/score/review/approve/reject/run/promote/rollback/report/status）
 ```
 
@@ -113,6 +120,8 @@ python3 -m fund_portfolio <command> [options]
 | `serve` | `--portfolio PATH`（必填）、`--nav PATH`（必填）、`--host HOST`（默认 127.0.0.1）、`--port PORT`（默认 8765） | 启动本地 Web 仪表盘，Ctrl+C 正常退出 |
 | `models` | `--target FLOAT`、`--risk 保守/稳健/平衡/进取`、`--all`、`--json`、`--export MODEL_ID`、`--pool PATH`、`--out PATH`、`--nav PATH`、`--total-assets FLOAT` | 查看/筛选纯指数模型组合，或导出可被 `analyze`/`rebalance` 使用的组合 JSON；带 `--pool` 时按指数类别/子类从基金池优选 |
 | `screen` | `--nav PATH`、`--meta PATH`、`--category A股宽基指数/红利指数/海外指数/债券指数/货币指数/黄金指数`、`--rule index/index_strict/4433/4433_strict/all`、`--top N`、`--show-rejected`、`--out PATH`、`--json`、`--config PATH` | 仅筛选被动指数基金，输出每类 Top 通过基金与被拒原因 |
+| `forecast` | `--model MODEL_ID` 或 `--all`、`--years N [N ...]`（默认 1 3 5）、`--target FLOAT`（小数如 0.10）、`--runs N`（默认 2000）、`--seed N`（默认 42）、`--assumptions PATH`、`--override PATH=VALUE`（可重复）、`--nav PATH`、`--metadata PATH`、`--no-historical`、`--json` | 前瞻收益区间、预期波动、持有期分位、6%/10% 达标概率、亏损/回撤分布与 bull/base/bear 三情景结果 |
+| `plan` | `--model MODEL_ID`（必填）、`--goal FLOAT`（必填）、`--years N`（必填）、`--monthly FLOAT`（可选）、`--initial FLOAT`（默认 0）、`--target-return FLOAT`（可选）、`--runs N`、`--seed N`、`--assumptions PATH`、`--override PATH=VALUE`、`--nav PATH`、`--metadata PATH`、`--no-historical`、`--json` | 反推所需每月定投；给定定投时估算达成目标概率、期末资产分位与风险提示 |
 | `evolve` | 子命令 `init/score/review/approve/reject/run/promote/rollback/report/status`，公共 `--root PATH`（默认 `evolution`） | 自我进化（RSI）研究引擎，详见「自我进化（RSI）」章节 |
 
 错误输入（文件缺失、权重合计不为 1、净值缺失、非指数类别等）会返回非零退出码并在 stderr 输出中文错误信息。
@@ -373,6 +382,82 @@ python3 -m fund_portfolio rebalance --portfolio data/models/6a.json --nav data/s
 ```
 
 Web 界面：仪表盘「模型组合推荐（纯指数基金）」区块展示 7 套纯指数模型，支持按 6%/8%/10% 筛选、查看指数类别堆叠条/子类权重/风险提示，并可选择「使用指数基金池优选」后点击「载入此组合」。接口：`GET /api/models?target=10`、`GET /api/models/export?id=10c`、`GET /api/models/export?id=10c&pool=1&format=dashboard`。
+
+## 前瞻预测与目标规划
+
+> 视角：**2027-01-01 前瞻假设**，与真实 NAV 的 2026 及历史表现**分开表述、不混淆**。前瞻结果是基于透明假设与蒙特卡洛的概率推演，**不是预测或承诺，不构成投资建议**。详细方法论、全部假设来源与局限见 [docs/forward-looking.md](docs/forward-looking.md)。
+
+### 为什么需要前瞻模块
+
+只看历史回测无法回答“未来收益由什么驱动、达成目标概率多大、最坏回撤多痛”，因为历史收益受估值扩张、利率周期与特定区间影响，不能简单外推；但也不能假装能精准预测未来，因此模块只输出**情景与概率区间**，所有假设公开、可配置、可覆盖。
+
+### 前瞻收益假设（`data/forward_assumptions.json`）
+
+- 股票指数：`股息率 + 盈利增长 + 估值变化（均值回归/情景） + 风险折价`；示例基准：A股宽基 5.5%–8%、红利 6.5%–9%、标普500 5.0%–7.5%、纳指100 6.0%–9.0%；
+- 债券指数：`YTM + 利率/估值变化`（2.5%–3.5%）；货币指数：货币市场收益率（1.5%–2.0%）；
+- 黄金：`实际收益 3% + 通胀 2% + 实际利率/估值变化`（名义约 4%–6%，即 2%–4% + 通胀口径）；
+- 每个资产含 `building_blocks`（`dividend_yield` / `earnings_growth` / `valuation_change` / `yield_to_maturity` 等，能填则填，不能填留 `null` 并在 `notes` 说明）、`scenarios`（bear/base/bull 的 `expected_return` 与理由）、`expected_return_range`、`source`、`as_of`、`notes`；
+- 估值偏高时取区间下沿、低估时取上沿；已计入老龄化、地缘与汇率风险折价；可用 `--assumptions FILE` 深合并或 `--override PATH=VALUE` 覆盖，便于以后接入实时估值/利率/宏观数据（同花顺 MCP/天天基金）。
+
+### 方法
+
+- 输入模型组合（6a/6b/8a/10a/10b/10c/10d）或自定义类别/基金权重；
+- 用本地 NAV 数据（默认 `data/fund_universe_nav.csv` + `data/fund_metadata.csv`；真实数据接入后自动复用）估计波动率与相关性，数据不足（默认 <40 个观测）回退到假设波动率/相关性；
+- 月度步长的 **Student-t 肥尾蒙特卡洛**（自由度 5），固定 `--seed` 可复现；主分布按 bear 25% / base 50% / bull 25% 情景权重混合，同时分别输出三情景；
+- 输出：前瞻预期年化区间与预期波动；持有 1/3/5 年累计/年化收益中位数与 5%/25%/75%/95% 分位；达成 6%/10% 目标年化概率；亏损概率；最大回撤 5%/50%/95% 分位；bull/base/bear 三情景；清晰免责声明。
+
+### CLI 示例
+
+```bash
+python3 -m fund_portfolio forecast --model 10c --years 5 --target 0.10 --runs 2000
+python3 -m fund_portfolio forecast --model 10c --years 5 --target 0.10 --runs 2000 --json
+python3 -m fund_portfolio forecast --all --years 5 [--json]
+python3 -m fund_portfolio plan --model 10c --goal 1000000 --years 10 --monthly 3000
+python3 -m fund_portfolio plan --model 10c --goal 1000000 --years 10 --json
+```
+
+`forecast` 示例输出（2027-01-01 视角；数值随假设与 NAV 数据变化，仅供参考）：
+
+```text
+=== 前瞻预测 / 情景概率：10c · 美股红利·压舱石 ===
+假设视角: 2027-01-01 | 模拟次数: 2000 | seed: 42 | 方法: Student-t 肥尾蒙特卡洛（月度步长，三情景加权）
+[前瞻收益与波动]
+  预期年化（情景加权）: 6.22% | 情景区间: 5.25% ~ 7.45%
+  bear/base/bull: 5.25% / 6.09% / 7.45% | 预期波动: 9.32%
+  历史 NAV 波动/相关性估计: 已使用
+[持有期收益分布（年化与累计，主分布=三情景加权）]
+  持有 5 年: 年化 p5 -1.1% | p25 2.9% | 中位 5.8% | p75 8.8% | p95 13.5%
+           累计 p5 -5.4% | 中位 32.6% | p95 88.2%
+           达成目标概率: P(年化≥6%)=48.1% | P(年化≥10%)=17.7% | 亏损概率: 8.3%
+           最大回撤分位: p5 5.9% | p50 11.9% | p95 24.4%
+[bull / base / bear 三情景（持有 5 年）]
+  bull(乐观) 权重 25%: 预期年化 7.45% | 年化中位 7.0% | P(≥6%)=58.9% | P(≥10%)=24.8%
+  base(基准) 权重 50%: 预期年化 6.09% | 年化中位 5.7% | P(≥6%)=47.2% | P(≥10%)=16.8%
+  bear(保守) 权重 25%: 预期年化 5.25% | 年化中位 4.8% | P(≥6%)=39.2% | P(≥10%)=12.4%
+免责声明: 本前瞻假设……不是对未来收益的预测或承诺，也不构成任何投资建议……实际收益可能为负。
+```
+
+`plan` 示例（节选）：
+
+```text
+=== 目标规划：10c · 美股红利·压舱石 ===
+目标金额: 1,000,000 元 | 期限: 10 年 | 目标年化假设(中枢): 6.22%
+[所需每月定投]
+  中枢/加权: 6,085 元 | 保守(bear): 6,396 元 | 基准(base): 6,126 元 | 乐观(bull): 5,712 元
+  模拟采用每月定投: 3,000 元 | 达成目标概率: 0.0%
+[建议]
+  - 当前每月定投 3,000 元，低于中枢假设所需 6,085 元，每月缺口约 3,085 元；可提高定投、延长期限或降低目标金额。
+[风险提示]
+  - 概率推演不是预测或承诺，不构成投资建议。
+```
+
+> 注意：`forecast` 中使用的是前瞻假设（2027-01-01），而 `analyze`/`models`/`screen` 展示的是真实 NAV 的历史表现（截至最新数据日）；两者在 CLI、Web 与文档中分开标注，不把历史收益当作未来收益，也不把前瞻假设当成已实现业绩。
+
+### Web / API 与 GitHub Pages
+
+- Web 仪表盘新增「前瞻预测 / 情景与概率」区块：可选模型（6a–10d）、期限（1/3/5 年）、目标年化（默认 10%），展示预期年化区间、预期波动、6%/10% 达标概率、收益分位、亏损/回撤分布、三情景结果、假设来源与免责声明；
+- 接口：`GET /api/forecast?model=10c&years=5&target=0.10`，可选 `&runs=2000&seed=42&historical=0`；返回单个模型的完整 JSON；
+- 静态站点：`python3 scripts/build_forecast_page.py --out-dir <pages_dir>` 生成 2027-01-01 视角的 `forecast.html` 与 `forecast.json`（真实 NAV 接入后自动复用）；也可用 `fund_portfolio.forecast_pages.render_forecast_section_html(payload)` 将「预测/情景」板块嵌入现有页面。
 
 ## 自我进化（RSI）
 

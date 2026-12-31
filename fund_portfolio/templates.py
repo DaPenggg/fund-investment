@@ -417,6 +417,24 @@ td.num { font-variant-numeric: tabular-nums; }
 .model-risks { font-size: 11px; color: var(--warn); background: var(--warn-bg); border-radius: 8px; padding: 7px 9px; line-height: 1.5; }
 .model-risks ul { margin: 3px 0 0; padding-left: 15px; }
 .model-disclaimer { color: var(--muted); font-size: 11px; margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px; }
+.forecast-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.forecast-controls .field { min-width: 110px; }
+.field select {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+}
+.forecast-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.forecast-scenario-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0 14px; }
+.forecast-scenario { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12px; }
+.forecast-scenario h4 { margin: 0 0 6px; font-size: 13px; }
+.forecast-assumptions { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 12px; }
+.forecast-assumptions li { margin-bottom: 4px; }
 .model-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .pool-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
 .pool-toggle input { accent-color: var(--accent); width: 14px; height: 14px; }
@@ -458,6 +476,10 @@ td.num { font-variant-numeric: tabular-nums; }
   .inputs-row { grid-template-columns: 1fr 1fr; }
   .inputs-row .btn { grid-column: 1 / -1; }
   .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .forecast-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .forecast-scenario-grid { grid-template-columns: 1fr; }
+  .forecast-controls { width: 100%; align-items: stretch; }
+  .forecast-controls .field { flex: 1 1 120px; }
   .section-head { align-items: flex-start; }
   .btn.primary { width: 100%; }
 }
@@ -556,6 +578,45 @@ td.num { font-variant-numeric: tabular-nums; }
     <div id="model-status" class="inline-note hidden" role="status"></div>
     <div id="models-grid" class="models-grid"></div>
     <div id="model-disclaimer" class="model-disclaimer"></div>
+  </section>
+
+  <section class="card" aria-labelledby="forecast-title" id="forecast-section">
+    <div class="section-head">
+      <div>
+        <h2 id="forecast-title">前瞻预测 / 情景与概率</h2>
+        <p>透明前瞻收益假设 + 历史波动率/相关性（不足用假设）+ 肥尾蒙特卡洛；概率推演不是预测或承诺，不构成投资建议</p>
+      </div>
+      <div class="forecast-controls">
+        <label class="field" for="forecast-model">
+          <span>模型组合</span>
+          <select id="forecast-model">
+            <option value="6a">6a 稳健固收+</option>
+            <option value="6b">6b 偏债防守</option>
+            <option value="8a">8a 平衡配置</option>
+            <option value="10a">10a 核心卫星</option>
+            <option value="10b">10b 全球指数分散</option>
+            <option value="10c" selected>10c 美股红利·压舱石</option>
+            <option value="10d">10d 纯三指数进取</option>
+          </select>
+        </label>
+        <label class="field" for="forecast-years">
+          <span>持有期限</span>
+          <select id="forecast-years">
+            <option value="1">1 年</option>
+            <option value="3">3 年</option>
+            <option value="5" selected>5 年</option>
+          </select>
+        </label>
+        <label class="field" for="forecast-target">
+          <span>目标年化（%）</span>
+          <input id="forecast-target" type="number" min="0.1" max="100" step="0.5" value="10" inputmode="decimal" autocomplete="off">
+        </label>
+        <button id="forecast-run" class="btn secondary" type="button">运行预测</button>
+      </div>
+    </div>
+    <div id="forecast-status" class="inline-note hidden" role="status"></div>
+    <div id="forecast-content"></div>
+    <div id="forecast-disclaimer" class="model-disclaimer"></div>
   </section>
 
   <section class="card" aria-labelledby="screening-title">
@@ -1688,6 +1749,185 @@ td.num { font-variant-numeric: tabular-nums; }
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
+  }
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var seq = 0;
+  var lastResult = null;
+
+  function byId(id) { return document.getElementById(id); }
+  function esc(value) {
+    return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+    });
+  }
+  function pct(value, digits) {
+    var n = Number(value);
+    if (!Number.isFinite(n)) return '-';
+    return (n * 100).toFixed(digits === undefined ? 1 : digits) + '%';
+  }
+  function money(value) {
+    var n = Number(value);
+    if (!Number.isFinite(n)) return '-';
+    return n.toLocaleString('zh-CN', { maximumFractionDigits: 0 }) + ' 元';
+  }
+  function setStatus(message, isError) {
+    var el = byId('forecast-status');
+    if (!el) return;
+    if (!message) { el.className = 'inline-note hidden'; el.textContent = ''; return; }
+    el.className = 'inline-note' + (isError ? ' error' : '');
+    el.textContent = message;
+  }
+
+  function renderForecast(result) {
+    lastResult = result;
+    var container = byId('forecast-content');
+    if (!container) return;
+    var years = result.years || [5];
+    var activeInput = byId('forecast-years');
+    var selectedYear = activeInput ? String(activeInput.value) : String(years[years.length - 1]);
+    if (years.map(String).indexOf(selectedYear) === -1) selectedYear = String(years[years.length - 1]);
+    if (activeInput && years.map(String).indexOf(selectedYear) === -1) {
+      // 允许用户在回调里切换年份；如果结果已包含该年份则同步，否则回退到结果中最后一个年份。
+      activeInput.value = selectedYear;
+    }
+    var horizon = (result.horizons || {})[selectedYear] || {};
+    var range = result.expected_annual_return_range || {};
+    var probs = horizon.target_probabilities || {};
+    var ann = horizon.annualized_return || {};
+    var cum = horizon.cumulative_return || {};
+    var mdd = horizon.max_drawdown || {};
+    var distTargets = Object.keys(probs);
+
+    function card(label, value, note) {
+      return '<div class="summary-card"><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong>' +
+        (note ? '<div class="kpi-note">' + esc(note) + '</div>' : '') + '</div>';
+    }
+    var cards = [
+      card('预期年化（情景加权）', pct(result.expected_annual_return, 2), 'bear ' + pct(range.bear, 1) + ' ~ bull ' + pct(range.bull, 1)),
+      card('预期波动（年化）', pct(result.expected_volatility, 1), result.method && result.method.historical_nav_used ? '历史 NAV + 假设' : '全部假设'),
+      card('持有 ' + selectedYear + ' 年 年化中位', pct(ann.p50, 1), 'p5 ' + pct(ann.p5, 1) + ' ~ p95 ' + pct(ann.p95, 1)),
+      card('亏损概率', pct(horizon.loss_probability, 1), '累计收益 < 0 的频率'),
+      card('最大回撤 p50 / p95', pct(mdd.p50, 1) + ' / ' + pct(mdd.p95, 1), '肥尾模拟回撤分布'),
+      card('预期年化区间', pct(range.min, 2) + ' ~ ' + pct(range.max, 2), 'bear ~ bull 三情景'),
+      card('累计收益中位（' + selectedYear + '年）', pct(cum.p50, 1), 'p5 ' + pct(cum.p5, 1) + ' ~ p95 ' + pct(cum.p95, 1))
+    ];
+    distTargets.forEach(function (key) {
+      cards.push(card('达成年化 ≥ ' + key + ' 概率', pct(probs[key], 1), '基于情景加权模拟'));
+    });
+    var html = '<div class="forecast-summary">' + cards.join('') + '</div>';
+    html += '<div class="table-wrap"><table class="screen-table"><thead><tr>' +
+      '<th>持有 ' + esc(selectedYear) + ' 年分布</th><th class="right">p5</th><th class="right">p25</th>' +
+      '<th class="right">p50 / 中位</th><th class="right">p75</th><th class="right">p95</th></tr></thead><tbody>' +
+      '<tr><td>累计收益</td><td class="num">' + pct(cum.p5) + '</td><td class="num">' + pct(cum.p25) + '</td><td class="num">' +
+      pct(cum.p50) + '</td><td class="num">' + pct(cum.p75) + '</td><td class="num">' + pct(cum.p95) + '</td></tr>' +
+      '<tr><td>年化收益</td><td class="num">' + pct(ann.p5) + '</td><td class="num">' + pct(ann.p25) + '</td><td class="num">' +
+      pct(ann.p50) + '</td><td class="num">' + pct(ann.p75) + '</td><td class="num">' + pct(ann.p95) + '</td></tr>' +
+      '<tr><td>最大回撤</td><td class="num">' + pct(mdd.p5) + '</td><td class="num">-</td><td class="num">' +
+      pct(mdd.p50) + '</td><td class="num">-</td><td class="num">' + pct(mdd.p95) + '</td></tr>' +
+      '</tbody></table></div>';
+
+    var scenarioNames = { bull: '乐观 bull', base: '基准 base', bear: '保守 bear' };
+    var scenarioCards = ['bull', 'base', 'bear'].map(function (key) {
+      var sc = (result.scenarios || {})[key] || {};
+      var sh = ((sc.horizons || {})[selectedYear]) || {};
+      var sha = sh.annualized_return || {};
+      var shm = sh.max_drawdown || {};
+      var shp = sh.target_probabilities || {};
+      var probText = Object.keys(shp).map(function (k) { return 'P(≥' + k + ') ' + pct(shp[k], 1); }).join('；');
+      return '<div class="forecast-scenario"><h4>' + esc(scenarioNames[key] || key) + '（权重 ' + pct(sc.weight, 0) + '）</h4>' +
+        '<div>预期年化：<strong>' + pct(sc.expected_return, 2) + '</strong> | 年化中位：<strong>' + pct(sha.p50, 1) + '</strong></div>' +
+        '<div>累计中位：' + pct((sh.cumulative_return || {}).p50, 1) + ' | 亏损概率：' + pct(sh.loss_probability, 1) + '</div>' +
+        '<div>最大回撤 p50/p95：' + pct(shm.p50, 1) + ' / ' + pct(shm.p95, 1) + '</div>' +
+        '<div class="muted">' + esc(probText) + '</div></div>';
+    }).join('');
+    html += '<h3 style="margin:14px 0 6px;font-size:14px;">三情景结果（持有 ' + esc(selectedYear) + ' 年）</h3>' +
+      '<div class="forecast-scenario-grid">' + scenarioCards + '</div>';
+    html += '<h3 style="margin:14px 0 6px;font-size:14px;">关键假设与来源</h3><ul class="forecast-assumptions">' +
+      (result.assumptions_summary || []).map(function (item) {
+        var sr = item.scenario_returns || {};
+        var rng = item.expected_return_range || {};
+        return '<li><strong>' + esc(item.key) + '</strong>（权重 ' + pct(item.weight, 1) + '）：基准 ' + pct(sr.base, 2) +
+          '，区间 ' + pct(rng.min, 2) + '~' + pct(rng.max, 2) + '，假设波动 ' + pct(item.volatility, 1) +
+          '；来源：' + esc(item.source || '-') + '；' + esc(item.notes || '') + '</li>';
+      }).join('') + '</ul>';
+    if (result.assumptions_meta && result.assumptions_meta.methodology) {
+      html += '<div class="muted" style="font-size:11.5px;margin-top:8px;">方法：' + esc(result.assumptions_meta.methodology) + '</div>';
+    }
+    container.innerHTML = html;
+    var dis = byId('forecast-disclaimer');
+    if (dis) {
+      var notes = ((result.assumptions_meta || {}).risk_notes || []).join(' ');
+      dis.textContent = (result.disclaimer || '') + (notes ? ' 风险提示：' + notes : '');
+    }
+  }
+
+  function loadForecast() {
+    var modelEl = byId('forecast-model');
+    var yearsEl = byId('forecast-years');
+    var targetEl = byId('forecast-target');
+    if (!modelEl || !yearsEl || !targetEl) return;
+    var model = modelEl.value || '10c';
+    var years = yearsEl.value || '5';
+    var targetPct = Number(targetEl.value);
+    if (!Number.isFinite(targetPct) || targetPct <= 0 || targetPct >= 100) {
+      setStatus('请输入 0 到 100 之间的目标年化（%）。', true);
+      return;
+    }
+    var target = targetPct / 100;
+    var mySeq = ++seq;
+    setStatus('正在计算前瞻概率推演（蒙特卡洛模拟）…', false);
+    var btn = byId('forecast-run');
+    if (btn) btn.disabled = true;
+    fetch('/api/forecast?model=' + encodeURIComponent(model) + '&years=' + encodeURIComponent(years) +
+      '&target=' + encodeURIComponent(String(target)), { headers: { 'Accept': 'application/json' } })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (body) {
+          if (!response.ok) throw new Error(body && body.error ? body.error : '请求失败（HTTP ' + response.status + '）');
+          return body;
+        });
+      })
+      .then(function (data) {
+        if (mySeq !== seq) return;
+        setStatus('', false);
+        renderForecast(data);
+      })
+      .catch(function (err) {
+        if (mySeq !== seq) return;
+        var isStatic = window.location.protocol === 'file:' || /(?:^|\/)dashboard\.html$/.test(window.location.pathname);
+        if (isStatic) {
+          setStatus('静态站点模式：完整前瞻预测请打开 forecast.html 页面。', false);
+          return;
+        }
+        setStatus('前瞻预测加载失败：' + (err && err.message ? err.message : '未知错误'), true);
+      })
+      .finally(function () {
+        if (btn) btn.disabled = false;
+      });
+  }
+
+  function initForecast() {
+    var runBtn = byId('forecast-run');
+    if (!runBtn) return;
+    runBtn.addEventListener('click', loadForecast);
+    ['forecast-model', 'forecast-years'].forEach(function (id) {
+      var el = byId(id);
+      if (el) el.addEventListener('change', loadForecast);
+    });
+    var targetEl = byId('forecast-target');
+    if (targetEl) {
+      targetEl.addEventListener('change', loadForecast);
+    }
+    loadForecast();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initForecast);
+  } else {
+    initForecast();
   }
 })();
 </script>

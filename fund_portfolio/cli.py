@@ -11,6 +11,12 @@ from typing import Any, Sequence
 from .analysis import analyze_portfolio
 from .data import PortfolioValidationError, load_nav_csv, load_portfolio
 from .evolution.cli import add_evolve_parser, handle_evolve_command
+from .forecast import (
+    add_forecast_parser,
+    add_plan_parser,
+    handle_forecast_command,
+    handle_plan_command,
+)
 from .model_portfolios import add_models_parser, handle_models_command
 from .rebalance import rebalance_portfolio
 from .screening import add_screen_parser, handle_screen_command
@@ -262,6 +268,8 @@ def build_parser() -> argparse.ArgumentParser:
     add_evolve_parser(subparsers)
     add_models_parser(subparsers)
     add_screen_parser(subparsers)
+    add_forecast_parser(subparsers)
+    add_plan_parser(subparsers)
 
     return parser
 
@@ -275,6 +283,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return handle_models_command(args)
     if args.command == "screen":
         return handle_screen_command(args)
+    if args.command == "forecast":
+        return handle_forecast_command(args)
+    if args.command == "plan":
+        return handle_plan_command(args)
     try:
         portfolio = load_portfolio(args.portfolio)
         nav_data = load_nav_csv(args.nav)
