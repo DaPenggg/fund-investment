@@ -28,6 +28,7 @@ if str(ROOT) not in sys.path:
 
 from fund_portfolio.categories import INDEX_CATEGORIES
 from fund_portfolio.data import load_nav_csv, load_portfolio
+from fund_portfolio.evolution_dashboard import build_evolution_summary
 from fund_portfolio.model_portfolios import export_model_portfolio, load_model_library
 from fund_portfolio.models import Fund, Portfolio
 from fund_portfolio.screening import (
@@ -366,6 +367,10 @@ def build_site_data() -> dict[str, Any]:
     fund_pool = load_fund_pool(ROOT / "data" / "fund_pool.json")
     screen_result = run_default_screening(rule=str(fund_pool.get("rule") or "index_strict"))
     base_data = build_dashboard_data(portfolio, sample_nav, 0.02, 0.0)
+    try:
+        evolution = build_evolution_summary(ROOT / "evolution_demo")
+    except Exception as exc:  # 静态构建不应因进化产物缺失/损坏而整体失败
+        evolution = {"error": str(exc)}
 
     static_data = dict(base_data)
     static_data["model_portfolios"] = {
@@ -374,6 +379,7 @@ def build_site_data() -> dict[str, Any]:
         "placeholder_note": library.get("placeholder_note", ""),
     }
     static_data["screening"] = screen_result
+    static_data["evolution"] = evolution
 
     model_dashboards: dict[str, Any] = {}
     for model in library.get("models", []):
@@ -416,6 +422,7 @@ def build_site_data() -> dict[str, Any]:
         "base_data": base_data,
         "static_data": static_data,
         "model_dashboards": model_dashboards,
+        "evolution": evolution,
     }
 
 
@@ -438,16 +445,20 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     models = library.get("models", [])
     pass_funds = screen_result.get("pass", [])
     rejected = screen_result.get("rejected", [])
-    # RSI 摘要
-    rsi_production = {}
-    production_path = ROOT / "evolution_demo" / "production.json"
-    if production_path.exists():
-        rsi_production = json.loads(production_path.read_text(encoding="utf-8"))
-    rsi_events_count = 0
-    events_path = ROOT / "evolution_demo" / "events.jsonl"
-    if events_path.exists():
-        rsi_events_count = sum(1 for line in events_path.read_text(encoding="utf-8").splitlines() if line.strip())
-    rsi_version = rsi_production.get("version", "-")
+    # RSI 摘要（来自 evolution_demo 真实产物的结构化汇总）
+    evolution = bundle.get("evolution") or {}
+    evo_overview = evolution.get("overview") or {}
+    evo_run = evolution.get("run") or {}
+    evo_lessons = evolution.get("lessons") or {}
+    evo_versions = evolution.get("versions") or []
+    rsi_version = evo_overview.get("production_version") or "-"
+    rsi_events_count = evo_overview.get("events", 0)
+    rsi_decisions = evo_overview.get("decisions", 0)
+    rsi_outcomes = evo_overview.get("outcomes", 0)
+    rsi_rejected = evo_overview.get("candidates_rejected", 0)
+    current_evo_version = next((v for v in evo_versions if v.get("is_current")), {})
+    current_holdout = ((current_evo_version.get("metrics") or {}).get("holdout") or {})
+    current_validation = ((current_evo_version.get("metrics") or {}).get("validation") or {})
     models_rows = []
     for model in models:
         weights = model.get("index_category_weights", {})
@@ -497,9 +508,14 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         <a class="btn" href="dashboard.html">打开静态仪表盘 →</a>
       </div>
       <div class="card">
-        <h3>🧬 RSI 自我进化调研</h3>
+        <h3>🧬 自我进化（RSI）面板</h3>
+        <p>直接查看 evolution_demo/ 的真实产物：适应度曲线、版本演进、被拒候选、Meta-evolution 与 lessons 证据门控。</p>
+        <a class="btn" href="dashboard.html#evolution-section">查看自我进化面板 →</a>
+      </div>
+      <div class="card">
+        <h3>📚 RSI 自我进化调研</h3>
         <p>Recursive Self-Improvement 文献与项目调研：EvoStock、ATLAS、Evolver、ARSI 等，以及基金组合场景的升级方案。</p>
-        <a class="btn" href="rsi-research.html">阅读 RSI 调研 →</a>
+        <a class="btn ghost" href="rsi-research.html">阅读 RSI 调研 →</a>
       </div>
       <div class="card">
         <h3>📚 竞品与项目调研</h3>
@@ -519,7 +535,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     <div class="stat"><span>示例组合当前总市值</span><strong>{float(total_value):,.2f} CNY</strong></div>
     <div class="stat"><span>纯指数模型组合</span><strong>{len(models)} 套</strong><span>6% / 8% / 10%</span></div>
     <div class="stat"><span>指数基金池</span><strong>{len(bundle["screen_result"].get("pass", []))} 通过 / {len(rejected)} 被拒</strong><span>共 {len(bundle["screen_result"].get("pass", [])) + len(rejected)} 只真实指数基金</span></div>
-    <div class="stat"><span>RSI 当前生产版本</span><strong>{html.escape(str(rsi_version))}</strong><span>{rsi_events_count} 条审计事件</span></div>
+    <div class="stat"><span>RSI 当前生产版本</span><strong>{html.escape(str(rsi_version))}</strong><span>{html.escape(str(rsi_events_count))} 条审计事件 · {html.escape(str(evo_run.get("generations", "-")))} 代进化</span></div>
   </div>
 
   <div class="note">数据说明与免责声明：{html.escape(DATA_AS_OF_NOTE)} 页面为静态演示，实时交互（再平衡刷新、筛选切换、报告下载）请在本地运行 <code>python3 -m fund_portfolio serve</code>。</div>
@@ -541,6 +557,20 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     </table>
   </div>
   <p class="doc-footer">指数基金池只筛选被动指数基金；被拒原因（成立不足、规模、费率、跟踪误差、折溢价等）可在静态仪表盘的「选基 / 指数基金池」区块查看。真实数据来源：天天基金/东方财富 · 截至 2026-12-31 · 仅研究演示，不构成投资建议；历史业绩不代表未来。</p>
+
+  <h2 class="section-title">自我进化（RSI）真实产物摘要</h2>
+  <div class="card">
+    <p>以下数据来自仓库 <code>evolution_demo/</code>（真实数据 2022-01-04 ~ 2026-12-31，天天基金/东方财富；回测/模拟推演，不代表未来收益，不构成投资建议）：</p>
+    <div class="stats">
+      <div class="stat"><span>生产版本</span><strong>{html.escape(str(rsi_version))}</strong><span>父版本 {html.escape(str(evo_overview.get("parent_version", "-")))} · {html.escape(str(evo_overview.get("source", "-")))}</span></div>
+      <div class="stat"><span>事件账本</span><strong>{html.escape(str(rsi_events_count))} 条</strong><span>哈希链校验 {"通过" if evo_overview.get("hash_chain_valid") else "未通过"} · 决策 {html.escape(str(rsi_decisions))} / outcomes {html.escape(str(rsi_outcomes))}</span></div>
+      <div class="stat"><span>进化代数</span><strong>{html.escape(str(evo_run.get("generations", "-")))} 代</strong><span>seed={html.escape(str(evo_run.get("seed", "-")))} · population={html.escape(str(evo_run.get("population", "-")))}</span></div>
+      <div class="stat"><span>经验门控</span><strong>approved {html.escape(str(evo_lessons.get("approved_count", 0)))} / quarantined {html.escape(str(evo_lessons.get("quarantined_count", 0)))}</strong><span>共 {html.escape(str(evo_lessons.get("total", 0)))} 条 lesson 候选</span></div>
+      <div class="stat"><span>留出集夏普</span><strong>{html.escape(str(current_holdout.get("sharpe", "-")))}</strong><span>验证集夏普 {html.escape(str(current_validation.get("sharpe", "-")))} · 被拒候选 {html.escape(str(rsi_rejected))} 条</span></div>
+    </div>
+    <p>变更摘要：<code>{html.escape(str(evo_overview.get("change_summary", "-")))}</code>。如实说明：验证集提升但严格样本外（留出集）夏普仍为负，回测/模拟推演不代表未来收益，不构成投资建议，这也正是证据门控与不夸大预测的体现。</p>
+    <p><a class="btn" href="dashboard.html#evolution-section">打开仪表盘自我进化面板 →</a> <a class="btn ghost" href="https://github.com/DaPenggg/fund-investment/blob/main/evolution_demo/evolution_report.md" target="_blank" rel="noopener">查看完整进化报告 ↗</a></p>
+  </div>
 
   <h2 class="section-title">本地运行</h2>
   <div class="card">

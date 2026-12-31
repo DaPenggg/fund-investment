@@ -7,7 +7,7 @@
 ## 在线演示（GitHub Pages）
 
 - 首页：<https://dapenggg.github.io/fund-investment/>
-- 静态交互仪表盘：<https://dapenggg.github.io/fund-investment/dashboard.html>（内联真实指数基金数据，纯指数基金组合/7 套指数模型/持仓/走势/相关性/再平衡/指数基金池筛选结果）
+- 静态交互仪表盘：<https://dapenggg.github.io/fund-investment/dashboard.html>（内联真实指数基金数据，纯指数基金组合/7 套指数模型/持仓/走势/相关性/再平衡/指数基金池筛选结果，以及内联 evolution_demo 数据的「自我进化（RSI）」可视化面板：<https://dapenggg.github.io/fund-investment/dashboard.html#evolution-section>）
 - 竞品调研：<https://dapenggg.github.io/fund-investment/research.html>
 - RSI 自我进化调研：<https://dapenggg.github.io/fund-investment/rsi-research.html>
 
@@ -288,6 +288,7 @@ python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav dat
 - **净值走势图**：纯 SVG 折线图，组合净值曲线 + 可切换指数基金。
 - **纯指数模型组合推荐**：7 套纯指数基金模型（6a/6b/8a/10a/10b/10c/10d），可筛选、可勾选指数基金池优选并载入分析/再平衡。
 - **选基 / 指数基金池**：真实 21 只指数基金筛选结果，展示通过/被拒原因、指标、得分、跟踪误差 N/A 与异常折溢价说明。
+- **自我进化（RSI）可视化面板**：位于「选基 / 指数基金池」之后（锚点 `#evolution-section`），数据全部来自 `evolution_demo/` 真实产物：概览卡片（生产版本 v1、父版本 v0、事件 277 条与哈希链校验、决策 55 / outcomes 165、lessons 14 = 1 approved + 13 quarantined、被拒候选 19 条）、20 代适应度 SVG 折线图与本次 run 配置、v0→v1 版本演进表（如实展示留出集夏普为负 -0.389 → -0.327）、被拒候选及原因、Meta-evolution 逐代参数表、approved lesson 证据卡与 13 条隔离区候选、可复现命令与文档链接；明确标注「回测/模拟推演，不代表未来收益，不构成投资建议」。
 - **持仓明细表、相关性热力图、再平衡面板、分散度与风险提示、下载 Markdown 报告**。
 
 ### 接口列表
@@ -297,6 +298,7 @@ python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav dat
 | `GET /` | 返回完整单页 HTML（内联 CSS/JS 与初始数据 `window.__INITIAL_DATA__`，含 7 套纯指数模型与真实指数基金池筛选结果） |
 | `GET /api/dashboard?risk_free_rate=0.02&cash=0` | 返回 JSON：组合分析、类别分布、绩效、相关性、分散度提示、nav_series 净值曲线与再平衡；可选 `model_id=6a&pool=1` 按指数模型/基金池计算 |
 | `GET /api/report?risk_free_rate=0.02&cash=0` | 返回 `text/markdown` 投研报告；追加 `download=1` 时带 `Content-Disposition: attachment` 下载 |
+| `GET /api/evolution` | 汇总读取 `evolution_demo/`（默认）并返回结构化 JSON：概览/哈希链校验结果、run 配置、20 代 fitness 与 meta_genome、版本演进、被拒候选、lessons 隔离区与证据门控、复现命令与链接；支持 `?root=PATH` 指定其他进化根目录 |
 | `GET /api/models?target=6&risk=稳健` | 返回纯指数模型组合列表（可按目标年化/风险筛选）、指数类别权重、子类参考、预期区间、指数基金类型提示、风险提示与免责声明 |
 | `GET /api/models/export?id=10c` | 返回由纯指数模型生成的 portfolio JSON；`&format=dashboard` 返回可直接载入仪表盘的数据；`&pool=1` 时从指数基金池按指数类别/子类匹配（缺失时按权益指数类别回退并给 warnings） |
 | `GET /api/screen?category=海外指数&rule=index_strict` | 读取真实指数基金数据并筛选（仅指数基金），返回分类通过/被拒基金、指标、原因、得分、相关性矩阵与配置；规则支持 `index`/`index_strict`/`4433`/`4433_strict`/`all` |
@@ -308,7 +310,11 @@ curl -OJ 'http://127.0.0.1:8765/api/report?risk_free_rate=0.02&cash=0&download=1
 curl 'http://127.0.0.1:8765/api/models?target=10'
 curl 'http://127.0.0.1:8765/api/models/export?id=10c&pool=1'
 curl 'http://127.0.0.1:8765/api/screen?category=海外指数&rule=index_strict'
+curl 'http://127.0.0.1:8765/api/evolution'
+curl 'http://127.0.0.1:8765/api/evolution?root=evolution_demo'
 ```
+
+查看自我进化面板：本地运行 `serve` 后打开 <http://127.0.0.1:8765/#evolution-section>；静态 Pages 版直接打开 <https://dapenggg.github.io/fund-investment/dashboard.html#evolution-section>（静态数据已内联 `window.__EVOLUTION_DATA__`，不依赖后端 API；若本地 serve 页面请求 `/api/evolution` 失败会回退使用内联数据）。
 
 ## 基金池与选基（仅指数基金）
 
@@ -477,7 +483,7 @@ fund-investment/
 │   ├── ...                          # 分析/再平衡/报告/模型/筛选/自我进化/Web/CLI
 │   └── evolution/                   # 自我进化（RSI）研究引擎
 └── tests/
-    └── ...                          # 124 项单元与集成测试
+    └── ...                          # 129 项单元与集成测试
 ```
 
 ## 指标口径说明
@@ -502,5 +508,5 @@ fund-investment/
 - 在线演示：<https://dapenggg.github.io/fund-investment/>（`dashboard.html` / `research.html` / `rsi-research.html` 由 `scripts/build_pages.py` 从仓库内容生成）
 - 数据来源：真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来。
 - RSI 演示产物：`evolution_demo/`（55 条决策、165 条 outcomes、14 条候选 lesson 中 1 条批准、v1 生产版本、`evolution_report.md`）
-- 测试：`python3 -m unittest discover -s tests -v`，共 124 项全部通过。
+- 测试：`python3 -m unittest discover -s tests -v`，共 129 项全部通过。
 - 入口：`python3 -m fund_portfolio {analyze,rebalance,report,serve,evolve,models,screen} ...`
