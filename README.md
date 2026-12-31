@@ -157,7 +157,7 @@ python3 -m fund_portfolio valuation --set 399006=pending --source manual --write
 ## 快速开始与 CLI
 
 ```bash
-python3 -m unittest discover -s tests -v       # 171 项测试全部通过
+python3 -m unittest discover -s tests -v       # 175 项测试全部通过
 
 # 组合分析 / 再平衡 / 报告
 python3 -m fund_portfolio analyze --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --risk-free-rate 0.02
@@ -211,7 +211,7 @@ fund-investment/
 │   ├── web.py / templates.py / cli.py / categories.py
 │   ├── evolution/ 与 evolution_dashboard.py
 ├── evolution_demo/
-└── tests/ (18 个测试文件，171 项单元/集成测试；含 10 年 horizon、估值公式/三情景、手动配置、10 年数据无前视、周期分段与黄金指标/相关性、页面内容)
+└── tests/ (19 个测试文件，175 项单元/集成测试；含 10 年 horizon、估值公式/三情景、手动配置、10 年数据无前视、周期分段与黄金指标/相关性、页面内容)
 ```
 
 ## 重要风险提示

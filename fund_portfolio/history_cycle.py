@@ -330,6 +330,11 @@ def build_cycle_analysis(
             return "—"
         return f"{float(value) * 100:+.{digits}f}%"
 
+    def pct_abs(value: Any, digits: int = 1) -> str:
+        if value is None:
+            return "—"
+        return f"{float(value) * 100:.{digits}f}%"
+
     conclusion_bits: list[str] = []
     if assets.get("510880", {}).get("full", {}).get("available"):
         conclusion_bits.append(
@@ -349,7 +354,7 @@ def build_cycle_analysis(
     if assets.get("518880", {}).get("short_2022_2026", {}).get("available"):
         conclusion_bits.append(
             f"黄金 518880 2022–2026 年化 {pct(assets['518880']['short_2022_2026']['annualized_return'])}、"
-            f"波动 {pct(assets['518880']['short_2022_2026']['annualized_volatility'])}、"
+            f"波动 {pct_abs(assets['518880']['short_2022_2026']['annualized_volatility'])}、"
             f"最大回撤 {pct(-abs(assets['518880']['short_2022_2026']['max_drawdown']))}、"
             f"2026 年 {pct(assets['518880']['annual_returns'].get('2026'))}"
         )
