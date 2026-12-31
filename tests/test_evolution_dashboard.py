@@ -208,6 +208,11 @@ class TestStaticEvolutionDashboard(unittest.TestCase):
             dashboard = (out / "dashboard.html").read_text(encoding="utf-8")
             self.assertIn("window.__STATIC_MODE__ = true", dashboard)
             self.assertIn("window.__EVOLUTION_DATA__", dashboard)
+            self.assertIn('id="bottom-tab-nav"', dashboard)
+            for tab in ("overview", "trend", "holdings", "corr", "rebalance", "more"):
+                self.assertIn(f'data-tab="{tab}"', dashboard)
+                self.assertIn(f'id="panel-{tab}"', dashboard)
+            self.assertIn("'evolution-section': 'more'", dashboard)
             self.assertIn('id="evolution-section"', dashboard)
             self.assertIn("lesson_equal_weight_all", dashboard)
             self.assertIn('"events":273', dashboard)
@@ -248,6 +253,7 @@ class TestStaticEvolutionDashboard(unittest.TestCase):
                 ["6a", "8a", "10a", "10c", "10d"],
             )
             index = (out / "index.html").read_text(encoding="utf-8")
+            self.assertIn("进入仪表盘", index)
             self.assertIn("自我进化（RSI）真实产物摘要", index)
             self.assertIn("dashboard.html#evolution-section", index)
             self.assertIn("用户偏好、条件卫星与真实数据结论", index)

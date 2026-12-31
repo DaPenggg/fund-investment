@@ -2,7 +2,7 @@
 
 生成文件：
 - index.html          项目首页/导航（偏好范围、5 套模型、条件卫星、真实数据结论、RSI、调研）
-- dashboard.html      内联真实数据的静态交互仪表盘（无需后端，含条件仓位/预测/筛选/RSI）
+- dashboard.html      内联真实数据的静态交互仪表盘（无需后端，底部 Tab 切换总览/趋势/持仓/相关性/再平衡/更多，含条件仓位/预测/筛选/RSI）
 - forecast.html/json  2027-01-01 前瞻预测/情景/目标规划静态页与数据
 - research.html       docs/research.md 转 HTML
 - rsi-research.html   docs/rsi-research.md 转 HTML
@@ -103,6 +103,8 @@ a:hover { text-decoration: underline; }
 .btn { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #fff; border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600; }
 .btn:hover { text-decoration: none; filter: brightness(1.05); }
 .btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 4px; }
+.hero-actions .btn { padding: 10px 16px; font-size: 14px; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; background: var(--surface); }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
@@ -542,10 +544,15 @@ def build_index_html(bundle: dict[str, Any]) -> str:
       <span class="badge">仅被动指数基金 / ETF / 指数联接 / QDII 指数 / 债券指数 / 货币指数</span>
       <span class="badge">真实指数基金数据 · 天天基金/东方财富</span>
     </div>
+    <div class="hero-actions">
+      <a class="btn" href="dashboard.html">进入仪表盘 →</a>
+      <a class="btn ghost" href="dashboard.html#evolution-section">查看自我进化面板 →</a>
+      <a class="btn ghost" href="forecast.html">打开前瞻预测 →</a>
+    </div>
     <div class="cards">
       <div class="card">
         <h3>📊 纯指数基金仪表盘</h3>
-        <p>内联真实指数基金数据的静态交互页：组合配置、5 套指数模型、净值走势、持仓、相关性、再平衡与指数基金池筛选结果。</p>
+        <p>内联真实指数基金数据的静态交互页：底部 Tab 切换总览、趋势、持仓、相关性、再平衡与更多研究（预测/筛选/进化）；包含组合配置、5 套指数模型与净值走势。</p>
         <a class="btn" href="dashboard.html">打开静态仪表盘 →</a>
       </div>
       <div class="card">

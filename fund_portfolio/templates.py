@@ -75,7 +75,7 @@ body {
 .page {
   max-width: 1320px;
   margin: 0 auto;
-  padding: 24px 20px 48px;
+  padding: 24px 20px calc(104px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -461,6 +461,73 @@ td.num { font-variant-numeric: tabular-nums; }
 .reject-list .reason-line { color: var(--negative); }
 .footer { color: var(--muted); font-size: 11px; text-align: center; padding-top: 4px; }
 
+/* 底部 Tab 导航与面板切换 */
+.tab-panel { display: none; flex-direction: column; gap: 18px; min-width: 0; }
+.tab-panel.active { display: flex; animation: tabFade 0.2s ease; }
+.tab-panel[hidden] { display: none !important; }
+@keyframes tabFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.bottom-tabs {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 4px;
+  width: min(680px, calc(100vw - 24px));
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18), 0 1px 2px rgba(15, 23, 42, 0.06);
+  padding-bottom: calc(7px + env(safe-area-inset-bottom));
+}
+.tab-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  padding: 7px 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+.tab-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.tab-btn:hover { color: var(--text); background: var(--surface-2); }
+.tab-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tab-btn.active, .tab-btn[aria-selected="true"] { color: var(--accent); background: var(--info-bg); }
+.tab-btn.active svg { stroke: var(--accent); }
+@media (min-width: 720px) {
+  .bottom-tabs { width: auto; min-width: 620px; bottom: 18px; padding: 7px 10px; }
+  .tab-btn { flex-direction: row; gap: 6px; font-size: 12.5px; padding: 8px 14px; }
+}
+@media (max-width: 680px) {
+  .page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .tab-panel { gap: 14px; }
+  .bottom-tabs { bottom: 0; width: 100%; max-width: none; border-radius: 16px 16px 0 0; border-left: 0; border-right: 0; border-bottom: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); gap: 0; }
+  .tab-btn { font-size: 10px; padding: 6px 2px; gap: 2px; min-height: 50px; }
+  .tab-btn svg { width: 19px; height: 19px; }
+}
+
 
 .evolution-kpis { margin-bottom: 12px; }
 .evolution-run {
@@ -537,7 +604,7 @@ td.num { font-variant-numeric: tabular-nums; }
   .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 680px) {
-  .page { padding: 14px 12px 32px; gap: 14px; }
+  .page { padding: 14px 12px calc(96px + env(safe-area-inset-bottom)); gap: 14px; }
   .card { padding: 15px 14px; }
   .topbar { align-items: flex-start; }
   .meta-grid { width: 100%; gap: 8px 12px; }
@@ -579,288 +646,322 @@ td.num { font-variant-numeric: tabular-nums; }
   <div id="error-banner" class="banner error hidden" role="alert"></div>
   <div id="static-note" class="inline-note hidden" role="note"></div>
 
-  <section class="kpi-grid" id="kpi-grid" aria-label="组合关键指标"></section>
+  <div class="tab-panel active" id="panel-overview" data-tab-panel="overview" role="tabpanel" aria-labelledby="tab-btn-overview" tabindex="0">
+    <section class="kpi-grid" id="kpi-grid" aria-label="组合关键指标"></section>
+    <div class="grid-main">
+      <section class="card" aria-labelledby="allocation-title">
+        <div class="section-head">
+          <div>
+            <h2 id="allocation-title">目标权重 vs 当前权重</h2>
+            <p>按最新净值计算当前权重，偏差 = 当前权重 − 目标权重</p>
+          </div>
+        </div>
+        <div class="legend-row">
+          <span class="legend-item"><i class="swatch swatch-target"></i>目标权重</span>
+          <span class="legend-item"><i class="swatch swatch-current"></i>当前权重</span>
+        </div>
+        <div id="weight-bars" class="weight-list"></div>
+      </section>
 
-  <div class="grid-main">
-    <section class="card" aria-labelledby="allocation-title">
+      <section class="card" aria-labelledby="category-title">
+        <div class="section-head">
+          <div>
+            <h2 id="category-title">类别分布</h2>
+            <p>目标与当前权重按基金类别汇总</p>
+          </div>
+        </div>
+        <div class="stack-block">
+          <div class="stack-row">
+            <span class="stack-label">目标</span>
+            <div class="stack-track" id="cat-target-stack"></div>
+          </div>
+          <div class="stack-row">
+            <span class="stack-label">当前</span>
+            <div class="stack-track" id="cat-current-stack"></div>
+          </div>
+        </div>
+        <div class="stack-legend" id="cat-legend"></div>
+      </section>
+    </div>
+    <section class="card" aria-labelledby="models-title">
       <div class="section-head">
         <div>
-          <h2 id="allocation-title">目标权重 vs 当前权重</h2>
-          <p>按最新净值计算当前权重，偏差 = 当前权重 − 目标权重</p>
+          <h2 id="models-title">模型组合推荐（纯指数基金）</h2>
+          <p>仅使用红利、海外（纳指100/标普500）、债券、货币指数基金，以及仅在低估时配置的创业板/科创50条件卫星；不配置A股宽基与黄金</p>
+        </div>
+        <div class="model-controls">
+          <div class="chip-row" id="model-filter" role="group" aria-label="模型目标收益筛选">
+            <button type="button" class="chip active" data-model-filter="all">全部</button>
+            <button type="button" class="chip" data-model-filter="6">6%</button>
+            <button type="button" class="chip" data-model-filter="8">8%</button>
+            <button type="button" class="chip" data-model-filter="10">10%</button>
+          </div>
+          <label class="pool-toggle"><input type="checkbox" id="model-use-pool"> 使用指数基金池优选（类别/子类内按得分加权，单一基金一般≤35%）</label>
         </div>
       </div>
-      <div class="legend-row">
-        <span class="legend-item"><i class="swatch swatch-target"></i>目标权重</span>
-        <span class="legend-item"><i class="swatch swatch-current"></i>当前权重</span>
-      </div>
-      <div id="weight-bars" class="weight-list"></div>
-    </section>
-
-    <section class="card" aria-labelledby="category-title">
-      <div class="section-head">
-        <div>
-          <h2 id="category-title">类别分布</h2>
-          <p>目标与当前权重按基金类别汇总</p>
-        </div>
-      </div>
-      <div class="stack-block">
-        <div class="stack-row">
-          <span class="stack-label">目标</span>
-          <div class="stack-track" id="cat-target-stack"></div>
-        </div>
-        <div class="stack-row">
-          <span class="stack-label">当前</span>
-          <div class="stack-track" id="cat-current-stack"></div>
-        </div>
-      </div>
-      <div class="stack-legend" id="cat-legend"></div>
+      <div id="model-status" class="inline-note hidden" role="status"></div>
+      <div id="models-grid" class="models-grid"></div>
+      <div id="model-disclaimer" class="model-disclaimer"></div>
     </section>
   </div>
 
-  <section class="card" aria-labelledby="chart-title">
-    <div class="section-head">
-      <div>
-        <h2 id="chart-title">净值走势</h2>
-        <p>起点归一化为 1.000，便于横向比较；悬停查看日期、净值与区间涨跌幅</p>
-      </div>
-      <div class="chip-row" id="chart-controls"></div>
-    </div>
-    <div class="chart-wrap" id="chart-wrap">
-      <div id="chart-canvas"></div>
-      <div id="chart-tooltip" class="chart-tooltip hidden"></div>
-    </div>
-  </section>
-
-  <section class="card" aria-labelledby="models-title">
-    <div class="section-head">
-      <div>
-        <h2 id="models-title">模型组合推荐（纯指数基金）</h2>
-        <p>仅使用红利、海外（纳指100/标普500）、债券、货币指数基金，以及仅在低估时配置的创业板/科创50条件卫星；不配置A股宽基与黄金</p>
-      </div>
-      <div class="model-controls">
-        <div class="chip-row" id="model-filter" role="group" aria-label="模型目标收益筛选">
-          <button type="button" class="chip active" data-model-filter="all">全部</button>
-          <button type="button" class="chip" data-model-filter="6">6%</button>
-          <button type="button" class="chip" data-model-filter="8">8%</button>
-          <button type="button" class="chip" data-model-filter="10">10%</button>
-        </div>
-        <label class="pool-toggle"><input type="checkbox" id="model-use-pool"> 使用指数基金池优选（类别/子类内按得分加权，单一基金一般≤35%）</label>
-      </div>
-    </div>
-    <div id="model-status" class="inline-note hidden" role="status"></div>
-    <div id="models-grid" class="models-grid"></div>
-    <div id="model-disclaimer" class="model-disclaimer"></div>
-  </section>
-
-  <section class="card" aria-labelledby="forecast-title" id="forecast-section">
-    <div class="section-head">
-      <div>
-        <h2 id="forecast-title">前瞻预测 / 情景与概率</h2>
-        <p>透明前瞻收益假设 + 历史波动率/相关性（不足用假设）+ 肥尾蒙特卡洛；概率推演不是预测或承诺，不构成投资建议</p>
-      </div>
-      <div class="forecast-controls">
-        <label class="field" for="forecast-model">
-          <span>模型组合</span>
-          <select id="forecast-model">
-            <option value="6a">6a 稳健红利固收+</option>
-            <option value="8a">8a 红利+美股平衡</option>
-            <option value="10a">10a 红利+低估成长+美股</option>
-            <option value="10c" selected>10c 美股红利·压舱石</option>
-            <option value="10d">10d 纯三指数进取</option>
-          </select>
-        </label>
-        <label class="field" for="forecast-years">
-          <span>持有期限</span>
-          <select id="forecast-years">
-            <option value="1">1 年</option>
-            <option value="3">3 年</option>
-            <option value="5" selected>5 年</option>
-          </select>
-        </label>
-        <label class="field" for="forecast-target">
-          <span>目标年化（%）</span>
-          <input id="forecast-target" type="number" min="0.1" max="100" step="0.5" value="10" inputmode="decimal" autocomplete="off">
-        </label>
-        <button id="forecast-run" class="btn secondary" type="button">运行预测</button>
-        <a id="forecast-page-link" class="btn secondary hidden" href="forecast.html">打开完整预测页 →</a>
-      </div>
-    </div>
-    <div id="forecast-status" class="inline-note hidden" role="status"></div>
-    <div id="forecast-content"></div>
-    <div id="forecast-disclaimer" class="model-disclaimer"></div>
-  </section>
-
-  <section class="card" id="preference-section" aria-labelledby="preference-title">
-    <div class="section-head">
-      <div>
-        <h2 id="preference-title">投资偏好、条件卫星与真实数据结论</h2>
-        <p>用户偏好范围：A股只认可红利指数与「低估时的创业板/科创50」；美股认可纳指100/标普500；不配置沪深300等A股宽基、不配置黄金与主动基金</p>
-      </div>
-    </div>
-    <div class="inline-note" role="note">
-      条件卫星：创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 30% 时配置；当前状态：创业板指 待估值数据→未触发（实际 0%，转入货币）；科创50 待估值数据→未触发（实际 0%，转入货币）。估值数据待接入同花顺 MCP/天天基金真实源，当前不编造数值。
-    </div>
-    <div class="inline-note" role="note">
-      数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；两者相关性约 0.85，不互为分散。红利+美股（+债券/货币压舱石）是数据支持的核心。以下为真实复权净值统计（2021-12~2026-12，历史不代表未来）。
-    </div>
-    <div class="table-wrap">
-      <table class="pref-table">
-        <thead><tr><th>标的</th><th class="right">年化收益</th><th class="right">年化波动</th><th class="right">最大回撤</th><th class="right">2026 年</th><th class="right">夏普</th></tr></thead>
-        <tbody>
-          <tr><td>科创50（588000/588080/588090）</td><td class="num">约 -2.9% ~ -3.4%</td><td class="num">34.1%</td><td class="num">约 55.5%</td><td class="num">约 -11.3%</td><td class="num">约 -0.14</td></tr>
-          <tr><td>创业板指（159915）</td><td class="num">-7.9%</td><td class="num">31.6%</td><td class="num">55.7%</td><td class="num">-31.6%</td><td class="num">-0.31</td></tr>
-          <tr><td>红利低波（512890）</td><td class="num">+10.8%</td><td class="num">15.6%</td><td class="num">14.0%</td><td class="num">+7.2%</td><td class="num">0.57</td></tr>
-          <tr><td>红利ETF（510880）</td><td class="num">+6.4%</td><td class="num">11.4%</td><td class="num">10.0%</td><td class="num">+10.4%</td><td class="num">-</td></tr>
-          <tr><td>纳指100（513100）</td><td class="num">+12.4%</td><td class="num">23.8%</td><td class="num">29.8%</td><td class="num">+3.1%</td><td class="num">-</td></tr>
-          <tr><td>标普500（513500）</td><td class="num">+11.6%</td><td class="num">17.5%</td><td class="num">19.5%</td><td class="num">+1.3%</td><td class="num">-</td></tr>
-          <tr><td>国债ETF（511010）</td><td class="num">+3.1%</td><td class="num">1.3%</td><td class="num">1.5%</td><td class="num">-</td><td class="num">-</td></tr>
-          <tr><td>货币（511880）</td><td class="num">+1.2%</td><td class="num">0.1%</td><td class="num">-</td><td class="num">-</td><td class="num">-</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="card" aria-labelledby="screening-title">
-    <div class="section-head">
-      <div>
-        <h2 id="screening-title">选基 / 指数基金池</h2>
-        <p>仅被动指数基金/ETF/联接/QDII指数/债券指数/货币或同业存单指数：硬性门槛 + 指数类别相对排名 / 综合打分 + 相关性去重（真实数据截至 2026-12-31）</p>
-      </div>
-      <div class="chip-row" id="screen-rule-filter" role="group" aria-label="筛选规则">
-        <button type="button" class="chip" data-screen-rule="index">指数筛选</button>
-        <button type="button" class="chip active" data-screen-rule="index_strict">指数严选</button>
-        <button type="button" class="chip" data-screen-rule="4433">4433 排名</button>
-        <button type="button" class="chip" data-screen-rule="all">仅硬门槛</button>
-      </div>
-    </div>
-    <div class="screen-toolbar">
-      <div class="chip-row" id="screen-category-filter" role="group" aria-label="指数类别筛选">
-        <button type="button" class="chip active" data-screen-category="all">全部指数类别</button>
-        <button type="button" class="chip" data-screen-category="红利指数">红利指数</button>
-        <button type="button" class="chip" data-screen-category="创业板指数">创业板指数（条件）</button>
-        <button type="button" class="chip" data-screen-category="科创板指数">科创板指数（条件）</button>
-        <button type="button" class="chip" data-screen-category="海外指数">海外指数</button>
-        <button type="button" class="chip" data-screen-category="债券指数">债券指数</button>
-        <button type="button" class="chip" data-screen-category="货币指数">货币指数</button>
-      </div>
-    </div>
-    <div id="screen-status" class="inline-note hidden" role="status"></div>
-    <div id="screen-results"></div>
-    <div id="screen-disclaimer" class="model-disclaimer"></div>
-  </section>
-
-
-  <section class="card" id="evolution-section" aria-labelledby="evolution-title">
-    <div class="section-head">
-      <div>
-        <h2 id="evolution-title">自我进化（RSI）｜机制与证据</h2>
-        <p>来自 evolution_demo/ 的真实产物：决策账本 → 前瞻评分 → 证据门控 → 遗传进化 → 版本晋升/回滚（回测/模拟推演，不代表未来收益，不构成投资建议）</p>
-      </div>
-      <div class="chip-row" id="evolution-link-row"></div>
-    </div>
-    <div id="evolution-status" class="inline-note">正在读取自我进化数据…</div>
-    <div id="evolution-content"></div>
-  </section>
-
-  <section class="card" aria-labelledby="holdings-title">
-    <div class="section-head">
-      <div>
-        <h2 id="holdings-title">持仓明细</h2>
-        <p>配置、市值与各基金绩效指标</p>
-      </div>
-    </div>
-    <div class="table-wrap">
-      <table id="holdings-table">
-        <thead>
-          <tr>
-            <th>代码</th>
-            <th>名称</th>
-            <th>类别</th>
-            <th class="right">目标权重</th>
-            <th class="right">当前权重</th>
-            <th class="right">偏差</th>
-            <th class="right">最新净值</th>
-            <th class="right">当前市值</th>
-            <th class="right">区间收益</th>
-            <th class="right">年化收益</th>
-            <th class="right">年化波动</th>
-            <th class="right">最大回撤</th>
-            <th class="right">夏普比率</th>
-          </tr>
-        </thead>
-        <tbody id="holdings-body"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <div class="grid-two">
-    <section class="card" aria-labelledby="corr-title">
+  <div class="tab-panel" id="panel-trend" data-tab-panel="trend" role="tabpanel" aria-labelledby="tab-btn-trend" tabindex="0" hidden>
+    <section class="card" aria-labelledby="chart-title">
       <div class="section-head">
         <div>
-          <h2 id="corr-title">相关性热力图</h2>
-          <p>基于共同交易日日收益率的皮尔逊相关系数</p>
+          <h2 id="chart-title">净值走势</h2>
+          <p>起点归一化为 1.000，便于横向比较；悬停查看日期、净值与区间涨跌幅</p>
         </div>
+        <div class="chip-row" id="chart-controls"></div>
       </div>
-      <div id="corr-wrap" class="corr-wrap"></div>
-      <div class="corr-legend">
-        <span>负相关</span>
-        <span class="corr-legend-bar" aria-hidden="true"></span>
-        <span>正相关</span>
-        <span class="muted">（颜色越深表示相关性绝对值越大）</span>
+      <div class="chart-wrap" id="chart-wrap">
+        <div id="chart-canvas"></div>
+        <div id="chart-tooltip" class="chart-tooltip hidden"></div>
       </div>
     </section>
+  <section class="card" aria-labelledby="trend-metrics-title">
+    <div class="section-head">
+      <div>
+        <h2 id="trend-metrics-title">趋势与回撤指标</h2>
+        <p>区间收益、年化收益、年化波动、最大回撤与夏普比率</p>
+      </div>
+    </div>
+    <div id="trend-kpis" class="kpi-grid" aria-label="趋势区间关键指标"></div>
+  </section>
+  </div>
 
-    <section class="card" aria-labelledby="rebalance-title">
+  <div class="tab-panel" id="panel-holdings" data-tab-panel="holdings" role="tabpanel" aria-labelledby="tab-btn-holdings" tabindex="0" hidden>
+    <section class="card" aria-labelledby="holdings-title">
       <div class="section-head">
         <div>
-          <h2 id="rebalance-title">再平衡面板</h2>
-          <p id="rebalance-mode" class="sub">-</p>
+          <h2 id="holdings-title">持仓明细</h2>
+          <p>配置、市值与各基金绩效指标</p>
         </div>
       </div>
-      <div class="inputs-row">
-        <label class="field" for="cash-input">
-          <span>可用现金（元）</span>
-          <input id="cash-input" type="number" min="0" step="100" value="0" inputmode="decimal" autocomplete="off">
-        </label>
-        <label class="field" for="rf-input">
-          <span>无风险利率（%）</span>
-          <input id="rf-input" type="number" step="0.1" value="2" inputmode="decimal" autocomplete="off">
-        </label>
-        <button id="refresh-btn" class="btn secondary" type="button">刷新</button>
-      </div>
-      <div id="input-error" class="inline-error hidden" role="alert"></div>
-      <div id="rebalance-summary" class="summary-grid"></div>
       <div class="table-wrap">
-        <table id="rebalance-table">
+        <table id="holdings-table">
           <thead>
             <tr>
               <th>代码</th>
-              <th>基金</th>
+              <th>名称</th>
+              <th>类别</th>
+              <th class="right">目标权重</th>
+              <th class="right">当前权重</th>
+              <th class="right">偏差</th>
+              <th class="right">最新净值</th>
               <th class="right">当前市值</th>
-              <th class="right">目标市值</th>
-              <th>操作</th>
-              <th class="right">金额</th>
+              <th class="right">区间收益</th>
+              <th class="right">年化收益</th>
+              <th class="right">年化波动</th>
+              <th class="right">最大回撤</th>
+              <th class="right">夏普比率</th>
             </tr>
           </thead>
-          <tbody id="rebalance-body"></tbody>
+          <tbody id="holdings-body"></tbody>
         </table>
       </div>
     </section>
   </div>
 
-  <section class="card" aria-labelledby="hint-title">
-    <div class="section-head">
-      <div>
-        <h2 id="hint-title">分散度与风险提示</h2>
-        <p>根据基金数量、单一基金/类别集中度与相关性自动生成</p>
-      </div>
-      <a id="download-report" class="btn primary" href="/api/report?download=1" download="fund_portfolio_report.md">下载 Markdown 报告</a>
-    </div>
-    <ul id="hint-list" class="hint-list"></ul>
-  </section>
+  <div class="tab-panel" id="panel-corr" data-tab-panel="corr" role="tabpanel" aria-labelledby="tab-btn-corr" tabindex="0" hidden>
+      <section class="card" aria-labelledby="corr-title">
+        <div class="section-head">
+          <div>
+            <h2 id="corr-title">相关性热力图</h2>
+            <p>基于共同交易日日收益率的皮尔逊相关系数</p>
+          </div>
+        </div>
+        <div id="corr-wrap" class="corr-wrap"></div>
+        <div class="corr-legend">
+          <span>负相关</span>
+          <span class="corr-legend-bar" aria-hidden="true"></span>
+          <span>正相关</span>
+          <span class="muted">（颜色越深表示相关性绝对值越大）</span>
+        </div>
+      </section>
+  </div>
 
-  <footer class="footer">本地离线运行 · Python 标准库服务 · 数据来自本地组合配置与净值 CSV · 不构成投资建议</footer>
+  <div class="tab-panel" id="panel-rebalance" data-tab-panel="rebalance" role="tabpanel" aria-labelledby="tab-btn-rebalance" tabindex="0" hidden>
+      <section class="card" aria-labelledby="rebalance-title">
+        <div class="section-head">
+          <div>
+            <h2 id="rebalance-title">再平衡面板</h2>
+            <p id="rebalance-mode" class="sub">-</p>
+          </div>
+        </div>
+        <div class="inputs-row">
+          <label class="field" for="cash-input">
+            <span>可用现金（元）</span>
+            <input id="cash-input" type="number" min="0" step="100" value="0" inputmode="decimal" autocomplete="off">
+          </label>
+          <label class="field" for="rf-input">
+            <span>无风险利率（%）</span>
+            <input id="rf-input" type="number" step="0.1" value="2" inputmode="decimal" autocomplete="off">
+          </label>
+          <button id="refresh-btn" class="btn secondary" type="button">刷新</button>
+        </div>
+        <div id="input-error" class="inline-error hidden" role="alert"></div>
+        <div id="rebalance-summary" class="summary-grid"></div>
+        <div class="table-wrap">
+          <table id="rebalance-table">
+            <thead>
+              <tr>
+                <th>代码</th>
+                <th>基金</th>
+                <th class="right">当前市值</th>
+                <th class="right">目标市值</th>
+                <th>操作</th>
+                <th class="right">金额</th>
+              </tr>
+            </thead>
+            <tbody id="rebalance-body"></tbody>
+          </table>
+        </div>
+      </section>
+    <section class="card" aria-labelledby="hint-title">
+      <div class="section-head">
+        <div>
+          <h2 id="hint-title">分散度与风险提示</h2>
+          <p>根据基金数量、单一基金/类别集中度与相关性自动生成</p>
+        </div>
+        <a id="download-report" class="btn primary" href="/api/report?download=1" download="fund_portfolio_report.md">下载 Markdown 报告</a>
+      </div>
+      <ul id="hint-list" class="hint-list"></ul>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="panel-more" data-tab-panel="more" role="tabpanel" aria-labelledby="tab-btn-more" tabindex="0" hidden>
+    <section class="card" aria-labelledby="forecast-title" id="forecast-section">
+      <div class="section-head">
+        <div>
+          <h2 id="forecast-title">前瞻预测 / 情景与概率</h2>
+          <p>透明前瞻收益假设 + 历史波动率/相关性（不足用假设）+ 肥尾蒙特卡洛；概率推演不是预测或承诺，不构成投资建议</p>
+        </div>
+        <div class="forecast-controls">
+          <label class="field" for="forecast-model">
+            <span>模型组合</span>
+            <select id="forecast-model">
+              <option value="6a">6a 稳健红利固收+</option>
+              <option value="8a">8a 红利+美股平衡</option>
+              <option value="10a">10a 红利+低估成长+美股</option>
+              <option value="10c" selected>10c 美股红利·压舱石</option>
+              <option value="10d">10d 纯三指数进取</option>
+            </select>
+          </label>
+          <label class="field" for="forecast-years">
+            <span>持有期限</span>
+            <select id="forecast-years">
+              <option value="1">1 年</option>
+              <option value="3">3 年</option>
+              <option value="5" selected>5 年</option>
+            </select>
+          </label>
+          <label class="field" for="forecast-target">
+            <span>目标年化（%）</span>
+            <input id="forecast-target" type="number" min="0.1" max="100" step="0.5" value="10" inputmode="decimal" autocomplete="off">
+          </label>
+          <button id="forecast-run" class="btn secondary" type="button">运行预测</button>
+          <a id="forecast-page-link" class="btn secondary hidden" href="forecast.html">打开完整预测页 →</a>
+        </div>
+      </div>
+      <div id="forecast-status" class="inline-note hidden" role="status"></div>
+      <div id="forecast-content"></div>
+      <div id="forecast-disclaimer" class="model-disclaimer"></div>
+    </section>
+    <section class="card" id="preference-section" aria-labelledby="preference-title">
+      <div class="section-head">
+        <div>
+          <h2 id="preference-title">投资偏好、条件卫星与真实数据结论</h2>
+          <p>用户偏好范围：A股只认可红利指数与「低估时的创业板/科创50」；美股认可纳指100/标普500；不配置沪深300等A股宽基、不配置黄金与主动基金</p>
+        </div>
+      </div>
+      <div class="inline-note" role="note">
+        条件卫星：创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 30% 时配置；当前状态：创业板指 待估值数据→未触发（实际 0%，转入货币）；科创50 待估值数据→未触发（实际 0%，转入货币）。估值数据待接入同花顺 MCP/天天基金真实源，当前不编造数值。
+      </div>
+      <div class="inline-note" role="note">
+        数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；两者相关性约 0.85，不互为分散。红利+美股（+债券/货币压舱石）是数据支持的核心。以下为真实复权净值统计（2021-12~2026-12，历史不代表未来）。
+      </div>
+      <div class="table-wrap">
+        <table class="pref-table">
+          <thead><tr><th>标的</th><th class="right">年化收益</th><th class="right">年化波动</th><th class="right">最大回撤</th><th class="right">2026 年</th><th class="right">夏普</th></tr></thead>
+          <tbody>
+            <tr><td>科创50（588000/588080/588090）</td><td class="num">约 -2.9% ~ -3.4%</td><td class="num">34.1%</td><td class="num">约 55.5%</td><td class="num">约 -11.3%</td><td class="num">约 -0.14</td></tr>
+            <tr><td>创业板指（159915）</td><td class="num">-7.9%</td><td class="num">31.6%</td><td class="num">55.7%</td><td class="num">-31.6%</td><td class="num">-0.31</td></tr>
+            <tr><td>红利低波（512890）</td><td class="num">+10.8%</td><td class="num">15.6%</td><td class="num">14.0%</td><td class="num">+7.2%</td><td class="num">0.57</td></tr>
+            <tr><td>红利ETF（510880）</td><td class="num">+6.4%</td><td class="num">11.4%</td><td class="num">10.0%</td><td class="num">+10.4%</td><td class="num">-</td></tr>
+            <tr><td>纳指100（513100）</td><td class="num">+12.4%</td><td class="num">23.8%</td><td class="num">29.8%</td><td class="num">+3.1%</td><td class="num">-</td></tr>
+            <tr><td>标普500（513500）</td><td class="num">+11.6%</td><td class="num">17.5%</td><td class="num">19.5%</td><td class="num">+1.3%</td><td class="num">-</td></tr>
+            <tr><td>国债ETF（511010）</td><td class="num">+3.1%</td><td class="num">1.3%</td><td class="num">1.5%</td><td class="num">-</td><td class="num">-</td></tr>
+            <tr><td>货币（511880）</td><td class="num">+1.2%</td><td class="num">0.1%</td><td class="num">-</td><td class="num">-</td><td class="num">-</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card" id="screening-section" aria-labelledby="screening-title">
+      <div class="section-head">
+        <div>
+          <h2 id="screening-title">选基 / 指数基金池</h2>
+          <p>仅被动指数基金/ETF/联接/QDII指数/债券指数/货币或同业存单指数：硬性门槛 + 指数类别相对排名 / 综合打分 + 相关性去重（真实数据截至 2026-12-31）</p>
+        </div>
+        <div class="chip-row" id="screen-rule-filter" role="group" aria-label="筛选规则">
+          <button type="button" class="chip" data-screen-rule="index">指数筛选</button>
+          <button type="button" class="chip active" data-screen-rule="index_strict">指数严选</button>
+          <button type="button" class="chip" data-screen-rule="4433">4433 排名</button>
+          <button type="button" class="chip" data-screen-rule="all">仅硬门槛</button>
+        </div>
+      </div>
+      <div class="screen-toolbar">
+        <div class="chip-row" id="screen-category-filter" role="group" aria-label="指数类别筛选">
+          <button type="button" class="chip active" data-screen-category="all">全部指数类别</button>
+          <button type="button" class="chip" data-screen-category="红利指数">红利指数</button>
+          <button type="button" class="chip" data-screen-category="创业板指数">创业板指数（条件）</button>
+          <button type="button" class="chip" data-screen-category="科创板指数">科创板指数（条件）</button>
+          <button type="button" class="chip" data-screen-category="海外指数">海外指数</button>
+          <button type="button" class="chip" data-screen-category="债券指数">债券指数</button>
+          <button type="button" class="chip" data-screen-category="货币指数">货币指数</button>
+        </div>
+      </div>
+      <div id="screen-status" class="inline-note hidden" role="status"></div>
+      <div id="screen-results"></div>
+      <div id="screen-disclaimer" class="model-disclaimer"></div>
+    </section>
+    <section class="card" id="evolution-section" aria-labelledby="evolution-title">
+      <div class="section-head">
+        <div>
+          <h2 id="evolution-title">自我进化（RSI）｜机制与证据</h2>
+          <p>来自 evolution_demo/ 的真实产物：决策账本 → 前瞻评分 → 证据门控 → 遗传进化 → 版本晋升/回滚（回测/模拟推演，不代表未来收益，不构成投资建议）</p>
+        </div>
+        <div class="chip-row" id="evolution-link-row"></div>
+      </div>
+      <div id="evolution-status" class="inline-note">正在读取自我进化数据…</div>
+      <div id="evolution-content"></div>
+    </section>
+  </div>
+
+    <footer class="footer">本地离线运行 · Python 标准库服务 · 数据来自本地组合配置与净值 CSV · 不构成投资建议</footer>
+
 </div>
+
+<nav id="bottom-tab-nav" class="bottom-tabs" role="tablist" aria-label="仪表盘分区导航">
+  <button type="button" class="tab-btn active" id="tab-btn-overview" role="tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview" tabindex="0">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span>总览</span>
+  </button>
+  <button type="button" class="tab-btn" id="tab-btn-trend" role="tab" aria-selected="false" aria-controls="panel-trend" data-tab="trend" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg><span>趋势</span>
+  </button>
+  <button type="button" class="tab-btn" id="tab-btn-holdings" role="tab" aria-selected="false" aria-controls="panel-holdings" data-tab="holdings" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/><path d="M9 10v10"/></svg><span>持仓</span>
+  </button>
+  <button type="button" class="tab-btn" id="tab-btn-corr" role="tab" aria-selected="false" aria-controls="panel-corr" data-tab="corr" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>相关性</span>
+  </button>
+  <button type="button" class="tab-btn" id="tab-btn-rebalance" role="tab" aria-selected="false" aria-controls="panel-rebalance" data-tab="rebalance" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h13"/><path d="m14 3 4 4-4 4"/><path d="M20 17H7"/><path d="m10 13-4 4 4 4"/></svg><span>再平衡</span>
+  </button>
+  <button type="button" class="tab-btn" id="tab-btn-more" role="tab" aria-selected="false" aria-controls="panel-more" data-tab="more" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg><span>更多</span>
+  </button>
+</nav>
 
 <script>window.__INITIAL_DATA__ = __INITIAL_DATA_JSON__;</script>
 __STATIC_BOOTSTRAP__
@@ -884,6 +985,7 @@ __STATIC_BOOTSTRAP__
   var ACTION_LABELS = { buy: '买入', sell: '卖出', hold: '持有' };
   var state = {
     data: null,
+    activeTab: 'overview',
     activeFunds: new Set(),
     fundsInitialized: false,
     requestSeq: 0,
@@ -968,6 +1070,128 @@ __STATIC_BOOTSTRAP__
     $('input-error').classList.add('hidden');
   }
 
+  var TAB_ORDER = ['overview', 'trend', 'holdings', 'corr', 'rebalance', 'more'];
+  var TAB_HASH_ALIASES = {
+    'chart-title': 'trend',
+    'chart-wrap': 'trend',
+    'evolution-section': 'more',
+    'forecast-section': 'more',
+    'preference-section': 'more',
+    'screening-section': 'more',
+    'screening-title': 'more',
+    'holdings-table': 'holdings',
+    'corr-title': 'corr',
+    'rebalance-title': 'rebalance'
+  };
+
+  function tabButtons() {
+    var nav = $('bottom-tab-nav');
+    if (!nav) return [];
+    return Array.prototype.slice.call(nav.querySelectorAll('[role="tab"][data-tab]'));
+  }
+
+  function closestTabPanel(el) {
+    var node = el;
+    while (node && node !== document) {
+      if (node.getAttribute && node.getAttribute('data-tab-panel')) return node;
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  function activateTab(tab, options) {
+    options = options || {};
+    if (TAB_ORDER.indexOf(tab) < 0) tab = 'overview';
+    state.activeTab = tab;
+    var panels = document.querySelectorAll('[data-tab-panel]');
+    Array.prototype.forEach.call(panels, function (panel) {
+      var active = panel.getAttribute('data-tab-panel') === tab;
+      panel.classList.toggle('active', active);
+      if (active) panel.removeAttribute('hidden');
+      else panel.setAttribute('hidden', '');
+    });
+    tabButtons().forEach(function (button) {
+      var active = button.getAttribute('data-tab') === tab;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+      button.setAttribute('tabindex', active ? '0' : '-1');
+      if (active && options.focus) button.focus();
+    });
+    if (tab === 'trend' && state.data) {
+      try { drawChart(); } catch (err) { /* 保持页面可用 */ }
+    }
+    if (options.updateHash) {
+      var desired = '#' + tab;
+      if (window.location.hash !== desired) {
+        try { window.history.replaceState(null, '', desired); } catch (err) { /* 忽略不支持的环境 */ }
+      }
+    }
+    if (options.scrollTop) {
+      try { window.scrollTo({ top: 0, behavior: 'auto' }); }
+      catch (err) { window.scrollTo(0, 0); }
+    }
+  }
+
+  function resolveHashTarget(hash) {
+    var raw = String(hash || '').replace(/^#/, '');
+    if (!raw) return null;
+    try { raw = decodeURIComponent(raw); } catch (err) { /* 保留原始值 */ }
+    if (raw.indexOf('tab-') === 0 && TAB_ORDER.indexOf(raw.slice(4)) >= 0) {
+      return { tab: raw.slice(4), target: null };
+    }
+    if (TAB_ORDER.indexOf(raw) >= 0) return { tab: raw, target: null };
+    var target = document.getElementById(raw);
+    if (target) {
+      var panel = closestTabPanel(target);
+      if (panel) return { tab: panel.getAttribute('data-tab-panel'), target: target };
+    }
+    if (TAB_HASH_ALIASES[raw]) {
+      return { tab: TAB_HASH_ALIASES[raw], target: target || document.getElementById(raw) };
+    }
+    return null;
+  }
+
+  function applyHashTab(options) {
+    options = options || {};
+    var info = resolveHashTarget(window.location.hash);
+    if (!info) return false;
+    activateTab(info.tab, { scrollTop: !info.target });
+    if (info.target) {
+      var scroll = function () {
+        try { info.target.scrollIntoView({ behavior: options.smooth ? 'smooth' : 'auto', block: 'start' }); }
+        catch (err) { info.target.scrollIntoView(); }
+      };
+      if (options.deferred) setTimeout(scroll, 60);
+      else scroll();
+    }
+    return true;
+  }
+
+  function initTabs() {
+    var buttons = tabButtons();
+    if (!buttons.length) return;
+    buttons.forEach(function (button, index) {
+      button.addEventListener('click', function () {
+        activateTab(button.getAttribute('data-tab'), { scrollTop: true, updateHash: true });
+      });
+      button.addEventListener('keydown', function (event) {
+        var key = event.key;
+        var next = index;
+        if (key === 'ArrowRight' || key === 'ArrowDown') next = (index + 1) % buttons.length;
+        else if (key === 'ArrowLeft' || key === 'ArrowUp') next = (index - 1 + buttons.length) % buttons.length;
+        else if (key === 'Home') next = 0;
+        else if (key === 'End') next = buttons.length - 1;
+        else return;
+        event.preventDefault();
+        buttons[next].focus();
+        activateTab(buttons[next].getAttribute('data-tab'), { updateHash: true });
+      });
+    });
+    window.addEventListener('hashchange', function () {
+      applyHashTab({ smooth: true, deferred: true });
+    });
+  }
+
   function seriesColor(code) {
     var data = state.data || {};
     var codes = (data.correlation && data.correlation.codes) || [];
@@ -1023,13 +1247,17 @@ __STATIC_BOOTSTRAP__
         note: '无风险利率 ' + fmtPct(meta.risk_free_rate)
       }
     ];
-    $('kpi-grid').innerHTML = cards.map(function (card) {
+    var kpiHtml = cards.map(function (card) {
       return '<div class="kpi-card">' +
         '<div class="kpi-label"><span>' + esc(card.label) + '</span></div>' +
         '<div class="kpi-value ' + card.tone + '">' + esc(card.value) + '</div>' +
         '<div class="kpi-note">' + esc(card.note) + '</div>' +
         '</div>';
     }).join('');
+    var kpiGrid = $('kpi-grid');
+    if (kpiGrid) kpiGrid.innerHTML = kpiHtml;
+    var trendKpis = $('trend-kpis');
+    if (trendKpis) trendKpis.innerHTML = kpiHtml;
   }
 
   function renderAllocation(data) {
@@ -2174,11 +2402,15 @@ __STATIC_BOOTSTRAP__
       }
       renderAll(initial, true);
       syncInputsFromData(initial);
+      initTabs();
       initModelFilter();
       if (initial.model_portfolios) renderModels(initial.model_portfolios);
       initScreenFilters();
       if (initial.screening) renderScreening(initial.screening);
       initEvolution(window.__EVOLUTION_DATA__ || initial.evolution);
+      if (!applyHashTab({ smooth: false })) {
+        activateTab('overview', { scrollTop: false });
+      }
       var query = initial.query || {};
       updateDownloadLink({
         cash: num(query.cash) === null ? 0 : query.cash,
