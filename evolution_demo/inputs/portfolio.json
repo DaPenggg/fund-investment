@@ -1,0 +1,41 @@
+{
+  "name": "稳健增长示例组合",
+  "base_currency": "CNY",
+  "funds": [
+    {
+      "code": "110020",
+      "name": "易方达沪深300ETF联接A",
+      "category": "股票型",
+      "target_weight": 0.35,
+      "shares": 20000
+    },
+    {
+      "code": "161725",
+      "name": "招商中证白酒指数A",
+      "category": "股票型",
+      "target_weight": 0.20,
+      "shares": 8000
+    },
+    {
+      "code": "000171",
+      "name": "易方达裕丰回报债券",
+      "category": "债券型",
+      "target_weight": 0.25,
+      "shares": 30000
+    },
+    {
+      "code": "000198",
+      "name": "天弘余额宝货币",
+      "category": "货币型",
+      "target_weight": 0.10,
+      "shares": 10000
+    },
+    {
+      "code": "163402",
+      "name": "兴全趋势投资混合",
+      "category": "混合型",
+      "target_weight": 0.10,
+      "shares": 6000
+    }
+  ]
+}

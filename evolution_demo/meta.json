@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "created_at": "2026-12-31T15:43:54+00:00",
+  "portfolio_name": "稳健增长示例组合",
+  "portfolio_file": "inputs/portfolio.json",
+  "nav_file": "inputs/nav.csv",
+  "input_digest": {
+    "portfolio_sha256": "75ae2377ba72c305403a488d3ce5161cb62ffa0570509aee9e869bf72bc1e3b9",
+    "nav_sha256": "f67ade0d9a2f34aa9d35e881b4a9c65a208437ea82a1a09edfb4a2a5ec717a8c"
+  },
+  "data_range": {
+    "start": "2024-01-02",
+    "end": "2025-12-31",
+    "observations": 522,
+    "frequency": "daily",
+    "annualization_factor": 252
+  },
+  "decision_interval": 20,
+  "outcome_horizons": [
+    5,
+    20,
+    60
+  ],
+  "cost_rate": 0.001,
+  "risk_free_rate": 0.02,
+  "gate_config": {
+    "min_signals": 20,
+    "min_regimes": 2,
+    "min_risk_adjusted_improvement": 0.0,
+    "require_max_drawdown_not_worse": true,
+    "require_out_of_sample": true
+  },
+  "default_data_split": {
+    "train": 0.5,
+    "validation": 0.25,
+    "holdout": 0.25,
+    "purge": 5
+  }
+}

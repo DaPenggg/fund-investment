@@ -10,6 +10,7 @@ from typing import Any, Sequence
 
 from .analysis import analyze_portfolio
 from .data import PortfolioValidationError, load_nav_csv, load_portfolio
+from .evolution.cli import add_evolve_parser, handle_evolve_command
 from .rebalance import rebalance_portfolio
 from .report import write_markdown_report
 from .web import serve_dashboard
@@ -256,12 +257,16 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", default="127.0.0.1", help="监听地址，默认 127.0.0.1")
     serve.add_argument("--port", type=int, default=8765, help="监听端口，默认 8765")
 
+    add_evolve_parser(subparsers)
+
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "evolve":
+        return handle_evolve_command(args)
     try:
         portfolio = load_portfolio(args.portfolio)
         nav_data = load_nav_csv(args.nav)

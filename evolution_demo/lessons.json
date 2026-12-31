@@ -1,0 +1,735 @@
+{
+  "schema_version": "1.0",
+  "lessons": [
+    {
+      "schema_version": "1.0",
+      "id": "lesson_equal_weight_all",
+      "created_at": "2026-12-31T15:43:55+00:00",
+      "status": "approved",
+      "title": "在全部市场状态下向等权基准靠拢可提升风险调整收益",
+      "description": "基于 21 个独立决策信号（20 日前瞻）归纳：当前规则在全部市场状态下的风险调整收益低于等权基准时，建议按 50% 比例向该基准倾斜。",
+      "scope": {
+        "baseline": "equal_weight",
+        "regimes": [
+          "bear_lowvol",
+          "bull_lowvol",
+          "sideways_highvol",
+          "sideways_lowvol"
+        ],
+        "horizon": 20,
+        "sample_size": 21
+      },
+      "rule": {
+        "type": "regime_blend",
+        "regimes": [],
+        "blend_to": "equal_weight",
+        "blend_fraction": 0.5,
+        "action": "blend_to_equal_weight",
+        "confidence_delta": -0.1
+      },
+      "evidence": {
+        "independent_signals": 21,
+        "regimes_covered": [
+          "bear_lowvol",
+          "bull_lowvol",
+          "sideways_highvol",
+          "sideways_lowvol"
+        ],
+        "gross_risk_adjusted_improvement": 0.09508,
+        "estimated_cost_drag": 0.0004,
+        "post_cost_risk_adjusted_improvement": 0.09468,
+        "max_drawdown_worsened": false,
+        "max_drawdown_delta": -0.006216,
+        "average_rebalance_turnover": 0.2,
+        "out_of_sample_confirmed": true,
+        "out_of_sample_signals": 7,
+        "out_of_sample_improvement": 0.017315,
+        "out_of_sample_max_drawdown_delta": -0.005748,
+        "in_sample_signals": 14,
+        "horizon": 20,
+        "baseline": "equal_weight",
+        "cost_rate": 0.001,
+        "risk_adjusted_metric": "sharpe_ratio (computed from annualized return and volatility)"
+      },
+      "reviewed_at": "2026-12-31T15:43:58+00:00",
+      "reviewed_by": "user",
+      "review_note": "evidence gate passed: 21 signals across 4 regimes, OOS confirmed",
+      "gate": {
+        "passed": true,
+        "failures": [],
+        "checks": {
+          "min_signals": true,
+          "min_regimes": true,
+          "risk_adjusted_improvement": true,
+          "max_drawdown_not_worse": true,
+          "out_of_sample_confirmed": true
+        },
+        "config": {
+          "min_signals": 20,
+          "min_regimes": 2,
+          "min_risk_adjusted_improvement": 0.0,
+          "require_max_drawdown_not_worse": true,
+          "require_out_of_sample": true
+        },
+        "evaluated_at": "2026-12-31T15:43:58+00:00"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "id": "lesson_equal_weight_bear_lowvol",
+      "created_at": "2026-12-31T15:43:55+00:00",
+      "status": "quarantined",
+      "title": "在市场状态 bear_lowvol下向等权基准靠拢可提升风险调整收益",
+      "description": "基于 5 个独立决策信号（20 日前瞻）归纳：当前规则在市场状态 bear_lowvol下的风险调整收益低于等权基准时，建议按 50% 比例向该基准倾斜。",
+      "scope": {
+        "baseline": "equal_weight",
+        "regimes": [
+          "bear_lowvol"
+        ],
+        "horizon": 20,
+        "sample_size": 5
+      },
+      "rule": {
+        "type": "regime_blend",
+        "regimes": [
+          "bear_lowvol"
+        ],
+        "blend_to": "equal_weight",
+        "blend_fraction": 0.5,
+        "action": "blend_to_equal_weight",
+        "confidence_delta": -0.1
+      },
+      "evidence": {
+        "independent_signals": 5,
+        "regimes_covered": [
+          "bear_lowvol"
+        ],
+        "gross_risk_adjusted_improvement": 0.024654,
+        "estimated_cost_drag": 0.0004,
+        "post_cost_risk_adjusted_improvement": 0.024254,
+        "max_drawdown_worsened": false,
+        "max_drawdown_delta": -0.005203,
+        "average_rebalance_turnover": 0.2,
+        "out_of_sample_confirmed": false,
+        "out_of_sample_signals": 2,
+        "out_of_sample_improvement": -0.321658,
+        "out_of_sample_max_drawdown_delta": -0.002227,
+        "in_sample_signals": 3,
+        "horizon": 20,
+        "baseline": "equal_weight",
+        "cost_rate": 0.001,
+        "risk_adjusted_metric": "sharpe_ratio (computed from annualized return and volatility)"
+      },
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "review_note": "",
+      "gate": {
+        "passed": false,
+        "failures": [
+          "独立信号数 5 < 最小要求 20",
+          "覆盖市场状态数 1 < 最小要求 2",
+          "缺少样本外确认（out_of_sample_confirmed=false）"
+        ],
+        "checks": {
+          "min_signals": false,
+          "min_regimes": false,
+          "risk_adjusted_improvement": true,
+          "max_drawdown_not_worse": true,
+          "out_of_sample_confirmed": false
+        },
+        "config": {
+          "min_signals": 20,
+          "min_regimes": 2,
+          "min_risk_adjusted_improvement": 0.0,
+          "require_max_drawdown_not_worse": true,
+          "require_out_of_sample": true
+        },
+        "evaluated_at": "2026-12-31T15:43:55+00:00"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "id": "lesson_equal_weight_bull_lowvol",
+      "created_at": "2026-12-31T15:43:55+00:00",
+      "status": "quarantined",
+      "title": "在市场状态 bull_lowvol下向等权基准靠拢可提升风险调整收益",
+      "description": "基于 4 个独立决策信号（20 日前瞻）归纳：当前规则在市场状态 bull_lowvol下的风险调整收益低于等权基准时，建议按 50% 比例向该基准倾斜。",
+      "scope": {
+        "baseline": "equal_weight",
+        "regimes": [
+          "bull_lowvol"
+        ],
+        "horizon": 20,
+        "sample_size": 4
+      },
+      "rule": {
+        "type": "regime_blend",
+        "regimes": [
+          "bull_lowvol"
+        ],
+        "blend_to": "equal_weight",
+        "blend_fraction": 0.5,
+        "action": "blend_to_equal_weight",
+        "confidence_delta": -0.1
+      },
+      "evidence": {
+        "independent_signals": 4,
+        "regimes_covered": [
+          "bull_lowvol"
+        ],
+        "gross_risk_adjusted_improvement": 0.006665,
+        "estimated_cost_drag": 0.0004,
+        "post_cost_risk_adjusted_improvement": 0.006265,
+        "max_drawdown_worsened": false,
+        "max_drawdown_delta": -0.006112,
+        "average_rebalance_turnover": 0.2,
+        "out_of_sample_confirmed": false,
+        "out_of_sample_signals": 2,
+        "out_of_sample_improvement": -0.460848,
+        "out_of_sample_max_drawdown_delta": -0.003497,
+        "in_sample_signals": 2,
+        "horizon": 20,
+        "baseline": "equal_weight",
+        "cost_rate": 0.001,
+        "risk_adjusted_metric": "sharpe_ratio (computed from annualized return and volatility)"
+      },
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "review_note": "",
+      "gate": {
+        "passed": false,
+        "failures": [
+          "独立信号数 4 < 最小要求 20",
+          "覆盖市场状态数 1 < 最小要求 2",
+          "缺少样本外确认（out_of_sample_confirmed=false）"
+        ],
+        "checks": {
+          "min_signals": false,
+          "min_regimes": false,
+          "risk_adjusted_improvement": true,
+          "max_drawdown_not_worse": true,
+          "out_of_sample_confirmed": false
+        },
+        "config": {
+          "min_signals": 20,
+          "min_regimes": 2,
+          "min_risk_adjusted_improvement": 0.0,
+          "require_max_drawdown_not_worse": true,
+          "require_out_of_sample": true
+        },
+        "evaluated_at": "2026-12-31T15:43:55+00:00"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "id": "lesson_equal_weight_sideways_highvol",
+      "created_at": "2026-12-31T15:43:55+00:00",
+      "status": "quarantined",
+      "title": "在市场状态 sideways_highvol下向等权基准靠拢可提升风险调整收益",
+      "description": "基于 5 个独立决策信号（20 日前瞻）归纳：当前规则在市场状态 sideways_highvol下的风险调整收益低于等权基准时，建议按 50% 比例向该基准倾斜。",
+      "scope": {
+        "baseline": "equal_weight",
+        "regimes": [
+          "sideways_highvol"
+        ],
+        "horizon": 20,
+        "sample_size": 5
+      },
+      "rule": {
+        "type": "regime_blend",
+        "regimes": [
+          "sideways_highvol"
+        ],
+        "blend_to": "equal_weight",
+        "blend_fraction": 0.5,
+        "action": "blend_to_equal_weight",
+        "confidence_delta": -0.1
+      },
+      "evidence": {
+        "independent_signals": 5,
+        "regimes_covered": [
+          "sideways_highvol"
+        ],
+        "gross_risk_adjusted_improvement": 0.527141,
+        "estimated_cost_drag": 0.0004,
+        "post_cost_risk_adjusted_improvement": 0.526741,
+        "max_drawdown_worsened": false,
+        "max_drawdown_delta": -0.008176,
+        "average_rebalance_turnover": 0.2,
+        "out_of_sample_confirmed": false,
+        "out_of_sample_signals": 2,
+        "out_of_sample_improvement": -0.389427,
+        "out_of_sample_max_drawdown_delta": -0.00482,
+        "in_sample_signals": 3,
+        "horizon": 20,
+        "baseline": "equal_weight",
+        "cost_rate": 0.001,
+        "risk_adjusted_metric": "sharpe_ratio (computed from annualized return and volatility)"
+      },
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "review_note": "",
+      "gate": {
+        "passed": false,
+        "failures": [
+          "独立信号数 5 < 最小要求 20",
+          "覆盖市场状态数 1 < 最小要求 2",
+          "缺少样本外确认（out_of_sample_confirmed=false）"
+        ],
+        "checks": {
+          "min_signals": false,
+          "min_regimes": false,
+          "risk_adjusted_improvement": true,
+          "max_drawdown_not_worse": true,
+          "out_of_sample_confirmed": false
+        },
+        "config": {
+          "min_signals": 20,
+          "min_regimes": 2,
+          "min_risk_adjusted_improvement": 0.0,
+          "require_max_drawdown_not_worse": true,
+          "require_out_of_sample": true
+        },
+        "evaluated_at": "2026-12-31T15:43:55+00:00"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "id": "lesson_equal_weight_sideways_lowvol",
+      "created_at": "2026-12-31T15:43:55+00:00",
+      "status": "quarantined",
+      "title": "在市场状态 sideways_lowvol下向等权基准靠拢可提升风险调整收益",
+      "description": "基于 7 个独立决策信号（20 日前瞻）归纳：当前规则在市场状态 sideways_lowvol下的风险调整收益低于等权基准时，建议按 50% 比例向该基准倾斜。",
+      "scope": {
+        "baseline": "equal_weight",
+        "regimes": [
+          "sideways_lowvol"
+        ],
+        "horizon": 20,
+        "sample_size": 7
+      },
+      "rule": {
+        "type": "regime_blend",
+        "regimes": [
+          "sideways_lowvol"
+        ],
+        "blend_to": "equal_weight",
+        "blend_fraction": 0.5,
+        "action": "blend_to_equal_weight",
+        "confidence_delta": -0.1
+      },
+      "evidence": {
+        "independent_signals": 7,
+        "regimes_covered": [
+          "sideways_lowvol"
+        ],
+        "gross_risk_adjusted_improvement": -0.112707,
+        "estimated_cost_drag": 0.0004,
+        "post_cost_risk_adjusted_improvement": -0.113107,
+        "max_drawdown_worsened": false,
+        "max_drawdown_delta": -0.0056,
+        "average_rebalance_turnover": 0.2,
+        "out_of_sample_confirmed": true,
+        "out_of_sample_signals": 3,
+        "out_of_sample_improvement": 0.151585,
+        "out_of_sample_max_drawdown_delta": -0.004855,
+        "in_sample_signals": 4,
+        "horizon": 20,
+        "baseline": "equal_weight",
+        "cost_rate": 0.001,
+        "risk_adjusted_metric": "sharpe_ratio (computed from annualized return and volatility)"
+      },
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "review_note": "",
+      "gate": {
+        "passed": false,
+        "failures": [
+          "独立信号数 7 < 最小要求 20",
+          "覆盖市场状态数 1 < 最小要求 2",
+          "扣费后风险调整收益提升 -0.1131 未大于阈值 0.0000"
+        ],
+        "checks": {
+          "min_signals": false,
+          "min_regimes": false,
+          "risk_adjusted_improvement": false,
+          "max_drawdown_not_worse": true,
+          "out_of_sample_confirmed": true
+        },
+        "config": {
+          "min_signals": 20,
+          "min_regimes": 2,
+          "min_risk_adjusted_improvement": 0.0,
+          "require_max_drawdown_not_worse": true,
+          "require_out_of_sample": true
+        },
+        "evaluated_at": "2026-12-31T15:43:55+00:00"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "id": "lesson_hold_all",
+      "created_at": "2026-12-31T15:43:55+00:00",
+      "status": "quarantined",
+      "title": "在全部市场状态下向持有不动基准靠拢可提升风险调整收益",
+      "description": "基于 21 个独立决策信号（20 日前瞻）归纳：当前规则在全部市场状态下的风险调整收益低于持有不动基准时，建议按 50% 比例向该基准倾斜。",
+      "scope": {
+        "baseline": "hold",
+        "regimes": [
+          "bear_lowvol",
+          "bull_lowvol",
+          "sideways_highvol",
+          "sideways_lowvol"
+        ],
+        "horizon": 20,
+        "sample_size": 21
+      },
+      "rule": {
+        "type": "regime_blend",
+        "regimes": [],
+        "blend_to": "hold",
+        "blend_fraction": 0.5,
+        "action": "blend_to_hold",
+        "confidence_delta": -0.1
+      },
+      "evidence": {
+        "independent_signals": 21,
+        "regimes_covered": [
+          "bear_lowvol",
+          "bull_lowvol",
+          "sideways_highvol",
+          "sideways_lowvol"
+        ],
+        "gross_risk_adjusted_improvement": 0.054416,
+        "estimated_cost_drag": 0.000409,
+        "post_cost_risk_adjusted_improvement": 0.054007,
+        "max_drawdown_worsened": false,
+        "max_drawdown_delta": -0.010556,
+        "average_rebalance_turnover": 0.20454,
+        "out_of_sample_confirmed": true,
+        "out_of_sample_signals": 7,
+        "out_of_sample_improvement": 0.378078,
+        "out_of_sample_max_drawdown_delta": -0.012037,
+        "in_sample_signals": 14,
+        "horizon": 20,
+        "baseline": "hold",
+        "cost_rate": 0.001,
+        "risk_adjusted_metric": "sharpe_ratio (computed from annualized return and volatility)"
+      },
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "review_note": "",
+      "gate": {
+        "passed": true,
+        "failures": [],
+        "checks": {
+          "min_signals": true,
+          "min_regimes": true,
+          "risk_adjusted_improvement": true,
+          "max_drawdown_not_worse": true,
+          "out_of_sample_confirmed": true
+        },
+        "config": {
+          "min_signals": 20,
+          "min_regimes": 2,
+          "min_risk_adjusted_improvement": 0.0,
+          "require_max_drawdown_not_worse": true,
+          "require_out_of_sample": true
+        },
+        "evaluated_at": "2026-12-31T15:43:55+00:00"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "id": "lesson_hold_bear_lowvol",
+      "created_at": "2026-12-31T15:43:55+00:00",
+      "status": "quarantined",
+      "title": "在市场状态 bear_lowvol下向持有不动基准靠拢可提升风险调整收益",
+      "description": "基于 5 个独立决策信号（20 日前瞻）归纳：当前规则在市场状态 bear_lowvol下的风险调整收益低于持有不动基准时，建议按 50% 比例向该基准倾斜。",
+      "scope": {
+        "baseline": "hold",
+        "regimes": [
+          "bear_lowvol"
+        ],
+        "horizon": 20,
+        "sample_size": 5
+      },
+      "rule": {
+        "type": "regime_blend",
+        "regimes": [
+          "bear_lowvol"
+        ],
+        "blend_to": "hold",
+        "blend_fraction": 0.5,
+        "action": "blend_to_hold",
+        "confidence_delta": -0.1
+      },
+      "evidence": {
+        "independent_signals": 5,
+        "regimes_covered": [
+          "bear_lowvol"
+        ],
+        "gross_risk_adjusted_improvement": 0.358235,
+        "estimated_cost_drag": 0.000434,
+        "post_cost_risk_adjusted_improvement": 0.357801,
+        "max_drawdown_worsened": false,
+        "max_drawdown_delta": -0.010091,
+        "average_rebalance_turnover": 0.217244,
+        "out_of_sample_confirmed": false,
+        "out_of_sample_signals": 2,
+        "out_of_sample_improvement": 0.777952,
+        "out_of_sample_max_drawdown_delta": -0.009968,
+        "in_sample_signals": 3,
+        "horizon": 20,
+        "baseline": "hold",
+        "cost_rate": 0.001,
+        "risk_adjusted_metric": "sharpe_ratio (computed from annualized return and volatility)"
+      },
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "review_note": "",
+      "gate": {
+        "passed": false,
+        "failures": [
+          "独立信号数 5 < 最小要求 20",
+          "覆盖市场状态数 1 < 最小要求 2",
+          "缺少样本外确认（out_of_sample_confirmed=false）"
+        ],
+        "checks": {
+          "min_signals": false,
+          "min_regimes": false,
+          "risk_adjusted_improvement": true,
+          "max_drawdown_not_worse": true,
+          "out_of_sample_confirmed": false
+        },
+        "config": {
+          "min_signals": 20,
+          "min_regimes": 2,
+          "min_risk_adjusted_improvement": 0.0,
+          "require_max_drawdown_not_worse": true,
+          "require_out_of_sample": true
+        },
+        "evaluated_at": "2026-12-31T15:43:55+00:00"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "id": "lesson_hold_bull_lowvol",
+      "created_at": "2026-12-31T15:43:55+00:00",
+      "status": "quarantined",
+      "title": "在市场状态 bull_lowvol下向持有不动基准靠拢可提升风险调整收益",
+      "description": "基于 4 个独立决策信号（20 日前瞻）归纳：当前规则在市场状态 bull_lowvol下的风险调整收益低于持有不动基准时，建议按 50% 比例向该基准倾斜。",
+      "scope": {
+        "baseline": "hold",
+        "regimes": [
+          "bull_lowvol"
+        ],
+        "horizon": 20,
+        "sample_size": 4
+      },
+      "rule": {
+        "type": "regime_blend",
+        "regimes": [
+          "bull_lowvol"
+        ],
+        "blend_to": "hold",
+        "blend_fraction": 0.5,
+        "action": "blend_to_hold",
+        "confidence_delta": -0.1
+      },
+      "evidence": {
+        "independent_signals": 4,
+        "regimes_covered": [
+          "bull_lowvol"
+        ],
+        "gross_risk_adjusted_improvement": -0.414754,
+        "estimated_cost_drag": 0.000383,
+        "post_cost_risk_adjusted_improvement": -0.415137,
+        "max_drawdown_worsened": false,
+        "max_drawdown_delta": -0.011866,
+        "average_rebalance_turnover": 0.191585,
+        "out_of_sample_confirmed": false,
+        "out_of_sample_signals": 2,
+        "out_of_sample_improvement": -0.574754,
+        "out_of_sample_max_drawdown_delta": -0.008823,
+        "in_sample_signals": 2,
+        "horizon": 20,
+        "baseline": "hold",
+        "cost_rate": 0.001,
+        "risk_adjusted_metric": "sharpe_ratio (computed from annualized return and volatility)"
+      },
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "review_note": "",
+      "gate": {
+        "passed": false,
+        "failures": [
+          "独立信号数 4 < 最小要求 20",
+          "覆盖市场状态数 1 < 最小要求 2",
+          "扣费后风险调整收益提升 -0.4151 未大于阈值 0.0000",
+          "缺少样本外确认（out_of_sample_confirmed=false）"
+        ],
+        "checks": {
+          "min_signals": false,
+          "min_regimes": false,
+          "risk_adjusted_improvement": false,
+          "max_drawdown_not_worse": true,
+          "out_of_sample_confirmed": false
+        },
+        "config": {
+          "min_signals": 20,
+          "min_regimes": 2,
+          "min_risk_adjusted_improvement": 0.0,
+          "require_max_drawdown_not_worse": true,
+          "require_out_of_sample": true
+        },
+        "evaluated_at": "2026-12-31T15:43:55+00:00"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "id": "lesson_hold_sideways_highvol",
+      "created_at": "2026-12-31T15:43:55+00:00",
+      "status": "quarantined",
+      "title": "在市场状态 sideways_highvol下向持有不动基准靠拢可提升风险调整收益",
+      "description": "基于 5 个独立决策信号（20 日前瞻）归纳：当前规则在市场状态 sideways_highvol下的风险调整收益低于持有不动基准时，建议按 50% 比例向该基准倾斜。",
+      "scope": {
+        "baseline": "hold",
+        "regimes": [
+          "sideways_highvol"
+        ],
+        "horizon": 20,
+        "sample_size": 5
+      },
+      "rule": {
+        "type": "regime_blend",
+        "regimes": [
+          "sideways_highvol"
+        ],
+        "blend_to": "hold",
+        "blend_fraction": 0.5,
+        "action": "blend_to_hold",
+        "confidence_delta": -0.1
+      },
+      "evidence": {
+        "independent_signals": 5,
+        "regimes_covered": [
+          "sideways_highvol"
+        ],
+        "gross_risk_adjusted_improvement": 0.094633,
+        "estimated_cost_drag": 0.000407,
+        "post_cost_risk_adjusted_improvement": 0.094226,
+        "max_drawdown_worsened": false,
+        "max_drawdown_delta": -0.010815,
+        "average_rebalance_turnover": 0.203405,
+        "out_of_sample_confirmed": false,
+        "out_of_sample_signals": 2,
+        "out_of_sample_improvement": 0.108864,
+        "out_of_sample_max_drawdown_delta": -0.011947,
+        "in_sample_signals": 3,
+        "horizon": 20,
+        "baseline": "hold",
+        "cost_rate": 0.001,
+        "risk_adjusted_metric": "sharpe_ratio (computed from annualized return and volatility)"
+      },
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "review_note": "",
+      "gate": {
+        "passed": false,
+        "failures": [
+          "独立信号数 5 < 最小要求 20",
+          "覆盖市场状态数 1 < 最小要求 2",
+          "缺少样本外确认（out_of_sample_confirmed=false）"
+        ],
+        "checks": {
+          "min_signals": false,
+          "min_regimes": false,
+          "risk_adjusted_improvement": true,
+          "max_drawdown_not_worse": true,
+          "out_of_sample_confirmed": false
+        },
+        "config": {
+          "min_signals": 20,
+          "min_regimes": 2,
+          "min_risk_adjusted_improvement": 0.0,
+          "require_max_drawdown_not_worse": true,
+          "require_out_of_sample": true
+        },
+        "evaluated_at": "2026-12-31T15:43:55+00:00"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "id": "lesson_hold_sideways_lowvol",
+      "created_at": "2026-12-31T15:43:55+00:00",
+      "status": "quarantined",
+      "title": "在市场状态 sideways_lowvol下向持有不动基准靠拢可提升风险调整收益",
+      "description": "基于 7 个独立决策信号（20 日前瞻）归纳：当前规则在市场状态 sideways_lowvol下的风险调整收益低于持有不动基准时，建议按 50% 比例向该基准倾斜。",
+      "scope": {
+        "baseline": "hold",
+        "regimes": [
+          "sideways_lowvol"
+        ],
+        "horizon": 20,
+        "sample_size": 7
+      },
+      "rule": {
+        "type": "regime_blend",
+        "regimes": [
+          "sideways_lowvol"
+        ],
+        "blend_to": "hold",
+        "blend_fraction": 0.5,
+        "action": "blend_to_hold",
+        "confidence_delta": -0.1
+      },
+      "evidence": {
+        "independent_signals": 7,
+        "regimes_covered": [
+          "sideways_lowvol"
+        ],
+        "gross_risk_adjusted_improvement": 0.076774,
+        "estimated_cost_drag": 0.000407,
+        "post_cost_risk_adjusted_improvement": 0.076366,
+        "max_drawdown_worsened": false,
+        "max_drawdown_delta": -0.009955,
+        "average_rebalance_turnover": 0.203678,
+        "out_of_sample_confirmed": true,
+        "out_of_sample_signals": 3,
+        "out_of_sample_improvement": 0.051009,
+        "out_of_sample_max_drawdown_delta": -0.011566,
+        "in_sample_signals": 4,
+        "horizon": 20,
+        "baseline": "hold",
+        "cost_rate": 0.001,
+        "risk_adjusted_metric": "sharpe_ratio (computed from annualized return and volatility)"
+      },
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "review_note": "",
+      "gate": {
+        "passed": false,
+        "failures": [
+          "独立信号数 7 < 最小要求 20",
+          "覆盖市场状态数 1 < 最小要求 2"
+        ],
+        "checks": {
+          "min_signals": false,
+          "min_regimes": false,
+          "risk_adjusted_improvement": true,
+          "max_drawdown_not_worse": true,
+          "out_of_sample_confirmed": true
+        },
+        "config": {
+          "min_signals": 20,
+          "min_regimes": 2,
+          "min_risk_adjusted_improvement": 0.0,
+          "require_max_drawdown_not_worse": true,
+          "require_out_of_sample": true
+        },
+        "evaluated_at": "2026-12-31T15:43:55+00:00"
+      }
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+"""自我进化（RSI, Recursive Self-Improvement）基金组合研究引擎。"""
+
+from __future__ import annotations
+
+from .backtest import (
+    MarketData,
+    compute_desired_weights,
+    compute_rsi,
+    evaluate_gene_on_splits,
+    make_splits,
+    metrics_from_navs,
+    parse_data_split,
+    prepare_market_data,
+    run_backtest,
+)
+from .engine import (
+    check_acceptance,
+    init_evolution,
+    list_versions,
+    load_production,
+    promote_version,
+    rollback_version,
+    run_evolution,
+)
+from .gate import (
+    DEFAULT_GATE_CONFIG,
+    active_lessons,
+    apply_lessons_to_weights,
+    approve_lesson,
+    evaluate_gate,
+    reject_lesson,
+)
+from .genes import (
+    DEFAULT_META_GENOME,
+    crossover_gene,
+    default_gene,
+    diff_gene,
+    gene_fingerprint,
+    genes_equal,
+    mutate_gene,
+    normalize_weights,
+    validate_gene,
+)
+from .ledger import (
+    filter_nav_data,
+    generate_lessons,
+    load_decisions,
+    load_outcomes,
+    make_decision,
+    score_decisions,
+)
+from .regime import classify_regime
+from .report import build_evolution_report, write_evolution_report
+from .storage import (
+    append_event,
+    append_jsonl,
+    read_jsonl,
+    replay_events,
+    verify_event_chain,
+    verify_ledger,
+)
+
+__all__ = [
+    "DEFAULT_GATE_CONFIG",
+    "DEFAULT_META_GENOME",
+    "MarketData",
+    "active_lessons",
+    "apply_lessons_to_weights",
+    "append_event",
+    "append_jsonl",
+    "approve_lesson",
+    "build_evolution_report",
+    "check_acceptance",
+    "classify_regime",
+    "compute_desired_weights",
+    "compute_rsi",
+    "crossover_gene",
+    "default_gene",
+    "diff_gene",
+    "evaluate_gate",
+    "evaluate_gene_on_splits",
+    "filter_nav_data",
+    "gene_fingerprint",
+    "genes_equal",
+    "generate_lessons",
+    "init_evolution",
+    "list_versions",
+    "load_decisions",
+    "load_outcomes",
+    "load_production",
+    "make_decision",
+    "make_splits",
+    "metrics_from_navs",
+    "mutate_gene",
+    "normalize_weights",
+    "parse_data_split",
+    "prepare_market_data",
+    "promote_version",
+    "read_jsonl",
+    "reject_lesson",
+    "replay_events",
+    "rollback_version",
+    "run_backtest",
+    "run_evolution",
+    "score_decisions",
+    "validate_gene",
+    "verify_event_chain",
+    "verify_ledger",
+    "write_evolution_report",
+]

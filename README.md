@@ -6,7 +6,7 @@
 
 ## 调研
 
-动手前先调研了 GitHub 上同类优秀项目，详见 [docs/research.md](docs/research.md)。核心结论：
+动手前先调研了 GitHub 上同类优秀项目，详见 [docs/research.md](docs/research.md)；自我进化（RSI, Recursive Self-Improvement）方向的调研见 [docs/rsi-research.md](docs/rsi-research.md)，架构与算法说明见 [docs/rsi-architecture.md](docs/rsi-architecture.md)。核心结论：
 
 | 参考项目 | Stars | 借鉴点 |
 | --- | ---: | --- |
@@ -41,7 +41,8 @@
 - **再平衡 `rebalance`**：按目标权重输出每只基金买入/卖出金额；`--cash` 模式只买不卖，按正缺口分配新增现金。
 - **投研报告 `report`**：一键生成 Markdown 报告（配置、类别分布、绩效、相关性、分散度提示、再平衡建议）。
 - **Web 仪表盘 `serve`**：标准库 `ThreadingHTTPServer` 提供本地单页仪表盘与 JSON/Markdown 接口，内联 CSS/JS、无外部 CDN、离线可用。
-- **机器可读输出**：所有子命令支持 `--json`。
+- **自我进化 `evolve`**：可审计决策账本、5/20/60 交易日前瞻评分、regime 识别、lessons 隔离区与证据门控、策略基因遗传进化、Meta-evolution（进化机制自身进化）、版本晋升/回滚与 Markdown 报告。
+- **机器可读输出**：所有子命令支持 `--json`（`evolve` 部分子命令支持）。
 - **零第三方依赖**：仅使用 Python 3.10+ 标准库，可离线运行。
 
 ## 快速开始
@@ -65,6 +66,14 @@ python3 -m fund_portfolio report --portfolio data/sample_portfolio.json --nav da
 
 # 启动本地 Web 仪表盘（浏览器访问 http://127.0.0.1:8765）
 python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --host 127.0.0.1 --port 8765
+
+# 自我进化（RSI）完整演示流程（产物可写入 evolution_demo/）
+python3 -m fund_portfolio evolve init --root evolution_demo --portfolio data/sample_portfolio.json --nav data/sample_nav.csv
+python3 -m fund_portfolio evolve score --root evolution_demo
+python3 -m fund_portfolio evolve review --root evolution_demo
+python3 -m fund_portfolio evolve approve lesson_equal_weight_all --root evolution_demo
+python3 -m fund_portfolio evolve run --root evolution_demo --generations 20 --population 30 --seed 42 --auto-promote
+python3 -m fund_portfolio evolve report --root evolution_demo --out evolution_demo/evolution_report.md
 ```
 
 示例数据说明：`data/sample_nav.csv` 为**合成样本数据**（5 只基金、2024-01-02 至 2025-12-31 工作日日频，共 522 个交易日 × 5 只 = 2610 行），由 `scripts/generate_sample_data.py` 以固定随机种子生成，重复运行结果一致。股票型波动较大、混合型居中、债券型平稳、货币型低波动近似单调递增，不同类别走势存在明显差异。
@@ -79,6 +88,7 @@ python3 -m fund_portfolio <command> [options]
   rebalance  生成再平衡或新增现金分配建议
   report     生成 Markdown 投研报告
   serve      启动本地 Web 仪表盘
+  evolve     自我进化（RSI）研究引擎（init/score/review/approve/reject/run/promote/rollback/report/status）
 ```
 
 | 子命令 | 参数 | 说明 |
@@ -87,6 +97,7 @@ python3 -m fund_portfolio <command> [options]
 | `rebalance` | `--portfolio PATH`（必填）、`--nav PATH`（必填）、`--cash FLOAT`（默认 0）、`--json` | 输出每只基金买入/卖出金额；金额保留 2 位小数 |
 | `report` | `--portfolio PATH`（必填）、`--nav PATH`（必填）、`--out PATH`（必填）、`--risk-free-rate FLOAT`（默认 0.02）、`--cash FLOAT`（默认 0）、`--json` | 生成 Markdown 报告并写入 `--out` 路径 |
 | `serve` | `--portfolio PATH`（必填）、`--nav PATH`（必填）、`--host HOST`（默认 127.0.0.1）、`--port PORT`（默认 8765） | 启动本地 Web 仪表盘，Ctrl+C 正常退出 |
+| `evolve` | 子命令 `init/score/review/approve/reject/run/promote/rollback/report/status`，公共 `--root PATH`（默认 `evolution`） | 自我进化（RSI）研究引擎，详见「自我进化（RSI）」章节 |
 
 错误输入（文件缺失、权重合计不为 1、净值缺失等）会返回非零退出码并在 stderr 输出中文错误信息。
 
@@ -267,6 +278,103 @@ curl 'http://127.0.0.1:8765/api/dashboard?risk_free_rate=0.02&cash=10000'
 curl -OJ 'http://127.0.0.1:8765/api/report?risk_free_rate=0.02&cash=0&download=1'
 ```
 
+## 自我进化（RSI）
+
+> 这里的 **RSI = Recursive Self-Improvement（递归自我进化）**，不是技术指标 RSI（相对强弱指标）。模块把现有分析工具升级为**可审计、可回滚、带证据门控**的基金组合研究系统，全部使用 Python 3.10 标准库，固定 `--seed` 离线可复现，不调外部 API、不自动下单。详细架构、数据流、门控/进化算法以及与 EvoStock/ATLAS/Evolver/ARSI 的对应关系见 [docs/rsi-architecture.md](docs/rsi-architecture.md)。
+
+### 核心概念
+
+- **决策账本（ledger）**：`events.jsonl`（append-only + SHA-256 哈希链）、`decisions.jsonl`（每轮决策的组合快照、regime、condition/action/confidence、hold/等权基线、规则版本、已批准 lessons、`data_cutoff` 与 `data_digest`）、`outcomes.jsonl`（5/20/60 交易日前瞻评分：actual / hold / equal_weight 的收益、年化波动、最大回撤、风险调整收益与相对基线胜负）。
+- **市场状态（regime）**：基于组合净值 20/60 日均线趋势与 20 日滚动波动率历史分位数，输出 `bull_lowvol` / `bull_highvol` / `bear_lowvol` / `bear_highvol` / `sideways_lowvol` / `sideways_highvol` 等确定性标签，用于证据门控的跨状态检验。
+- **经验隔离区（lessons）**：`lessons.json` 中的候选状态为 `quarantined → approved / rejected`；证据包含独立信号数、覆盖 regime 列表、扣费后风险调整收益提升、最大回撤是否恶化、样本外确认。默认门控：独立信号 ≥ 20、覆盖 ≥ 2 种 regime、扣费后风险调整收益提升 > 0、最大回撤不恶化、样本外确认。**只有 `approved` 能影响后续决策**，`quarantined/rejected` 只展示、不能约束行动。
+- **策略基因与版本**：`genes.json` / `production.json` 保存当前生产基因；基线基因包含战略配置权重、再平衡带宽 `rebalance_threshold`、动量窗口/权重、RSI 窗口/阈值/权重（作为可选特征而非硬编码规则）、风险预算/风险厌恶参数。`versions/vN.json` 是每次晋升/基线的不可变快照（父版本、变更点、train/validation/holdout 指标、谱系、时间戳）。
+- **进化与 Meta-evolution**：`run` 维护种群（基线 + 随机变异），在训练集评估 fitness（风险调整收益/夏普）→ 精英保留 + 锦标赛选择 → 交叉 + 变异 → 下一代；每个个体还携带 `meta_genome`（`mutation_scale`、`crossover_rate`、`selection_pressure`、`elitism`、`exploration_rate`），它随个体一起继承/变异/选择，并控制下一代的变异幅度、交叉率、选择强度、精英比例与探索比例——即“进化机制本身也被进化”。
+- **接受与回滚**：候选在验证集风险调整收益严格高于当前生产且最大回撤不恶化、同时留出集不恶化时才允许晋升。`evolve run` **默认不自动晋升**（仅保存候选与建议），显式 `--auto-promote` 才更新 `production.json`；否则保留原版本并记录 `candidate_rejected` 及原因。`evolve promote <version|candidate>` 可人工晋升，`evolve rollback <version>` 可回滚并追加事件。
+
+### 流程
+
+```text
+portfolio.json + nav.csv
+        │
+        ▼
+  evolve init ──► meta.json / production.json(v0) / versions/v0.json
+        │          decisions.jsonl（as_of 截断数据，严格无前视）
+        ▼
+  evolve score ──► outcomes.jsonl（5/20/60 交易日前瞻）
+        │          lessons.json（quarantined + 证据 + 门控）
+        ▼
+  evolve review ──► evolve approve / reject（人工审批，追加事件）
+        │
+        ▼
+  evolve run ──► 种群评估(train) → 选择/交叉/变异 → 验证/留出检查
+        │          ├─ 通过 + --auto-promote → versions/vN.json + production.json
+        │          └─ 未通过/未自动晋升 → candidate_rejected / candidate_recommended
+        ▼
+  evolve report ──► evolution_report.md（版本历史、meta 演化、适应度曲线、lesson 证据、局限）
+```
+
+### 命令与示例
+
+```bash
+# 1. 初始化：复制输入、记录基线版本与多轮历史决策
+python3 -m fund_portfolio evolve init --root evolution_demo --portfolio data/sample_portfolio.json --nav data/sample_nav.csv
+
+# 2. 对历史决策做 5/20/60 交易日前瞻评分，并归纳 quarantined lessons
+python3 -m fund_portfolio evolve score --root evolution_demo
+
+# 3. 查看候选及门控证据；approve/reject 进行人工审批
+python3 -m fund_portfolio evolve review --root evolution_demo
+python3 -m fund_portfolio evolve approve lesson_equal_weight_all --root evolution_demo --reviewer user --note 'gate passed'
+python3 -m fund_portfolio evolve reject <lesson_id> --root evolution_demo --reason '...'
+
+# 4. 运行进化（默认不自动晋升；demo 显式开启 --auto-promote）
+python3 -m fund_portfolio evolve run --root evolution_demo --generations 20 --population 30 --seed 42 --auto-promote
+
+# 5. 人工晋升/回滚与报告
+python3 -m fund_portfolio evolve promote <version|candidate_id> --root evolution_demo
+python3 -m fund_portfolio evolve rollback v0 --root evolution_demo --reason '回滚示例'
+python3 -m fund_portfolio evolve report --root evolution_demo --out evolution_demo/evolution_report.md
+python3 -m fund_portfolio evolve status --root evolution_demo --json
+```
+
+示例输出（`evolution_demo/` 中的真实运行结果，时间戳与 `run_id` 后缀每次运行会变化，固定 seed 下指标与晋升结果可复现）：
+
+```text
+$ python3 -m fund_portfolio evolve init --root evolution_demo --portfolio data/sample_portfolio.json --nav data/sample_nav.csv
+已初始化进化根目录: evolution_demo
+组合: 稳健增长示例组合 | 数据区间: 2024-01-02 ~ 2025-12-31
+生产版本: v0 | 已记录历史决策: 21 条
+
+$ python3 -m fund_portfolio evolve score --root evolution_demo
+评分完成: 新增可用 outcomes 63 条，数据不足 0 条，跳过已存在 0 条；outcomes 总计 63 条
+新归纳 lesson 候选: lesson_equal_weight_all、...（共 10 条）
+
+$ python3 -m fund_portfolio evolve review --root evolution_demo
+[lesson_equal_weight_all] quarantined | 在全部市场状态下向等权基准靠拢可提升风险调整收益
+  门控: 通过 | 信号数=21 | 覆盖状态=bear_lowvol,bull_lowvol,sideways_highvol,sideways_lowvol | 扣费后提升=0.0947 | 回撤恶化=否 | 样本外确认=是
+
+$ python3 -m fund_portfolio evolve approve lesson_equal_weight_all --root evolution_demo
+已批准 lesson: lesson_equal_weight_all（状态: approved）
+
+$ python3 -m fund_portfolio evolve run --root evolution_demo --generations 20 --population 30 --seed 42 --auto-promote
+=== 进化运行完成: run_s42_g20_p30_5a3269 ===
+seed=42 generations=20 population=30 auto_promote=True
+最优训练 fitness: 初始 0.8524 → 最终 1.5822
+自动晋升 1 个版本:
+  - v1（generation 6，父版本 v0）: momentum_lookback 60→61; rsi_weight 0.0→0.1597; ...
+被拒绝候选: 19 个；当前生产版本: v1
+```
+
+示例产物在仓库 `evolution_demo/`：`events.jsonl`、`decisions.jsonl`、`outcomes.jsonl`、`lessons.json`、`genes.json`、`production.json`、`versions/v0.json`、`versions/v1.json`、`meta.json`、`inputs/` 与 `evolution_report.md`。该演示真实展示了：21 条历史决策、63 条前瞻 outcome、10 个 lesson 候选（2 个通过门控、1 个经人工批准）、20 代进化中训练 fitness 从 0.8524 提升到 1.5822、1 个版本自动晋升（v1，holdout 最大回撤从 7.08% 降至 6.56%），以及 19 个候选因验证/留出集未通过或回撤恶化被拒绝；留出集指标（v0 -0.1564 / v1 -0.1254）如实展示，没有修饰。
+
+### 指标口径与防过拟合
+
+- **无前视**：`make_decision` 先用 `as_of` 截断净值再计算任何特征/持仓/regime，并记录 `data_cutoff` 与 `data_digest`；`outcomes` 只使用 `as_of` 之后固定窗口（`as_of` 收盘至 `as_of+h` 交易日收盘）。`h` 超过可得未来数据时记录 `available=false`，不参与门控。
+- **风险调整收益**：outcomes 与回测使用夏普比率（`(年化收益 - 无风险利率) / 年化波动`，波动为 0 时记 0）；交易成本默认单边 0.1%（可 `--cost-rate` 配置）。
+- **回测时间口径**：T 日收盘使用 `<= T` 的数据计算信号并调仓（成本计入 T 日收盘净值），T+1 交易日按新权重获得收益；未调仓时持仓权重随净值自然漂移；基准为静态战略配置 + 每 20 个交易日定期再平衡，同等成本。
+- **数据切分**：默认 train 50% / validation 25% / holdout 25%，按时间顺序切分，相邻区间 purge 5 个交易日防泄漏（`--data-split 0.5,0.25,0.25`、`--purge 5` 可配置）。密码学/哈希链事件流可 `verify_event_chain` / `replay_events` 重放校验。
+- **局限声明**：示例数据为合成数据，进化在小样本/短历史上容易过拟合，报告与 holdout 指标可能为负或弱于基线；Meta-evolution 在小种群下可能仅温和变化。本项目仅用于研究与模拟，**不构成投资建议，不自动下单，不连接券商或外部行情 API**。
+
 ## 数据格式
 
 ### 组合配置 `data/sample_portfolio.json`
@@ -310,10 +418,18 @@ date,fund_code,nav
 fund-investment/
 ├── README.md
 ├── docs/
-│   └── research.md                  # 竞品调研与 MVP 范围
+│   ├── research.md                  # 竞品调研与 MVP 范围
+│   ├── rsi-research.md              # 自我进化（RSI）调研与升级方案
+│   └── rsi-architecture.md          # RSI 模块、数据流、门控与 meta-evolution 架构
 ├── data/
 │   ├── sample_portfolio.json        # 示例组合（5 只基金，权重合计 100%）
 │   └── sample_nav.csv               # 合成的 2 年日频样本净值
+├── evolution_demo/                  # RSI 演示运行产物（账本、lesson、版本、报告）
+│   ├── events.jsonl / decisions.jsonl / outcomes.jsonl
+│   ├── lessons.json / genes.json / production.json / meta.json
+│   ├── versions/v0.json / versions/v1.json
+│   ├── inputs/portfolio.json / inputs/nav.csv
+│   └── evolution_report.md
 ├── scripts/
 │   └── generate_sample_data.py      # 确定性样本数据生成脚本
 ├── fund_portfolio/
@@ -327,14 +443,25 @@ fund-investment/
 │   ├── report.py                    # Markdown 投研报告生成
 │   ├── web.py                       # 标准库 HTTP 服务与 /api/dashboard、/api/report 接口
 │   ├── templates.py                 # 内联 CSS/JS 的单页仪表盘 HTML 模板
-│   └── cli.py                       # argparse CLI（analyze / rebalance / report / serve）
+│   ├── evolution/                   # 自我进化（RSI）研究引擎
+│   │   ├── storage.py               # JSON/JSONL、事件哈希链、校验与重放
+│   │   ├── regime.py                # 市场状态（regime）识别
+│   │   ├── genes.py                 # 策略基因、变异/交叉、meta_genome
+│   │   ├── backtest.py              # 无前视回测、交易成本、切分与 purge
+│   │   ├── gate.py                  # lesson 隔离区、证据门控、审批与规则应用
+│   │   ├── ledger.py                # 决策/前瞻评分与 lesson 归纳
+│   │   ├── engine.py                # 初始化、进化循环、晋升/回滚
+│   │   ├── report.py                # evolution_report.md 生成
+│   │   └── cli.py                   # evolve 子命令
+│   └── cli.py                       # argparse CLI（analyze / rebalance / report / serve / evolve）
 └── tests/
     ├── test_metrics.py              # 指标手算样例
     ├── test_data.py                 # 加载与配置校验、频率识别
     ├── test_analysis.py             # 组合分析逻辑
     ├── test_rebalance.py            # 再平衡守恒与边界、现金分配
     ├── test_cli.py                  # CLI 端到端 smoke test
-    └── test_web.py                  # Web 仪表盘接口与页面端到端测试
+    ├── test_web.py                  # Web 仪表盘接口与页面端到端测试
+    └── test_evolution_*.py          # 账本/regime/回测/基因/门控/进化与 CLI 测试
 ```
 
 ## 指标口径说明
@@ -356,9 +483,11 @@ fund-investment/
 
 ## 状态
 
-MVP 与 Web 仪表盘已实现并提交：支持组合配置校验、组合分析（配置/类别分布/绩效/相关性/分散度提示）、再平衡（含新增现金只买不卖分配）、Markdown 投研报告、`--json` 输出以及 `serve` 本地 Web 仪表盘（纯 SVG 图表、再平衡实时刷新、下载报告）；纯 Python 3.10 标准库实现，无第三方依赖。
+MVP、Web 仪表盘与自我进化（RSI）研究引擎已实现并提交：支持组合配置校验、组合分析（配置/类别分布/绩效/相关性/分散度提示）、再平衡（含新增现金只买不卖分配）、Markdown 投研报告、`--json` 输出、`serve` 本地 Web 仪表盘，以及 `evolve` 决策账本/前瞻评分/lesson 证据门控/遗传进化/Meta-evolution/版本晋升回滚与报告；纯 Python 3.10 标准库实现，无第三方依赖。
 
 - 示例数据：`data/sample_portfolio.json`、`data/sample_nav.csv`（确定性合成，2 年日频）
-- 测试：`python3 -m unittest discover -s tests -v`，共 56 项测试全部通过（含 7 项 Web 端到端测试）
-- 入口：`python3 -m fund_portfolio {analyze,rebalance,report,serve} ...`
-- 后续可迭代：持仓穿透与行业分布、定投/再平衡回测、更多风险指标（索提诺、卡玛）、数据源插件。
+- RSI 演示产物：`evolution_demo/`（含账本、lessons、v0/v1 版本、`evolution_report.md`）
+- 文档：[docs/rsi-research.md](docs/rsi-research.md)、[docs/rsi-architecture.md](docs/rsi-architecture.md)
+- 测试：`python3 -m unittest discover -s tests -v`，共 90 项测试全部通过（含 56 项原有测试与 34 项进化引擎测试）
+- 入口：`python3 -m fund_portfolio {analyze,rebalance,report,serve,evolve} ...`
+- 后续可迭代：持仓穿透与行业分布、模型组合推荐、基金筛选/基金池、定投/再平衡回测、数据源插件。
