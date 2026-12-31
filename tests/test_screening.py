@@ -213,9 +213,9 @@ class TestIndexHardFilters(unittest.TestCase):
 class TestScreenResultsAndScoring(unittest.TestCase):
     def test_data_dates_and_metadata_are_index_only(self) -> None:
         metadata = load_fund_metadata(UNIVERSE_META)
-        self.assertEqual(len(metadata), 18)
+        self.assertEqual(len(metadata), 19)
         codes = {item["fund_code"] for item in metadata}
-        for expected in ("512890", "510880", "515080", "159915", "588000", "588080", "588090", "513100", "513500", "511010", "511880"):
+        for expected in ("512890", "510880", "515080", "159915", "588000", "588080", "588090", "513100", "513500", "511010", "511880", "518880"):
             self.assertIn(expected, codes)
         self.assertTrue(all(item["category"] in INDEX_CATEGORIES for item in metadata))
         self.assertTrue(all(item["is_index"] for item in metadata))
@@ -257,7 +257,7 @@ class TestScreenResultsAndScoring(unittest.TestCase):
         }
         self.assertEqual(
             set(selected_by_category),
-            {"红利指数", "创业板指数", "科创板指数", "海外指数", "债券指数", "货币指数"},
+            {"红利指数", "创业板指数", "科创板指数", "海外指数", "债券指数", "货币指数", "黄金指数"},
         )
         self.assertEqual(selected_by_category["红利指数"], ["512890", "510880", "515080"])
         self.assertEqual(selected_by_category["创业板指数"], ["159915"])
@@ -265,6 +265,7 @@ class TestScreenResultsAndScoring(unittest.TestCase):
         self.assertEqual(selected_by_category["海外指数"], ["513500", "513100"])
         self.assertEqual(selected_by_category["债券指数"], ["511010", "511260", "511360", "511220"])
         self.assertEqual(selected_by_category["货币指数"], ["511990", "511880"])
+        self.assertEqual(selected_by_category["黄金指数"], ["518880"])
         self.assertTrue(all(item["is_index"] for item in first["pass"] + first["rejected"]))
         self.assertEqual(set(first["categories"]), set(INDEX_CATEGORIES))
         # 被拒样本覆盖：成立时间/历史不足、跟踪误差、费率、规模、折溢价
@@ -287,8 +288,8 @@ class TestScreenResultsAndScoring(unittest.TestCase):
             self.assertNotIn("manager_tenure_years", components)
             self.assertTrue(0.0 <= item["score"] <= 100.0)
             self.assertIn("指数硬性门槛通过", item["pass_reasons"])
-        self.assertEqual(len(first["correlation"]["codes"]), 18)
-        self.assertEqual(len(first["correlation"]["matrix"]), 18)
+        self.assertEqual(len(first["correlation"]["codes"]), 19)
+        self.assertEqual(len(first["correlation"]["matrix"]), 19)
         self.assertEqual(first["correlation"]["matrix"][0][0], 1.0)
         json.dumps(first, ensure_ascii=False)
         # 可选 4433 规则只在指数同类池内比较且不崩溃
@@ -521,8 +522,8 @@ class TestScreeningCliAndPool(unittest.TestCase):
             self.assertEqual(len(pool["categories"]["海外指数"]), 2)
             self.assertEqual(len(pool["categories"]["债券指数"]), 4)
             self.assertEqual(len(pool["categories"]["货币指数"]), 2)
+            self.assertEqual(len(pool["categories"]["黄金指数"]), 1)
             self.assertNotIn("A股宽基指数", pool["categories"])
-            self.assertNotIn("黄金指数", pool["categories"])
             self.assertTrue(
                 all(
                     item["is_index"] and item["category"] in INDEX_CATEGORIES
@@ -533,9 +534,9 @@ class TestScreeningCliAndPool(unittest.TestCase):
 
             expectations = {
                 "6a": {"红利指数": 0.30, "债券指数": 0.60, "货币指数": 0.10},
-                "10a": {"红利指数": 0.25, "海外指数": 0.35, "债券指数": 0.15, "货币指数": 0.25,
-                        "创业板指数": 0.0, "科创板指数": 0.0},
-                "10c": {"海外指数": 0.60, "红利指数": 0.25, "债券指数": 0.10, "货币指数": 0.05},
+                "10a": {"红利指数": 0.25, "海外指数": 0.35, "债券指数": 0.15, "货币指数": 0.10,
+                        "创业板指数": 0.10, "科创板指数": 0.0, "黄金指数": 0.05},
+                "10c": {"海外指数": 0.55, "红利指数": 0.25, "债券指数": 0.10, "货币指数": 0.05, "黄金指数": 0.05},
                 "10d": {"海外指数": 0.70, "红利指数": 0.30, "债券指数": 0.0, "货币指数": 0.0},
             }
             for model_id, expected_cat in expectations.items():
@@ -587,8 +588,9 @@ class TestScreeningCliAndPool(unittest.TestCase):
             )
             by_code = {item["code"]: item for item in json.loads(proc10c.stdout)["funds"]}
             self.assertAlmostEqual(by_code["513100"]["target_weight"], 0.25)
-            self.assertAlmostEqual(by_code["513500"]["target_weight"], 0.35)
+            self.assertAlmostEqual(by_code["513500"]["target_weight"], 0.30)
             self.assertAlmostEqual(by_code["512890"]["target_weight"], 0.25)
+            self.assertAlmostEqual(by_code["518880"]["target_weight"], 0.05)
             proc10d = self.run_cli(
                 "models", "--export", "10d", "--pool", str(pool_path), "--json"
             )
@@ -671,9 +673,9 @@ class TestScreeningWeb(unittest.TestCase):
         payload = json.loads(body)
         self.assertEqual(payload["rule"], "index_strict")
         self.assertEqual(set(payload["categories"]), set(INDEX_CATEGORIES))
-        self.assertEqual(len(payload["pass"]), 13)
+        self.assertEqual(len(payload["pass"]), 14)
         self.assertEqual(len(payload["rejected"]), 5)
-        self.assertEqual(len(payload["correlation"]["codes"]), 18)
+        self.assertEqual(len(payload["correlation"]["codes"]), 19)
 
         status, _, body = self.get("/api/screen?rule=bad")
         self.assertEqual(status, 400)

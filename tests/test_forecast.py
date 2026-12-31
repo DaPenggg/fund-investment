@@ -27,6 +27,7 @@ from fund_portfolio.forecast import (
     portfolio_volatility,
     required_monthly_contribution,
     validate_forward_assumptions,
+    valuation_annual_adjustment,
 )
 from fund_portfolio.forecast_pages import (
     build_forecast_payload,
@@ -89,10 +90,26 @@ class TestForwardAssumptions(unittest.TestCase):
             "海外指数",
             "债券指数",
             "货币指数",
+            "黄金指数",
         ):
             self.assertIn(key, assets)
         self.assertNotIn("A股宽基指数", assets)
-        self.assertNotIn("黄金指数", assets)
+        # 默认期限/模拟次数/目标补齐 10 年与 8%
+        self.assertEqual(self.assumptions["default_years"], [1, 3, 5, 10])
+        self.assertGreaterEqual(self.assumptions["default_runs"], 4000)
+        self.assertEqual(self.assumptions["default_targets"], [0.06, 0.08, 0.10])
+        self.assertEqual(self.assumptions["default_seed"], 42)
+        for key, asset in assets.items():
+            adj = asset.get("valuation_adjustment")
+            self.assertIsInstance(adj, dict, f"{key} 缺少 valuation_adjustment")
+            self.assertIn("horizon_sensitivity", adj)
+            self.assertIn("formula", adj)
+            self.assertIn("source", adj)
+        self.assertFalse(assets["黄金指数"]["valuation_adjustment"]["enabled"])
+        self.assertEqual(assets["黄金指数"]["asset_class"], "gold")
+        self.assertAlmostEqual(assets["黄金指数"]["scenarios"]["base"]["expected_return"], 0.025)
+        self.assertIn("valuation_scenarios", self.assumptions)
+        self.assertIn("mean_reversion", self.assumptions["valuation_scenarios"]["modes"])
         for key, asset in assets.items():
             blocks = asset["building_blocks"]
             for field in (
@@ -120,6 +137,7 @@ class TestForwardAssumptions(unittest.TestCase):
             "纳斯达克100": (0.060, 0.090, 0.071),
             "债券指数": (0.025, 0.035, 0.030),
             "货币指数": (0.015, 0.020, 0.0175),
+            "黄金指数": (0.015, 0.035, 0.025),
         }
         for key, (low, high, base) in assets_expect.items():
             rng = assets[key]["expected_return_range"]
@@ -165,6 +183,16 @@ class TestForwardAssumptions(unittest.TestCase):
 
         bad = copy.deepcopy(self.assumptions)
         del bad["assets"]["债券指数"]["scenarios"]["bear"]
+        with self.assertRaises(ForecastError):
+            validate_forward_assumptions(bad)
+
+        bad = copy.deepcopy(self.assumptions)
+        bad["assets"]["红利指数"]["valuation_adjustment"]["horizon_sensitivity"]["10"] = -1
+        with self.assertRaises(ForecastError):
+            validate_forward_assumptions(bad)
+
+        bad = copy.deepcopy(self.assumptions)
+        bad["assets"]["红利指数"]["valuation_adjustment"]["neutral_percentile"] = 1.2
         with self.assertRaises(ForecastError):
             validate_forward_assumptions(bad)
 
@@ -242,19 +270,20 @@ class TestForecastEngine(unittest.TestCase):
             normalize_allocation({"不存在": 1}, self.assumptions)
 
     def test_forecast_outputs_and_determinism(self) -> None:
-        first = build_forecast(model_id="10c", years=[1, 3, 5], runs=180, seed=123)
-        second = build_forecast(model_id="10c", years=[1, 3, 5], runs=180, seed=123)
+        years = [1, 3, 5, 10]
+        first = build_forecast(model_id="10c", years=years, runs=180, seed=123)
+        second = build_forecast(model_id="10c", years=years, runs=180, seed=123)
         self.assertEqual(
             json.dumps(first, ensure_ascii=False, sort_keys=True),
             json.dumps(second, ensure_ascii=False, sort_keys=True),
         )
-        other_seed = build_forecast(model_id="10c", years=[1, 3, 5], runs=180, seed=124)
+        other_seed = build_forecast(model_id="10c", years=years, runs=180, seed=124)
         self.assertNotEqual(
             first["horizons"]["5"]["annualized_return"]["p50"],
             other_seed["horizons"]["5"]["annualized_return"]["p50"],
         )
         self.assertEqual(first["model"]["id"], "10c")
-        self.assertEqual(first["years"], [1, 3, 5])
+        self.assertEqual(first["years"], [1, 3, 5, 10])
         self.assertAlmostEqual(sum(first["allocation"].values()), 1.0)
         self.assertIn("bear", first["scenarios"])
         self.assertIn("base", first["scenarios"])
@@ -264,7 +293,7 @@ class TestForecastEngine(unittest.TestCase):
         range_info = first["expected_annual_return_range"]
         self.assertLessEqual(range_info["min"], range_info["max"])
         self.assertGreater(first["expected_volatility"], 0)
-        for year in ("1", "3", "5"):
+        for year in ("1", "3", "5", "10"):
             horizon = first["horizons"][year]
             for metric in ("cumulative_return", "annualized_return"):
                 values = horizon[metric]
@@ -279,7 +308,18 @@ class TestForecastEngine(unittest.TestCase):
                 self.assertGreaterEqual(prob, 0.0)
                 self.assertLessEqual(prob, 1.0)
             self.assertIn("6%", horizon["target_probabilities"])
+            self.assertIn("8%", horizon["target_probabilities"])
             self.assertIn("10%", horizon["target_probabilities"])
+            self.assertIn("terminal_wealth", horizon)
+            self.assertIn("below_principal_probability", horizon)
+            self.assertAlmostEqual(
+                horizon["terminal_wealth"]["p50"],
+                1.0 + horizon["cumulative_return"]["p50"],
+                places=9,
+            )
+            self.assertAlmostEqual(
+                horizon["below_principal_probability"], horizon["loss_probability"], places=9
+            )
             for scenario in ("bear", "base", "bull"):
                 sc_horizon = first["scenarios"][scenario]["horizons"][year]
                 self.assertLessEqual(
@@ -295,7 +335,15 @@ class TestForecastEngine(unittest.TestCase):
         # 期限越长，分位区间越宽（累计收益）
         cum1 = first["horizons"]["1"]["cumulative_return"]
         cum5 = first["horizons"]["5"]["cumulative_return"]
+        cum10 = first["horizons"]["10"]["cumulative_return"]
         self.assertGreater(cum5["p95"] - cum5["p5"], cum1["p95"] - cum1["p5"])
+        self.assertGreater(cum10["p95"] - cum10["p5"], cum5["p95"] - cum5["p5"])
+        # 10 年估值回归调整幅度应大于 1 年（期限敏感度）
+        adj = first["valuation_adjustment"]["portfolio_adjustment_by_year"]
+        self.assertGreater(abs(adj["10"]), abs(adj["1"]))
+        self.assertEqual(first["valuation_mode"], "mean_reversion")
+        self.assertIn("红利低波", first["valuation_adjustment"]["assets"])
+        self.assertAlmostEqual(first["valuation_adjustment"]["assets"]["红利低波"]["percentile"], 0.7268)
 
     def test_covariance_historical_and_fallback(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -344,20 +392,24 @@ class TestForecastEngine(unittest.TestCase):
     def test_conditional_satellite_uses_effective_weights(self) -> None:
         result = build_forecast(model_id="10a", years=[5], runs=60, seed=7)
         alloc = result["allocation"]
-        # 估值快照 pending_data -> 创业板指/科创50 未触发，权重转入货币指数
-        self.assertNotIn("创业板指", alloc)
+        # 真实估值：创业板指 399006 低估触发 10%；科创50 000688 中性未触发转货币；黄金 5%
+        self.assertIn("创业板指", alloc)
         self.assertNotIn("科创50", alloc)
         self.assertAlmostEqual(alloc["红利指数"], 0.25, places=6)
+        self.assertAlmostEqual(alloc["创业板指"], 0.10, places=6)
         self.assertAlmostEqual(alloc["纳斯达克100"], 0.15, places=6)
         self.assertAlmostEqual(alloc["标普500"], 0.20, places=6)
         self.assertAlmostEqual(alloc["债券指数"], 0.15, places=6)
-        self.assertAlmostEqual(alloc["货币指数"], 0.25, places=6)
+        self.assertAlmostEqual(alloc["黄金指数"], 0.05, places=6)
+        self.assertAlmostEqual(alloc["货币指数"], 0.10, places=6)
         self.assertAlmostEqual(sum(alloc.values()), 1.0, places=6)
         self.assertTrue(result["valuation_conditions"])
-        self.assertTrue(all(not item["triggered"] for item in result["valuation_conditions"]))
+        self.assertTrue(result["valuation_conditions"][0]["triggered"])
+        self.assertFalse(result["valuation_conditions"][1]["triggered"])
         self.assertTrue(result["conditional_display"])
-        self.assertIn("待估值数据→未触发", result["conditional_display"][0])
-        self.assertIn("转入货币", result["conditional_display"][0])
+        self.assertIn("低估→已触发", result["conditional_display"][0])
+        self.assertIn("未低估→未触发", result["conditional_display"][1])
+        self.assertIn("转入货币", result["conditional_display"][1])
         # 无条件的 6a 不应出现条件状态
         plain = build_forecast(model_id="6a", years=[5], runs=20, seed=7)
         self.assertEqual(plain["valuation_conditions"], [])
@@ -523,7 +575,38 @@ class TestForecastCli(unittest.TestCase):
         self.assertEqual(text_proc.returncode, 0, text_proc.stderr)
         self.assertIn("前瞻预测对比", text_proc.stdout)
         self.assertIn("P(≥6%)", text_proc.stdout)
+        self.assertIn("P(≥8%)", text_proc.stdout)
         self.assertIn("免责声明", text_proc.stdout)
+
+    def test_forecast_cli_supports_10y_and_valuation_modes(self) -> None:
+        proc = run_cli(
+            "forecast", "--model", "10c", "--years", "1", "3", "5", "10",
+            "--runs", "60", "--seed", "42", "--json",
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["years"], [1, 3, 5, 10])
+        for key in ("6%", "8%", "10%"):
+            self.assertIn(key, data["horizons"]["10"]["target_probabilities"])
+        base = run_cli(
+            "forecast", "--model", "10c", "--years", "10", "--runs", "60",
+            "--seed", "42", "--valuation-mode", "base", "--json",
+        )
+        self.assertEqual(base.returncode, 0, base.stderr)
+        base_data = json.loads(base.stdout)
+        self.assertEqual(base_data["valuation_mode"], "base")
+        self.assertEqual(
+            base_data["valuation_adjustment"]["portfolio_adjustment_by_year"]["10"], 0.0
+        )
+        under = run_cli(
+            "forecast", "--model", "10c", "--years", "10", "--runs", "60",
+            "--seed", "42", "--valuation-mode", "undervalued", "--json",
+        )
+        self.assertEqual(under.returncode, 0, under.stderr)
+        under_data = json.loads(under.stdout)
+        self.assertGreater(
+            under_data["valuation_adjustment"]["portfolio_adjustment_by_year"]["10"], 0.0
+        )
 
     def test_forecast_cli_override_and_errors(self) -> None:
         proc = run_cli(
@@ -540,9 +623,11 @@ class TestForecastCli(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         data = json.loads(proc.stdout)
+        # 新 10c 权重：NDX 25% / SP500 30% / 红利低波 25% / 债券 10% / 黄金 5% / 货币 5%
+        base_raw = 0.25 * 0.071 + 0.30 * 0.058 + 0.25 * 0.076 + 0.10 * 0.03 + 0.05 * 0.025 + 0.05 * 0.0175
         self.assertAlmostEqual(
             data["scenarios"]["base"]["expected_return"],
-            0.060925 + 0.35 * (0.07 - 0.058),
+            base_raw + 0.30 * (0.07 - 0.058),
             places=6,
         )
         bad = run_cli("forecast", "--model", "nope", "--runs", "10")
@@ -622,16 +707,18 @@ class TestForecastWebAndStatic(unittest.TestCase):
         self.assertIn("6%", data["horizons"]["5"]["target_probabilities"])
         self.assertIn("scenarios", data)
         self.assertIn("disclaimer", data)
-        # 10a 使用有效权重：条件卫星未触发 -> 货币 25%，并返回条件状态
+        # 10a 使用有效权重：真实估值下创业板指低估触发 10%、科创50中性转货币 5%、黄金 5%
         status_10a, _, body_10a = self.get(
             "/api/forecast?model=10a&years=5&target=0.10&runs=60&seed=42"
         )
         self.assertEqual(status_10a, 200)
         data_10a = json.loads(body_10a)
         alloc = data_10a["allocation"]
-        self.assertNotIn("创业板指", alloc)
+        self.assertIn("创业板指", alloc)
         self.assertNotIn("科创50", alloc)
-        self.assertAlmostEqual(alloc["货币指数"], 0.25, places=6)
+        self.assertAlmostEqual(alloc["创业板指"], 0.10, places=6)
+        self.assertAlmostEqual(alloc["黄金指数"], 0.05, places=6)
+        self.assertAlmostEqual(alloc["货币指数"], 0.10, places=6)
         self.assertEqual(len(data_10a["valuation_conditions"]), 2)
         self.assertTrue(data_10a["conditional_display"])
         # 估值状态接口
@@ -640,12 +727,27 @@ class TestForecastWebAndStatic(unittest.TestCase):
         val = json.loads(body_val)
         self.assertIn("399006", val["indices"])
         self.assertIn("000688", val["indices"])
-        self.assertFalse(val["indices"]["399006"]["triggered"])
+        self.assertIn("000015", val["indices"])
+        self.assertIn("518880", val["indices"])
+        self.assertTrue(val["indices"]["399006"]["triggered"])
+        self.assertFalse(val["indices"]["000688"]["triggered"])
+        self.assertTrue(val["dividend_high_valuation_confirmed"])
         self.assertAlmostEqual(val["threshold"], 0.30)
         # 其他原有接口仍正常
         status2, _, body2 = self.get("/api/models")
         self.assertEqual(status2, 200)
         self.assertEqual(len(json.loads(body2)["models"]), 5)
+
+    def test_web_api_forecast_default_includes_10y(self) -> None:
+        status, _, body = self.get("/api/forecast?model=10c&runs=50&seed=42")
+        self.assertEqual(status, 200)
+        data = json.loads(body)
+        self.assertEqual(data["years"], [1, 3, 5, 10])
+        self.assertIn("10", data["horizons"])
+        for key in ("6%", "8%", "10%"):
+            self.assertIn(key, data["horizons"]["10"]["target_probabilities"])
+        self.assertIn("terminal_wealth", data["horizons"]["10"])
+        self.assertIn("below_principal_probability", data["horizons"]["10"])
 
     def test_web_api_forecast_errors(self) -> None:
         status, _, body = self.get("/api/forecast?model=nope&years=5")
@@ -658,26 +760,37 @@ class TestForecastWebAndStatic(unittest.TestCase):
 
     def test_static_pages_payload_and_html(self) -> None:
         payload = build_forecast_payload(
-            years=[5],
-            runs=80,
+            years=[1, 3, 5, 10],
+            runs=60,
+            valuation_scenario_runs=40,
             seed=42,
             model_ids=["6a", "10c"],
         )
         self.assertEqual([item["model"]["id"] for item in payload["models"]], ["6a", "10c"])
         self.assertEqual(payload["view"], "2027-01-01")
+        self.assertEqual(payload["years"], [1, 3, 5, 10])
+        self.assertIn("valuation_scenarios", payload)
+        self.assertIn("cycle_analysis", payload)
         page = render_forecast_page(payload)
         for expected in (
             "前瞻预测 / 情景与概率",
             "2027-01-01",
+            "10 年预测对假设高度敏感，不是承诺",
+            "持有 10 年预测对比",
             "三情景结果",
             "不构成投资建议",
             "6a",
             "10c",
             "条件卫星状态",
-            "待估值数据→未触发",
+            "低估→已触发",
             "真实数据结论",
             "科创50",
             "创业板指",
+            "估值三情景敏感性",
+            "真实数据核实：红利当前处于高估",
+            "10 年周期视角",
+            "黄金（518880）真实指标与相关性",
+            "P(年化≥8%)",
         ):
             self.assertIn(expected, page)
         self.assertNotIn("<script src=", page)

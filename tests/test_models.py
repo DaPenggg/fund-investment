@@ -47,20 +47,20 @@ class TestIndexModelLibrary(unittest.TestCase):
         self.assertEqual(CATEGORIES, INDEX_CATEGORIES)
         self.assertEqual(
             INDEX_CATEGORIES,
-            ("红利指数", "创业板指数", "科创板指数", "海外指数", "债券指数", "货币指数"),
+            ("红利指数", "创业板指数", "科创板指数", "海外指数", "债券指数", "货币指数", "黄金指数"),
         )
         expected_index_weights = {
-            "6a": {"红利指数": 0.30, "创业板指数": 0.0, "科创板指数": 0.0, "海外指数": 0.0, "债券指数": 0.60, "货币指数": 0.10},
-            "8a": {"红利指数": 0.25, "创业板指数": 0.0, "科创板指数": 0.0, "海外指数": 0.20, "债券指数": 0.45, "货币指数": 0.10},
-            "10a": {"红利指数": 0.25, "创业板指数": 0.10, "科创板指数": 0.05, "海外指数": 0.35, "债券指数": 0.15, "货币指数": 0.10},
-            "10c": {"红利指数": 0.25, "创业板指数": 0.0, "科创板指数": 0.0, "海外指数": 0.60, "债券指数": 0.10, "货币指数": 0.05},
-            "10d": {"红利指数": 0.30, "创业板指数": 0.0, "科创板指数": 0.0, "海外指数": 0.70, "债券指数": 0.0, "货币指数": 0.0},
+            "6a": {"红利指数": 0.30, "创业板指数": 0.0, "科创板指数": 0.0, "海外指数": 0.0, "债券指数": 0.60, "货币指数": 0.10, "黄金指数": 0.0},
+            "8a": {"红利指数": 0.25, "创业板指数": 0.0, "科创板指数": 0.0, "海外指数": 0.20, "债券指数": 0.45, "货币指数": 0.10, "黄金指数": 0.0},
+            "10a": {"红利指数": 0.25, "创业板指数": 0.10, "科创板指数": 0.05, "海外指数": 0.35, "债券指数": 0.15, "货币指数": 0.05, "黄金指数": 0.05},
+            "10c": {"红利指数": 0.25, "创业板指数": 0.0, "科创板指数": 0.0, "海外指数": 0.55, "债券指数": 0.10, "货币指数": 0.05, "黄金指数": 0.05},
+            "10d": {"红利指数": 0.30, "创业板指数": 0.0, "科创板指数": 0.0, "海外指数": 0.70, "债券指数": 0.0, "货币指数": 0.0, "黄金指数": 0.0},
         }
         expected_subs = {
             "6a": {"红利指数": 0.30, "债券指数": 0.60, "货币指数": 0.10},
             "8a": {"红利指数": 0.25, "纳斯达克100": 0.10, "标普500": 0.10, "债券指数": 0.45, "货币指数": 0.10},
-            "10a": {"红利指数": 0.25, "创业板指": 0.10, "科创50": 0.05, "纳斯达克100": 0.15, "标普500": 0.20, "债券指数": 0.15, "货币指数": 0.10},
-            "10c": {"纳斯达克100": 0.25, "标普500": 0.35, "红利低波": 0.25, "债券指数": 0.10, "货币指数": 0.05},
+            "10a": {"红利指数": 0.25, "创业板指": 0.10, "科创50": 0.05, "纳斯达克100": 0.15, "标普500": 0.20, "债券指数": 0.15, "黄金指数": 0.05, "货币指数": 0.05},
+            "10c": {"纳斯达克100": 0.25, "标普500": 0.30, "红利低波": 0.25, "债券指数": 0.10, "黄金指数": 0.05, "货币指数": 0.05},
             "10d": {"纳斯达克100": 0.30, "标普500": 0.40, "红利低波": 0.30},
         }
         for model_id, weights in expected_index_weights.items():
@@ -116,34 +116,45 @@ class TestIndexModelLibrary(unittest.TestCase):
         library_text = json.dumps(self.library, ensure_ascii=False)
         self.assertNotIn("股票型", library_text)
         self.assertNotIn("混合型", library_text)
-        self.assertNotIn("黄金指数\"", library_text)
+        self.assertIn("黄金指数", library_text)
         self.assertIn("不配置沪深300等A股宽基", library_text)
-        self.assertIn("不配黄金", library_text)
+        self.assertIn("本模型不配置黄金", library_text)
+        for mid in ("6a", "8a", "10d"):
+            self.assertEqual(models[mid]["sub_allocation"].get("黄金指数", 0.0), 0.0)
+        self.assertAlmostEqual(models["10a"]["sub_allocation"].get("黄金指数", 0.0), 0.05)
+        self.assertAlmostEqual(models["10c"]["sub_allocation"].get("黄金指数", 0.0), 0.05)
         self.assertIn("纳斯达克100", json.dumps(models["10c"], ensure_ascii=False))
         self.assertIn("红利低波", json.dumps(models["10d"], ensure_ascii=False))
 
-    def test_valuation_condition_enrichment_default_pending(self) -> None:
+    def test_valuation_condition_enrichment_real_data(self) -> None:
         models = {m["id"]: m for m in self.library["models"]}
         m10a = models["10a"]
         self.assertEqual(len(m10a["valuation_conditions"]), 2)
-        for cond in m10a["valuation_conditions"]:
-            self.assertFalse(cond["triggered"])
-            self.assertEqual(cond["status"], "pending_data")
-            self.assertEqual(cond["effective_weight"], 0.0)
-            self.assertEqual(cond["moved_to"], "货币指数")
-        self.assertAlmostEqual(m10a["effective_index_category_weights"]["创业板指数"], 0.0)
+        # 真实估值：创业板指 399006 综合分位 9.1% 低估触发 10%；科创50 000688 43.6% 中性未触发 5% 转货币
+        chinext, star = m10a["valuation_conditions"]
+        self.assertTrue(chinext["triggered"])
+        self.assertEqual(chinext["status"], "triggered")
+        self.assertAlmostEqual(chinext["effective_weight"], 0.10)
+        self.assertIsNone(chinext["moved_to"])
+        self.assertFalse(star["triggered"])
+        self.assertEqual(star["status"], "not_triggered")
+        self.assertAlmostEqual(star["effective_weight"], 0.0)
+        self.assertEqual(star["moved_to"], "货币指数")
+        self.assertAlmostEqual(m10a["effective_index_category_weights"]["创业板指数"], 0.10)
         self.assertAlmostEqual(m10a["effective_index_category_weights"]["科创板指数"], 0.0)
-        self.assertAlmostEqual(m10a["effective_index_category_weights"]["货币指数"], 0.25)
+        self.assertAlmostEqual(m10a["effective_index_category_weights"]["黄金指数"], 0.05)
+        self.assertAlmostEqual(m10a["effective_index_category_weights"]["货币指数"], 0.10)
         self.assertAlmostEqual(sum(m10a["effective_index_category_weights"].values()), 1.0)
         self.assertAlmostEqual(sum(m10a["effective_sub_allocation"].values()), 1.0)
-        self.assertAlmostEqual(m10a["effective_sub_allocation"]["货币指数"], 0.25, places=6)
-        self.assertIn("待估值数据→未触发", m10a["conditional_display"][0])
-        self.assertIn("实际 0%", m10a["conditional_display"][0])
-        self.assertIn("转入货币", m10a["conditional_display"][0])
+        self.assertAlmostEqual(m10a["effective_sub_allocation"]["货币指数"], 0.10, places=6)
+        self.assertIn("低估→已触发", m10a["conditional_display"][0])
+        self.assertIn("实际 10%", m10a["conditional_display"][0])
+        self.assertIn("未低估→未触发", m10a["conditional_display"][1])
+        self.assertIn("转入货币", m10a["conditional_display"][1])
         # 不配置条件卫星的模型：有效权重等于名义权重，无 condition
         self.assertEqual(models["6a"]["valuation_conditions"], [])
         self.assertEqual(models["6a"]["effective_sub_allocation"], models["6a"]["sub_allocation"])
-        # 未触发不影响无条件的 6a/8a/10c/10d 权重
+        # 无条件的 6a/8a/10c/10d 有效权重等于名义权重
         for mid in ("6a", "8a", "10c", "10d"):
             self.assertEqual(
                 models[mid]["effective_index_category_weights"],
@@ -310,13 +321,17 @@ class TestIndexModelExport(unittest.TestCase):
         self.assertAlmostEqual(category_weights["科创板指数"], 0.0, places=6)
         self.assertAlmostEqual(category_weights["海外指数"], 0.35, places=6)
         self.assertAlmostEqual(category_weights["债券指数"], 0.15, places=6)
+        self.assertAlmostEqual(category_weights["黄金指数"], 0.0, places=6)
+        # 示例 NAV 缺少 159915/518880 -> 条件已触发但按防御回退至货币（0.25）
         self.assertAlmostEqual(category_weights["货币指数"], 0.25, places=6)
         self.assertEqual(len(exported["valuation_conditions"]), 2)
-        self.assertTrue(all(not item["triggered"] for item in exported["valuation_conditions"]))
+        self.assertTrue(exported["valuation_conditions"][0]["triggered"])
+        self.assertFalse(exported["valuation_conditions"][1]["triggered"])
         self.assertTrue(exported["conditional_display"])
         codes = {f["code"] for f in exported["funds"]}
         self.assertNotIn("159915", codes)
         self.assertNotIn("588000", codes)
+        self.assertNotIn("518880", codes)
 
     def test_10c_10d_sample_nav_mapping(self) -> None:
         library = load_model_library()
@@ -334,13 +349,15 @@ class TestIndexModelExport(unittest.TestCase):
         for item in exported_10c["funds"]:
             self.assertIn(item["category"], INDEX_CATEGORIES)
             cat_10c[item["category"]] += item["target_weight"]
-        self.assertAlmostEqual(cat_10c["海外指数"], 0.60, places=6)
+        self.assertAlmostEqual(cat_10c["海外指数"], 0.55, places=6)
         self.assertAlmostEqual(cat_10c["红利指数"], 0.25, places=6)
         self.assertAlmostEqual(cat_10c["债券指数"], 0.10, places=6)
-        self.assertAlmostEqual(cat_10c["货币指数"], 0.05, places=6)
+        self.assertAlmostEqual(cat_10c["黄金指数"], 0.0, places=6)
+        # 示例 NAV 缺少 518880 -> 5% 黄金卫星按防御回退至货币（合计 0.10）
+        self.assertAlmostEqual(cat_10c["货币指数"], 0.10, places=6)
         by_code = {item["code"]: item for item in exported_10c["funds"]}
         self.assertAlmostEqual(by_code["513100"]["target_weight"], 0.25, places=6)
-        self.assertAlmostEqual(by_code["513500"]["target_weight"], 0.35, places=6)
+        self.assertAlmostEqual(by_code["513500"]["target_weight"], 0.30, places=6)
         self.assertAlmostEqual(by_code["512890"]["target_weight"], 0.25, places=6)
 
         exported_10d = build_model_portfolio(get_model("10d", library), nav_data, catalog)
@@ -383,13 +400,15 @@ class TestIndexModelExport(unittest.TestCase):
         overseas_codes = {item["fund_code"] for item in pool["categories"]["海外指数"]}
         self.assertEqual(overseas_codes, {"513100", "513500"})
         self.assertNotIn("A股宽基指数", pool["categories"])
-        self.assertNotIn("黄金指数", pool["categories"])
+        gold_codes = {item["fund_code"] for item in pool["categories"]["黄金指数"]}
+        self.assertEqual(gold_codes, {"518880"})
 
         exported_10c = export_model_portfolio("10c", pool_data=pool, library=library)
         by_code = {item["code"]: item for item in exported_10c["funds"]}
         self.assertAlmostEqual(by_code["513100"]["target_weight"], 0.25)
-        self.assertAlmostEqual(by_code["513500"]["target_weight"], 0.35)
+        self.assertAlmostEqual(by_code["513500"]["target_weight"], 0.30)
         self.assertAlmostEqual(by_code["512890"]["target_weight"], 0.25)
+        self.assertAlmostEqual(by_code["518880"]["target_weight"], 0.05)
         bond_total = sum(
             item["target_weight"] for item in exported_10c["funds"] if item["category"] == "债券指数"
         )
@@ -408,22 +427,25 @@ class TestIndexModelExport(unittest.TestCase):
         self.assertAlmostEqual(by_code_10d["513500"]["target_weight"], 0.40)
         self.assertAlmostEqual(by_code_10d["512890"]["target_weight"], 0.30)
 
-        # 10a 未触发条件卫星：创业板指/科创50 权重 0，转入货币；不使用 159915/588000
+        # 10a 真实估值：创业板指低估触发 10%、科创50 中性未触发 5% 转货币；黄金 5% 配置 518880
         exported_10a = export_model_portfolio("10a", pool_data=pool, library=library)
         codes_10a = {item["code"] for item in exported_10a["funds"]}
-        self.assertNotIn("159915", codes_10a)
+        self.assertIn("159915", codes_10a)
         self.assertNotIn("588000", codes_10a)
+        self.assertIn("518880", codes_10a)
         by_code_10a = {item["code"]: item for item in exported_10a["funds"]}
         self.assertAlmostEqual(by_code_10a["513100"]["target_weight"], 0.15, places=6)
         self.assertAlmostEqual(by_code_10a["513500"]["target_weight"], 0.20, places=6)
+        self.assertAlmostEqual(by_code_10a["518880"]["target_weight"], 0.05, places=6)
         cat_10a = {cat: 0.0 for cat in INDEX_CATEGORIES}
         for item in exported_10a["funds"]:
             cat_10a[item["category"]] += item["target_weight"]
         self.assertAlmostEqual(cat_10a["红利指数"], 0.25, places=6)
         self.assertAlmostEqual(cat_10a["海外指数"], 0.35, places=6)
         self.assertAlmostEqual(cat_10a["债券指数"], 0.15, places=6)
-        self.assertAlmostEqual(cat_10a["货币指数"], 0.25, places=6)
-        self.assertAlmostEqual(cat_10a["创业板指数"], 0.0, places=6)
+        self.assertAlmostEqual(cat_10a["黄金指数"], 0.05, places=6)
+        self.assertAlmostEqual(cat_10a["货币指数"], 0.10, places=6)
+        self.assertAlmostEqual(cat_10a["创业板指数"], 0.10, places=6)
         self.assertAlmostEqual(cat_10a["科创板指数"], 0.0, places=6)
         self.assertAlmostEqual(sum(item["target_weight"] for item in exported_10a["funds"]), 1.0, places=6)
         self.assertTrue(all(item["category"] in INDEX_CATEGORIES for item in exported_10a["funds"]))
@@ -510,9 +532,11 @@ class TestModelsCli(unittest.TestCase):
             "纯三指数进取",
             "条件仓位",
             "创业板指（仅低估时）",
-            "待估值数据→未触发",
-            "实际 0%",
+            "低估→已触发",
+            "实际 10%",
+            "未低估→未触发",
             "转入货币",
+            "黄金指数 5.00%",
             "科创50（仅低估时）",
             "有效指数类别权重",
             "纳斯达克100 15.00%",
@@ -545,7 +569,9 @@ class TestModelsCli(unittest.TestCase):
                 )
                 if model_id == "10a":
                     self.assertEqual(len(exported["valuation_conditions"]), 2)
-                    self.assertTrue(all(not c["triggered"] for c in exported["valuation_conditions"]))
+                    self.assertTrue(exported["valuation_conditions"][0]["triggered"])
+                    self.assertFalse(exported["valuation_conditions"][1]["triggered"])
+                    # 示例 NAV 缺 159915/518880：按防御回退到货币，不错误配置成长
                     self.assertFalse(any(item["category"] in ("创业板指数", "科创板指数") for item in exported["funds"]))
                 analyze_proc = subprocess.run(
                     [
@@ -562,7 +588,7 @@ class TestModelsCli(unittest.TestCase):
 
             pool_path = ROOT / "data" / "fund_pool.json"
             for model_id, expected_weights in (
-                ("10c", {"513100": 0.25, "513500": 0.35, "512890": 0.25}),
+                ("10c", {"513100": 0.25, "513500": 0.30, "512890": 0.25, "518880": 0.05}),
                 ("10d", {"513100": 0.30, "513500": 0.40, "512890": 0.30}),
             ):
                 out = Path(tmp) / f"{model_id}_pool.json"
@@ -656,8 +682,10 @@ class TestModelsWeb(unittest.TestCase):
         status, _, body = self.get("/api/models?target=10")
         m10a = next(m for m in json.loads(body)["models"] if m["id"] == "10a")
         self.assertEqual(len(m10a["valuation_conditions"]), 2)
-        self.assertAlmostEqual(m10a["effective_index_category_weights"]["货币指数"], 0.25)
-        self.assertIn("待估值数据→未触发", m10a["conditional_display"][0])
+        self.assertAlmostEqual(m10a["effective_index_category_weights"]["货币指数"], 0.10)
+        self.assertIn("低估→已触发", m10a["conditional_display"][0])
+        self.assertIn("未低估→未触发", m10a["conditional_display"][1])
+        self.assertAlmostEqual(m10a["effective_index_category_weights"]["黄金指数"], 0.05)
         status, _, body = self.get("/api/models?target=abc")
         self.assertEqual(status, 400)
         self.assertIn("error", json.loads(body))
@@ -670,14 +698,17 @@ class TestModelsWeb(unittest.TestCase):
         self.assertAlmostEqual(sum(f["target_weight"] for f in exported["funds"]), 1.0)
         self.assertTrue(all(f["category"] in INDEX_CATEGORIES for f in exported["funds"]))
 
-        status, _, body = self.get("/api/models/export?id=10a&format=dashboard")
+        status, _, body = self.get("/api/models/export?id=10a&pool=1&format=dashboard")
         self.assertEqual(status, 200)
         dashboard_10a = json.loads(body)
         self.assertEqual(dashboard_10a["model"]["id"], "10a")
         self.assertIn("模型组合 10a", dashboard_10a["portfolio"]["name"])
         self.assertTrue(dashboard_10a["model"]["conditional_display"])
-        self.assertAlmostEqual(dashboard_10a["model"]["effective_index_category_weights"]["货币指数"], 0.25)
-        self.assertFalse(any(row["category"] in ("创业板指数", "科创板指数") for row in dashboard_10a["allocation"]["funds"]))
+        self.assertAlmostEqual(dashboard_10a["model"]["effective_index_category_weights"]["货币指数"], 0.10)
+        self.assertAlmostEqual(dashboard_10a["model"]["effective_index_category_weights"]["黄金指数"], 0.05)
+        self.assertTrue(any(row["category"] == "创业板指数" for row in dashboard_10a["allocation"]["funds"]))
+        self.assertTrue(any(row["category"] == "黄金指数" for row in dashboard_10a["allocation"]["funds"]))
+        self.assertFalse(any(row["category"] == "科创板指数" for row in dashboard_10a["allocation"]["funds"]))
 
         status, _, body = self.get("/api/models/export?id=10c&format=dashboard")
         self.assertEqual(status, 200)
@@ -722,8 +753,10 @@ class TestModelsWeb(unittest.TestCase):
             "条件仓位",
             "创业板指（仅低估时）",
             "科创50（仅低估时）",
-            "待估值数据→未触发",
+            "低估→已触发",
+            "未低估→未触发",
             "债券指数",
+            "黄金指数",
             "货币指数",
             "载入此组合",
             "preference-section",

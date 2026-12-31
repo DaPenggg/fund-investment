@@ -687,7 +687,7 @@ td.num { font-variant-numeric: tabular-nums; }
       <div class="section-head">
         <div>
           <h2 id="models-title">模型组合推荐（纯指数基金）</h2>
-          <p>仅使用红利、海外（纳指100/标普500）、债券、货币指数基金，以及仅在低估时配置的创业板/科创50条件卫星；不配置A股宽基与黄金</p>
+          <p>仅使用红利、海外（纳指100/标普500）、债券、货币指数基金，以及仅在低估时配置的创业板/科创50条件卫星；黄金 518880 仅作为 10a/10c 各 5% 小仓位避险卫星（不加入 6a/8a/10d）；不配置A股宽基</p>
         </div>
         <div class="model-controls">
           <div class="chip-row" id="model-filter" role="group" aria-label="模型目标收益筛选">
@@ -853,7 +853,8 @@ td.num { font-variant-numeric: tabular-nums; }
             <select id="forecast-years">
               <option value="1">1 年</option>
               <option value="3">3 年</option>
-              <option value="5" selected>5 年</option>
+              <option value="5">5 年</option>
+              <option value="10" selected>10 年</option>
             </select>
           </label>
           <label class="field" for="forecast-target">
@@ -872,14 +873,14 @@ td.num { font-variant-numeric: tabular-nums; }
       <div class="section-head">
         <div>
           <h2 id="preference-title">投资偏好、条件卫星与真实数据结论</h2>
-          <p>用户偏好范围：A股只认可红利指数与「低估时的创业板/科创50」；美股认可纳指100/标普500；不配置沪深300等A股宽基、不配置黄金与主动基金</p>
+          <p>用户偏好范围：A股只认可红利指数与「低估时的创业板/科创50」；美股认可纳指100/标普500；黄金 518880 仅作 10a/10c 各 5% 小仓位避险卫星；不配置沪深300等A股宽基与主动基金</p>
         </div>
       </div>
       <div class="inline-note" role="note">
-        条件卫星：创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 30% 时配置；当前状态：创业板指 待估值数据→未触发（实际 0%，转入货币）；科创50 待估值数据→未触发（实际 0%，转入货币）。估值数据待接入同花顺 MCP/天天基金真实源，当前不编造数值。
+        条件卫星：创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 30% 时配置；真实估值快照（蛋卷基金指数估值 API，截至 2026-12-31）：创业板指 低估→已触发（综合分位 9.1%，实际 10%）；科创50 中性→未触发（综合分位 43.6%，5% 转入货币）。红利估值处于高估（上证红利 000015 84.3% / 中证红利 000922 76.2% / 红利低波 H30269 72.7%），10 年预测已计入估值均值回归拖累，新增资金宜分批避免追高。黄金 518880 仅 10a/10c 各 5% 小仓位避险卫星。
       </div>
       <div class="inline-note" role="note">
-        数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；两者相关性约 0.85，不互为分散。红利+美股（+债券/货币压舱石）是数据支持的核心。以下为真实复权净值统计（2021-12~2026-12，历史不代表未来）。
+        数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；两者相关性约 0.85，不互为分散。红利+美股（+债券/货币压舱石）是数据支持的核心；10 年周期视角见下方「10 年周期视角」区块（2016-01~2026-12 真实数据，历史不代表未来）。以下为真实复权净值统计（2021-12~2026-12 短窗口；黄金为 2022-2026 真实数据）。
       </div>
       <div class="table-wrap">
         <table class="pref-table">
@@ -893,6 +894,7 @@ td.num { font-variant-numeric: tabular-nums; }
             <tr><td>标普500（513500）</td><td class="num">+11.6%</td><td class="num">17.5%</td><td class="num">19.5%</td><td class="num">+1.3%</td><td class="num">-</td></tr>
             <tr><td>国债ETF（511010）</td><td class="num">+3.1%</td><td class="num">1.3%</td><td class="num">1.5%</td><td class="num">-</td><td class="num">-</td></tr>
             <tr><td>货币（511880）</td><td class="num">+1.2%</td><td class="num">0.1%</td><td class="num">-</td><td class="num">-</td><td class="num">-</td></tr>
+            <tr><td>黄金（518880，仅 10a/10c 5% 卫星）</td><td class="num">+15.0%</td><td class="num">18.5%</td><td class="num">39.4%</td><td class="num">-21.7%</td><td class="num">0.71</td></tr>
           </tbody>
         </table>
       </div>
@@ -2512,13 +2514,14 @@ __STATIC_BOOTSTRAP__
         (note ? '<div class="kpi-note">' + esc(note) + '</div>' : '') + '</div>';
     }
     var cards = [
-      card('预期年化（情景加权）', pct(result.expected_annual_return, 2), 'bear ' + pct(range.bear, 1) + ' ~ bull ' + pct(range.bull, 1)),
+      card('预期年化（building blocks）', pct(result.expected_annual_return, 2), '含估值调整 ' + pct((result.expected_annual_return_by_horizon || {})[selectedYear], 2) + ' · bear ' + pct(range.bear, 1) + ' ~ bull ' + pct(range.bull, 1)),
       card('预期波动（年化）', pct(result.expected_volatility, 1), result.method && result.method.historical_nav_used ? '历史 NAV + 假设' : '全部假设'),
       card('持有 ' + selectedYear + ' 年 年化中位', pct(ann.p50, 1), 'p5 ' + pct(ann.p5, 1) + ' ~ p95 ' + pct(ann.p95, 1)),
       card('亏损概率', pct(horizon.loss_probability, 1), '累计收益 < 0 的频率'),
       card('最大回撤 p50 / p95', pct(mdd.p50, 1) + ' / ' + pct(mdd.p95, 1), '肥尾模拟回撤分布'),
       card('预期年化区间', pct(range.min, 2) + ' ~ ' + pct(range.max, 2), 'bear ~ bull 三情景'),
-      card('累计收益中位（' + selectedYear + '年）', pct(cum.p50, 1), 'p5 ' + pct(cum.p5, 1) + ' ~ p95 ' + pct(cum.p95, 1))
+      card('累计收益中位（' + selectedYear + '年）', pct(cum.p50, 1), 'p5 ' + pct(cum.p5, 1) + ' ~ p95 ' + pct(cum.p95, 1)),
+      card('期末终值中位（本金=1）', ((horizon.terminal_wealth || {}).p50 !== undefined ? Number(horizon.terminal_wealth.p50).toFixed(3) : '-'), '10 年预测对假设高度敏感，不是承诺')
     ];
     distTargets.forEach(function (key) {
       cards.push(card('达成年化 ≥ ' + key + ' 概率', pct(probs[key], 1), '基于情景加权模拟'));
@@ -2562,6 +2565,13 @@ __STATIC_BOOTSTRAP__
     if (result.conditional_display && result.conditional_display.length) {
       html += '<div class="inline-note" style="margin-top:10px;"><strong>条件仓位（有效权重）：</strong><ul style="margin:6px 0 0;padding-left:18px;">' +
         result.conditional_display.map(function (line) { return '<li>' + esc(line) + '</li>'; }).join('') + '</ul></div>';
+    }
+    if (result.valuation_adjustment) {
+      var va = result.valuation_adjustment || {};
+      var pa = va.portfolio_adjustment_by_year || {};
+      html += '<div class="inline-note" style="margin-top:10px;"><strong>估值均值回归调整（' + esc(va.mode || '-') + '）：</strong>' +
+        esc(va.label || '') + '；组合年化调整 ' + Object.keys(pa).map(function (k) { return k + '年 ' + pct(pa[k], 2); }).join(' / ') +
+        '。10 年预测对假设高度敏感，不是承诺；红利当前真实估值分位处于高估，新增资金宜分批/降低追高比例，等待回归。</div>';
     }
     if (result.assumptions_meta && result.assumptions_meta.methodology) {
       html += '<div class="muted" style="font-size:11.5px;margin-top:8px;">方法：' + esc(result.assumptions_meta.methodology) + '</div>';

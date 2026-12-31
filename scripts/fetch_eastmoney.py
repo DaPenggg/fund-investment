@@ -6,16 +6,17 @@ Outputs (in same dir):
   data/fund_metadata.csv      真实指数基金元数据（天天基金/东方财富）
   data/fetch_report.json      summary / diagnostics
 """
-import csv, datetime as dt, json, math, os, re, statistics, time, urllib.request, concurrent.futures
+import argparse, csv, datetime as dt, json, math, os, re, statistics, time, urllib.request, concurrent.futures
 
 HDR = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64)', 'Referer': 'https://fund.eastmoney.com/'}
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
 START = dt.date(2022, 1, 1)
 END = dt.date(2026, 12, 31)
+FILTER_TRADING_DAYS = True
 
 # code: (category, sub_type, benchmark_index_name, benchmark_secid)
 FUNDS = {
-    # 用户偏好范围：A股仅红利 + 低估时条件创业板/科创50；美股纳指100/标普500；债券/货币；不配A股宽基与黄金
+    # 用户偏好范围：A股仅红利 + 低估时条件创业板/科创50；美股纳指100/标普500；债券/货币；黄金 518880 仅作 10a/10c 5% 避险卫星；不配A股宽基
     '159915': ('创业板指数', '创业板指', '创业板指数(价格)', '0.399006'),
     '510880': ('红利指数', '上证红利', '上证红利指数', '1.000015'),
     '512890': ('红利指数', '红利低波', '中证红利低波动指数', '2.H30269'),
@@ -34,6 +35,7 @@ FUNDS = {
     '511880': ('货币指数', '货币ETF', '该基金无跟踪标的', None),
     '511990': ('货币指数', '货币ETF', '该基金无跟踪标的', None),
     '511660': ('货币指数', '货币ETF', '该基金无跟踪标的', None),
+    '518880': ('黄金指数', '黄金', '黄金9999', '118.AU9999'),
 }
 
 
@@ -308,9 +310,22 @@ def process(code, info):
     return code, {'meta': meta, 'series': series}
 
 
-def main():
+def main(argv=None):
+    global START, END, FILTER_TRADING_DAYS
+    parser = argparse.ArgumentParser(description='Fetch real index-fund NAV/metadata from Eastmoney')
+    parser.add_argument('--start', default='2022-01-01', help='开始日期 YYYY-MM-DD')
+    parser.add_argument('--end', default='2026-12-31', help='结束日期 YYYY-MM-DD')
+    parser.add_argument('--nav-name', default='fund_universe_nav.csv', help='输出 NAV CSV 文件名（data/ 下）')
+    parser.add_argument('--report-name', default='fetch_report.json', help='输出诊断 JSON 文件名（data/ 下）')
+    parser.add_argument('--no-trading-day-filter', action='store_true', help='不按 512890 交易日过滤（用于 10 年长历史，各基金从实际成立日开始）')
+    parser.add_argument('--workers', type=int, default=5, help='并发抓取线程数')
+    parser.add_argument('--skip-metadata', action='store_true', help='不覆盖 fund_metadata.csv（仅更新 NAV/报告）')
+    args = parser.parse_args(argv)
+    START = dt.date.fromisoformat(args.start)
+    END = dt.date.fromisoformat(args.end)
+    FILTER_TRADING_DAYS = not args.no_trading_day_filter
     results = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as ex:
         futs = {ex.submit(process, c, info): c for c, info in FUNDS.items()}
         for fut in concurrent.futures.as_completed(futs):
             c = futs[fut]
@@ -324,8 +339,15 @@ def main():
 
     metas, rows = [], []
     trading_days = None
-    if '512890' in results and 'series' in results['512890']:
+    if FILTER_TRADING_DAYS and '512890' in results and 'series' in results['512890']:
         trading_days = {d for d, _ in results['512890']['series']}
+    elif not FILTER_TRADING_DAYS:
+        # 10 年长历史：用 A 股/美股交易日并集统一过滤，避免货币基金周末净值混入
+        refs = ['510880', '159915', '513100', '513500', '511010']
+        sets = [{d for d, _ in (results.get(r) or {}).get('series', [])} for r in refs]
+        sets = [x for x in sets if x]
+        if sets:
+            trading_days = set().union(*sets)
     for c in FUNDS:
         res = results.get(c) or {}
         if 'meta' not in res:
@@ -341,24 +363,47 @@ def main():
                    'scale_billion', 'fee_rate_pct', 'manager_name', 'manager_tenure_years', 'manager_fund_count',
                    'company', 'tracking_error_pct', 'institutional_holding_pct', 'turnover_pct',
                    'premium_discount_pct', 'fund_type', 'management_fee_pct', 'custody_fee_pct', 'sales_service_fee_pct']
-    with open(os.path.join(OUT, 'fund_metadata.csv'), 'w', newline='', encoding='utf-8-sig') as f:
-        w = csv.DictWriter(f, fieldnames=meta_fields)
-        w.writeheader()
-        for m in metas:
-            w.writerow({k: m.get(k, '') for k in meta_fields})
-    with open(os.path.join(OUT, 'fund_universe_nav.csv'), 'w', newline='', encoding='utf-8') as f:
+    if not args.skip_metadata:
+        with open(os.path.join(OUT, 'fund_metadata.csv'), 'w', newline='', encoding='utf-8-sig') as f:
+            w = csv.DictWriter(f, fieldnames=meta_fields)
+            w.writeheader()
+            for m in metas:
+                w.writerow({k: m.get(k, '') for k in meta_fields})
+    with open(os.path.join(OUT, args.nav_name), 'w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
         w.writerow(['date', 'fund_code', 'nav'])
         w.writerows(rows)
+    per_fund = {}
+    for c in FUNDS:
+        res = results.get(c) or {}
+        series = res.get('series') or []
+        if series:
+            per_fund[c] = {
+                'name': res.get('meta', {}).get('name', c),
+                'rows': len(series),
+                'start': series[0][0],
+                'end': series[-1][0],
+            }
     report = {
         'source': 'Eastmoney 天天基金 (fund.eastmoney.com / api.fund.eastmoney.com / push2his.eastmoney.com)',
         'fetched_at': dt.datetime.now().isoformat(timespec='seconds'),
         'period': [START.isoformat(), END.isoformat()],
         'funds': len(metas), 'nav_rows': len(rows),
+        'per_fund': per_fund,
         'failed': [c for c, r in results.items() if 'meta' not in r],
         'docs': '复权净值来自天天基金 pingzhongdata Data_ACWorthTrend；元数据来自 F10 基本概况与 pingzhongdata；跟踪误差为近3年日收益差年化标准差（vs 跟踪指数）。仅用于研究演示，不构成投资建议。',
     }
-    with open(os.path.join(OUT, 'fetch_report.json'), 'w', encoding='utf-8') as f:
+    report_path = os.path.join(OUT, args.report_name)
+    if os.path.exists(report_path):
+        # 保留既有 source_note / scope 等人工补充字段
+        try:
+            old = json.load(open(report_path, encoding='utf-8'))
+            for key in ('source_note', 'scope'):
+                if key in old:
+                    report[key] = old[key]
+        except Exception:
+            pass
+    with open(report_path, 'w', encoding='utf-8') as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
     print(json.dumps(report, ensure_ascii=False, indent=2))
 

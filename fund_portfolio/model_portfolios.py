@@ -518,12 +518,18 @@ def _build_index_portfolio_from_pool(
             chosen = categories_pool.get(sub_key, [])
             target_desc = sub_key
             if not chosen:
-                fallback = True
-                chosen = fallback_candidates()
-                if chosen:
+                if sub_key == "黄金指数" and categories_pool.get("货币指数"):
+                    chosen = categories_pool["货币指数"]
                     warnings.append(
-                        f"基金池/NAV 数据缺少指数类别「{sub_key}」，已按可用权益指数类别回退分配该 {sub_weight:.2%} 权重"
+                        f"基金池/NAV 数据缺少指数类别「黄金指数」，5% 避险卫星按防御回退至货币指数"
                     )
+                else:
+                    fallback = True
+                    chosen = fallback_candidates()
+                    if chosen:
+                        warnings.append(
+                            f"基金池/NAV 数据缺少指数类别「{sub_key}」，已按可用权益指数类别回退分配该 {sub_weight:.2%} 权重"
+                        )
         elif sub_key in SPECIFIC_SUB_TARGETS:
             target_category, aliases = SPECIFIC_SUB_TARGETS[sub_key]
             maybe_category = categories_pool.get(target_category, [])
@@ -539,12 +545,19 @@ def _build_index_portfolio_from_pool(
                     f"基金池未包含子类「{sub_key}」对应基金，已按指数类别「{target_category}」回退分配"
                 )
             elif not chosen:
-                fallback = True
-                chosen = fallback_candidates()
-                if chosen:
+                if sub_key in ("创业板指", "科创50") and categories_pool.get("货币指数"):
+                    fallback = True
+                    chosen = categories_pool["货币指数"]
                     warnings.append(
-                        f"基金池/NAV 数据缺少指数类别「{target_category}」或子类「{sub_key}」，已按可用权益指数类别回退分配"
+                        f"基金池/NAV 数据缺少条件卫星「{sub_key}」对应类别，按未触发处理回退至货币指数"
                     )
+                else:
+                    fallback = True
+                    chosen = fallback_candidates()
+                    if chosen:
+                        warnings.append(
+                            f"基金池/NAV 数据缺少指数类别「{target_category}」或子类「{sub_key}」，已按可用权益指数类别回退分配"
+                        )
         else:
             # 未知子类按指数类别或权益回退
             fallback = True

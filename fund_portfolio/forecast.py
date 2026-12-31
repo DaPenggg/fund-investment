@@ -26,11 +26,32 @@ from typing import Any, Mapping, Sequence
 from .data import detect_frequency, load_nav_csv
 from .model_portfolios import ModelLibraryError, get_model, load_model_library
 from .models import NavSeries
+from .valuation import ValuationError, evaluate_valuation
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ASSUMPTIONS_PATH = ROOT / "data" / "forward_assumptions.json"
-DEFAULT_NAV_PATH = ROOT / "data" / "fund_universe_nav.csv"
+DEFAULT_NAV_PATH_10Y = ROOT / "data" / "fund_universe_nav_10y.csv"
+DEFAULT_NAV_PATH_5Y = ROOT / "data" / "fund_universe_nav.csv"
+DEFAULT_NAV_PATH = DEFAULT_NAV_PATH_10Y if DEFAULT_NAV_PATH_10Y.exists() else DEFAULT_NAV_PATH_5Y
 DEFAULT_METADATA_PATH = ROOT / "data" / "fund_metadata.csv"
+DEFAULT_VALUATION_SNAPSHOT_PATH = ROOT / "data" / "valuation_snapshot.json"
+DEFAULT_VALUATION_CONFIG_PATH = ROOT / "data" / "valuation_config.json"
+VALUATION_MODES: tuple[str, ...] = ("base", "mean_reversion", "undervalued", "none")
+DEFAULT_VALUATION_MODES: dict[str, dict[str, Any]] = {
+    "base": {
+        "label": "基准情景（仅 building blocks，不额外叠加当前分位回归）",
+        "percentile_policy": "none",
+    },
+    "mean_reversion": {
+        "label": "估值回归情景（当前真实估值分位按期限敏感度向 50% 中位回归）",
+        "percentile_policy": "snapshot",
+    },
+    "undervalued": {
+        "label": "低估情景（假设各风险资产估值分位降至 25% 低估，敏感性情景不是预测）",
+        "percentile_policy": "fixed",
+        "percentile_override": 0.25,
+    },
+}
 
 SCENARIOS: tuple[str, ...] = ("bear", "base", "bull")
 ASSET_CLASSES: tuple[str, ...] = ("equity", "bond", "cash", "gold")
@@ -258,6 +279,83 @@ def validate_forward_assumptions(data: Any) -> None:
             raise ForecastError(f"{context}.expected_return_range.min 不能大于 max")
         for field in ("source", "as_of", "notes"):
             _require_text(asset.get(field), f"{context}.{field}")
+    for key, asset in assets.items():
+        context = f"assets.{key}"
+        adj = asset.get("valuation_adjustment")
+        if adj is None:
+            continue
+        if not isinstance(adj, Mapping):
+            raise ForecastError(f"{context}.valuation_adjustment 必须是对象")
+        if not isinstance(adj.get("enabled", False), bool):
+            raise ForecastError(f"{context}.valuation_adjustment.enabled 必须是布尔值")
+        if "index_code" in adj and adj["index_code"] is not None and not isinstance(adj["index_code"], str):
+            raise ForecastError(f"{context}.valuation_adjustment.index_code 必须是字符串或 null")
+        codes = adj.get("index_codes")
+        if codes is not None:
+            if not isinstance(codes, list) or not all(isinstance(c, str) and c.strip() for c in codes):
+                raise ForecastError(f"{context}.valuation_adjustment.index_codes 必须是字符串数组")
+        neutral = adj.get("neutral_percentile", 0.5)
+        neutral_num = _require_number(neutral, f"{context}.valuation_adjustment.neutral_percentile")
+        if neutral_num <= 0 or neutral_num >= 1:
+            raise ForecastError(f"{context}.valuation_adjustment.neutral_percentile 必须在 (0,1) 区间")
+        full = _require_number(
+            adj.get("full_reversion_impact", 0.0),
+            f"{context}.valuation_adjustment.full_reversion_impact",
+        )
+        if full < 0 or full > 1:
+            raise ForecastError(f"{context}.valuation_adjustment.full_reversion_impact 必须在 [0,1] 区间")
+        max_adj = _require_number(
+            adj.get("max_annual_adjustment", 0.06),
+            f"{context}.valuation_adjustment.max_annual_adjustment",
+        )
+        if max_adj < 0 or max_adj > 1:
+            raise ForecastError(f"{context}.valuation_adjustment.max_annual_adjustment 必须在 [0,1] 区间")
+        sens = adj.get("horizon_sensitivity", {})
+        if not isinstance(sens, Mapping):
+            raise ForecastError(f"{context}.valuation_adjustment.horizon_sensitivity 必须是对象")
+        for h, value in sens.items():
+            try:
+                int(str(h))
+            except ValueError as exc:
+                raise ForecastError(
+                    f"{context}.valuation_adjustment.horizon_sensitivity 键必须是整数年限: {h!r}"
+                ) from exc
+            num = _require_number(value, f"{context}.valuation_adjustment.horizon_sensitivity.{h}")
+            if num < 0 or num > 2:
+                raise ForecastError(
+                    f"{context}.valuation_adjustment.horizon_sensitivity.{h} 必须在 [0,2] 区间"
+                )
+        assumed = adj.get("assumed_percentile")
+        if assumed is not None:
+            assumed_num = _require_number(assumed, f"{context}.valuation_adjustment.assumed_percentile")
+            if assumed_num < 0 or assumed_num > 1:
+                raise ForecastError(f"{context}.valuation_adjustment.assumed_percentile 必须在 [0,1] 区间")
+        for field in ("formula", "source", "assumption_note"):
+            if field in adj:
+                _require_text(adj[field], f"{context}.valuation_adjustment.{field}")
+    val_scenarios = data.get("valuation_scenarios")
+    if val_scenarios is not None:
+        if not isinstance(val_scenarios, Mapping):
+            raise ForecastError("valuation_scenarios 必须是对象")
+        modes = val_scenarios.get("modes", {})
+        if not isinstance(modes, Mapping) or not modes:
+            raise ForecastError("valuation_scenarios.modes 必须是非空对象")
+        for mode, cfg in modes.items():
+            if not isinstance(cfg, Mapping):
+                raise ForecastError(f"valuation_scenarios.modes.{mode} 必须是对象")
+            policy = cfg.get("percentile_policy")
+            if policy not in ("none", "snapshot", "fixed"):
+                raise ForecastError(
+                    f"valuation_scenarios.modes.{mode}.percentile_policy 必须是 none/snapshot/fixed"
+                )
+            if policy == "fixed":
+                pct = _require_number(
+                    cfg.get("percentile_override"), f"valuation_scenarios.modes.{mode}.percentile_override"
+                )
+                if pct < 0 or pct > 1:
+                    raise ForecastError(
+                        f"valuation_scenarios.modes.{mode}.percentile_override 必须在 [0,1] 区间"
+                    )
     if "risk_notes" in data and not isinstance(data["risk_notes"], list):
         raise ForecastError("risk_notes 必须是数组")
 
@@ -877,10 +975,13 @@ def _summarize_horizon(
             loss_probability += hit * weight / total_weight
     return {
         "cumulative_return": cum_summary,
+        "terminal_wealth": {key: 1.0 + value for key, value in cum_summary.items()},
         "annualized_return": ann_summary,
         "target_probabilities": target_probs,
         "loss_probability": loss_probability,
+        "below_principal_probability": loss_probability,
         "max_drawdown": mdd_summary,
+        "worst_drawdown_p95": mdd_summary.get("p95"),
     }
 
 
@@ -912,6 +1013,298 @@ def _validate_runs_and_years(
     return sorted(year_list), runs, seed, sorted(target_list)
 
 
+
+# ---------------------------------------------------------------------------
+# 估值/周期均值回归调整（透明、可配置）
+# ---------------------------------------------------------------------------
+
+
+def _load_valuation_evaluation(
+    snapshot: str | Path | Mapping[str, Any] | None = None,
+    config: str | Path | Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    try:
+        return evaluate_valuation(snapshot, config)
+    except (ValuationError, ValueError) as exc:
+        raise ForecastError(f"读取估值快照/配置失败: {exc}") from exc
+
+
+def _interpolate_sensitivity(sensitivity: Mapping[str, Any], year: int) -> float:
+    if str(year) in sensitivity:
+        return float(sensitivity[str(year)])
+    if year in sensitivity:
+        return float(sensitivity[year])
+    points: list[tuple[int, float]] = []
+    for raw_key, value in sensitivity.items():
+        try:
+            points.append((int(str(raw_key)), float(value)))
+        except (TypeError, ValueError):
+            continue
+    if not points:
+        return 0.0
+    points.sort()
+    if year <= points[0][0]:
+        return points[0][1]
+    if year >= points[-1][0]:
+        return points[-1][1]
+    for (y1, v1), (y2, v2) in zip(points, points[1:]):
+        if y1 <= year <= y2:
+            if y2 == y1:
+                return v2
+            ratio = (year - y1) / (y2 - y1)
+            return v1 + (v2 - v1) * ratio
+    return points[-1][1]
+
+
+def valuation_annual_adjustment(
+    percentile: float,
+    adjustment_cfg: Mapping[str, Any],
+    year: int,
+) -> float:
+    """按透明公式计算某资产某持有期的年化估值回归拖累/增益。
+
+    公式：
+      deviation = clamp((percentile - neutral) / denom, -1, 1)，
+      denom = (1 - neutral) 若 percentile >= neutral，否则 neutral；
+      total_effect_h = -full_reversion_impact × deviation × horizon_sensitivity[h]；
+      annual_adjustment_h = (1 + total_effect_h)^(1/h) - 1，截断到 ±max_annual_adjustment。
+    高估（percentile > neutral）为负拖累，低估为正增益；horizon_sensitivity 默认
+    {"1":0.05,"3":0.20,"5":0.45,"10":1.0} 表示期限越长均值回归越充分。
+    """
+    neutral = float(adjustment_cfg.get("neutral_percentile", 0.5))
+    full = float(adjustment_cfg.get("full_reversion_impact", 0.0))
+    if full <= 0 or year <= 0:
+        return 0.0
+    denom = (1.0 - neutral) if percentile >= neutral else neutral
+    if denom <= 1e-12:
+        return 0.0
+    deviation = max(-1.0, min(1.0, (percentile - neutral) / denom))
+    sensitivity = _interpolate_sensitivity(
+        adjustment_cfg.get("horizon_sensitivity", {}) or {}, year
+    )
+    total_effect = -full * deviation * sensitivity
+    if total_effect <= -0.95:
+        total_effect = -0.95
+    annual = (1.0 + total_effect) ** (1.0 / year) - 1.0
+    cap = abs(float(adjustment_cfg.get("max_annual_adjustment", 0.06)))
+    if annual > cap:
+        annual = cap
+    if annual < -cap:
+        annual = -cap
+    return annual
+
+
+def _asset_percentile_for_mode(
+    key: str,
+    asset: Mapping[str, Any],
+    *,
+    mode: str,
+    evaluation: Mapping[str, Any],
+    mode_cfg: Mapping[str, Any],
+    percentile_overrides: Mapping[str, float] | None,
+) -> dict[str, Any]:
+    adj_cfg = asset.get("valuation_adjustment") or {}
+    enabled = bool(adj_cfg.get("enabled", False))
+    codes = list(adj_cfg.get("index_codes") or [])
+    if not codes and adj_cfg.get("index_code"):
+        codes = [str(adj_cfg["index_code"])]
+    override_pct: float | None = None
+    override_source: str | None = None
+    if percentile_overrides:
+        if key in percentile_overrides:
+            override_pct = float(percentile_overrides[key])
+            override_source = "override"
+        else:
+            for code in codes or []:
+                if code in percentile_overrides:
+                    override_pct = float(percentile_overrides[code])
+                    override_source = "override"
+                    break
+    if override_pct is not None:
+        if not math.isfinite(override_pct) or override_pct < 0 or override_pct > 1:
+            raise ForecastError(f"估值分位覆盖必须在 [0,1]: {key}={override_pct}")
+        return {
+            "enabled": enabled,
+            "percentile": override_pct,
+            "percentile_source": override_source,
+            "status": "override",
+            "state_label": "手动覆盖",
+            "as_of": None,
+            "source": "调用方 manual/mini override",
+            "index_codes": codes,
+        }
+    policy = str(mode_cfg.get("percentile_policy", "snapshot"))
+    if not enabled:
+        return {
+            "enabled": False,
+            "percentile": None,
+            "percentile_source": "not_applicable",
+            "status": "not_applicable",
+            "state_label": "不适用",
+            "as_of": None,
+            "source": str(adj_cfg.get("source") or "不适用"),
+            "index_codes": [],
+        }
+    if policy == "fixed":
+        pct = float(mode_cfg.get("percentile_override"))
+        return {
+            "enabled": True,
+            "percentile": pct,
+            "percentile_source": "hypothesis",
+            "status": "ok",
+            "state_label": "假设情景",
+            "as_of": evaluation.get("as_of"),
+            "source": str(mode_cfg.get("label") or "假设情景（非预测）"),
+            "index_codes": codes,
+        }
+    indices = evaluation.get("indices") or {}
+    available: list[dict[str, Any]] = []
+    for code in codes:
+        info = indices.get(code)
+        if isinstance(info, Mapping) and info.get("has_data") and info.get("percentile") is not None:
+            available.append(dict(info))
+    if policy == "snapshot" and available:
+        pcts = [float(item["percentile"]) for item in available]
+        avg = sum(pcts) / len(pcts)
+        labels = []
+        for item in available:
+            labels.append(f"{item.get('index_name') or item.get('code')} {item.get('state_label')}({item.get('percentile'):.4f})")
+        as_of_values = sorted({str(item.get("as_of")) for item in available if item.get("as_of")})
+        return {
+            "enabled": True,
+            "percentile": round(avg, 6),
+            "percentile_source": "snapshot",
+            "status": "ok",
+            "state_label": available[0].get("state_label") if len(available) == 1 else "综合",
+            "as_of": as_of_values[-1] if as_of_values else evaluation.get("as_of"),
+            "source": available[0].get("source") or evaluation.get("source"),
+            "index_codes": codes,
+            "component_labels": labels,
+        }
+    assumed = adj_cfg.get("assumed_percentile")
+    if assumed is not None and policy in ("snapshot", "none"):
+        return {
+            "enabled": True,
+            "percentile": float(assumed),
+            "percentile_source": "assumption",
+            "status": "ok",
+            "state_label": "假设",
+            "as_of": evaluation.get("as_of"),
+            "source": str(adj_cfg.get("assumption_note") or "假设中性/高估条款"),
+            "index_codes": codes,
+        }
+    return {
+        "enabled": True,
+        "percentile": None,
+        "percentile_source": "pending_data",
+        "status": "pending_data",
+        "state_label": "待数据",
+        "as_of": evaluation.get("as_of"),
+        "source": str(adj_cfg.get("assumption_note") or "无真实估值，按中性不调整"),
+        "index_codes": codes,
+    }
+
+
+def compute_portfolio_valuation_adjustments(
+    allocation: Mapping[str, float],
+    assumptions: Mapping[str, Any],
+    years: Sequence[int],
+    *,
+    mode: str,
+    evaluation: Mapping[str, Any],
+    percentile_overrides: Mapping[str, float] | None = None,
+) -> dict[str, Any]:
+    val_scenarios = assumptions.get("valuation_scenarios") or {}
+    modes = val_scenarios.get("modes") or DEFAULT_VALUATION_MODES
+    if mode not in modes:
+        if mode in ("none", "no", "off"):
+            mode = "base"
+        else:
+            raise ForecastError(
+                f"未知估值情景模式: {mode!r}（支持 {tuple(modes.keys()) + ('none',)}）"
+            )
+    mode_cfg = modes.get(mode) or {}
+    assets = assumptions["assets"]
+    resolved_mode = "base" if mode in ("none",) else mode
+    mode_cfg = modes.get(resolved_mode) or mode_cfg
+    asset_details: dict[str, Any] = {}
+    portfolio_by_year: dict[str, float] = {str(year): 0.0 for year in years}
+    for key in allocation:
+        asset = assets[key]
+        adj_cfg = dict(asset.get("valuation_adjustment") or {})
+        percentile_info = _asset_percentile_for_mode(
+            key,
+            asset,
+            mode=resolved_mode,
+            evaluation=evaluation,
+            mode_cfg=mode_cfg,
+            percentile_overrides=percentile_overrides,
+        )
+        applied = bool(mode_cfg.get("percentile_policy") != "none") and bool(adj_cfg.get("enabled", False))
+        percentile = percentile_info.get("percentile")
+        adjustments: dict[str, float] = {}
+        for year in years:
+            if applied and percentile is not None and adj_cfg.get("enabled", False):
+                value = valuation_annual_adjustment(float(percentile), adj_cfg, int(year))
+            else:
+                value = 0.0
+            adjustments[str(year)] = round(value, 8)
+            portfolio_by_year[str(year)] = portfolio_by_year.get(str(year), 0.0) + float(
+                allocation[key]
+            ) * value
+        detail = {
+            "display_name": str(asset.get("display_name", key)),
+            "weight": round(float(allocation[key]), 8),
+            "enabled": bool(adj_cfg.get("enabled", False)),
+            "applied": applied,
+            "index_codes": list(percentile_info.get("index_codes") or []),
+            "percentile": percentile,
+            "percentile_source": percentile_info.get("percentile_source"),
+            "status": percentile_info.get("status"),
+            "state_label": percentile_info.get("state_label"),
+            "as_of": percentile_info.get("as_of"),
+            "source": percentile_info.get("source"),
+            "component_labels": list(percentile_info.get("component_labels") or []),
+            "neutral_percentile": float(adj_cfg.get("neutral_percentile", 0.5)),
+            "full_reversion_impact": float(adj_cfg.get("full_reversion_impact", 0.0)),
+            "horizon_sensitivity": dict(adj_cfg.get("horizon_sensitivity") or {}),
+            "max_annual_adjustment": float(adj_cfg.get("max_annual_adjustment", 0.0)),
+            "formula": str(adj_cfg.get("formula") or ""),
+            "assumption_note": str(adj_cfg.get("assumption_note") or ""),
+            "adjustment_by_year": adjustments,
+            "recommendation": (
+                "红利估值处于高估：新增资金可分批/降低追高比例，等待估值回归；不擅自改 5 套模型目标权重"
+                if key in ("红利指数", "红利低波")
+                and applied
+                and percentile is not None
+                and float(percentile) >= float(adj_cfg.get("neutral_percentile", 0.5))
+                else ""
+            ),
+        }
+        asset_details[key] = detail
+    return {
+        "mode": resolved_mode,
+        "label": str(mode_cfg.get("label") or resolved_mode),
+        "percentile_policy": mode_cfg.get("percentile_policy"),
+        "snapshot_as_of": evaluation.get("as_of"),
+        "snapshot_source": evaluation.get("source"),
+        "snapshot_fetched_at": evaluation.get("fetched_at"),
+        "formula": (
+            "total_effect_h = -full_reversion_impact × clamp((percentile - neutral_percentile)/denom, -1, 1) × horizon_sensitivity[h]；"
+            "annual_adjustment_h = (1 + total_effect_h)^(1/h) - 1，并截断到 ±max_annual_adjustment；"
+            "高估为负拖累、低估为正增益；各期限敏感度见 assets.*.valuation_adjustment.horizon_sensitivity"
+        ),
+        "assets": asset_details,
+        "portfolio_adjustment_by_year": {
+            year: round(value, 8) for year, value in portfolio_by_year.items()
+        },
+        "note": (
+            "估值分位来自真实数据（valuation_snapshot.json，当前蛋卷基金指数估值 API）；"
+            "无真实估值/not_applicable 的资产按假设 neutral=0.50 或透明长期假设处理并明确标注；"
+            "短期 1–3 年敏感度较低、10 年更充分体现均值回归；所有数字为模型推演不是预测。"
+        ),
+    }
+
 def build_forecast(
     model_id: str | None = None,
     *,
@@ -931,8 +1324,12 @@ def build_forecast(
     targets: Sequence[float] | None = None,
     library: Mapping[str, Any] | None = None,
     min_observations: int = 40,
+    valuation_mode: str | None = None,
+    valuation_snapshot: str | Path | Mapping[str, Any] | None = None,
+    valuation_config: str | Path | Mapping[str, Any] | None = None,
+    valuation_percentile_overrides: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
-    """构建单个模型/组合的前瞻预测结果。"""
+    """构建单个模型/组合的前瞻预测结果（默认叠加估值分位均值回归调整）。"""
     if assumptions is None:
         assumptions_data = load_forward_assumptions(assumptions_path)
     else:
@@ -946,15 +1343,15 @@ def build_forecast(
     steps_per_year = int(simulation_cfg.get("steps_per_year", 12))
 
     if years is None:
-        effective_years: Sequence[int] = assumptions_data.get("default_years", [1, 3, 5])
+        effective_years: Sequence[int] = assumptions_data.get("default_years", [1, 3, 5, 10])
     elif isinstance(years, int):
         effective_years = [years]
     else:
         effective_years = list(years)
-    effective_runs = assumptions_data.get("default_runs", 2000) if runs is None else runs
+    effective_runs = assumptions_data.get("default_runs", 4000) if runs is None else runs
     effective_seed = assumptions_data.get("default_seed", 42) if seed is None else seed
     requested_targets = list(targets) if targets is not None else []
-    default_targets = list(assumptions_data.get("default_targets", [0.06, 0.10]))
+    default_targets = list(assumptions_data.get("default_targets", [0.06, 0.08, 0.10]))
     all_targets = requested_targets + [
         value for value in default_targets if not any(abs(value - existing) < 1e-9 for existing in requested_targets)
     ]
@@ -1048,22 +1445,52 @@ def build_forecast(
         scenario_weights[scenario] * scenario_returns[scenario] for scenario in SCENARIOS
     )
 
-    # 三情景分别模拟（同一 seed，便于对比），并按情景权重合成主分布
+    # 估值/周期均值回归调整（默认 mean_reversion；可按模式切换 base/undervalued）
+    valuation_cfg = assumptions_data.get("valuation_scenarios") or {}
+    effective_valuation_mode = (
+        valuation_mode
+        if valuation_mode is not None
+        else str(valuation_cfg.get("default_mode") or "mean_reversion")
+    )
+    valuation_eval = _load_valuation_evaluation(valuation_snapshot, valuation_config)
+    valuation_data = compute_portfolio_valuation_adjustments(
+        normalized,
+        assumptions_data,
+        year_list,
+        mode=effective_valuation_mode,
+        evaluation=valuation_eval,
+        percentile_overrides=valuation_percentile_overrides,
+    )
+    portfolio_adj = valuation_data["portfolio_adjustment_by_year"]
+
+    # 三情景分别按持有期模拟（同一 seed，便于对比；各期限使用含估值回归的期望年化）
     scenario_samples: dict[str, dict[int, dict[str, list[float]]]] = {}
     scenario_summaries: dict[str, dict[str, Any]] = {}
+    weighted_expected_by_horizon: dict[str, float] = {}
+    for year in year_list:
+        weighted_value = 0.0
+        for scenario in SCENARIOS:
+            raw_ret = scenario_returns[scenario]
+            adj_ret = raw_ret + float(portfolio_adj.get(str(year), 0.0))
+            weighted_value += scenario_weights[scenario] * adj_ret
+        weighted_expected_by_horizon[str(year)] = weighted_value
     for scenario in SCENARIOS:
-        samples = simulate_scenario(
-            scenario_returns[scenario],
-            expected_vol,
-            years_list=year_list,
-            runs=run_count,
-            seed=seed_value,
-            degrees_of_freedom=dof,
-            steps_per_year=steps_per_year,
-        )
-        scenario_samples[scenario] = samples
+        scenario_samples[scenario] = {}
         scenario_horizons: dict[str, Any] = {}
+        scenario_expected_by_horizon: dict[str, float] = {}
         for year in year_list:
+            adj_ret = scenario_returns[scenario] + float(portfolio_adj.get(str(year), 0.0))
+            scenario_expected_by_horizon[str(year)] = adj_ret
+            samples = simulate_scenario(
+                adj_ret,
+                expected_vol,
+                years_list=[year],
+                runs=run_count,
+                seed=seed_value,
+                degrees_of_freedom=dof,
+                steps_per_year=steps_per_year,
+            )
+            scenario_samples[scenario][year] = samples[year]
             scenario_horizons[str(year)] = _summarize_horizon(
                 samples[year]["cumulative"],
                 samples[year]["max_drawdown"],
@@ -1072,6 +1499,8 @@ def build_forecast(
             )
         scenario_summaries[scenario] = {
             "expected_return": scenario_returns[scenario],
+            "expected_return_by_horizon": scenario_expected_by_horizon,
+            "valuation_adjusted_expected_return_by_horizon": scenario_expected_by_horizon,
             "expected_volatility": expected_vol,
             "weight": scenario_weights[scenario],
             "horizons": scenario_horizons,
@@ -1111,6 +1540,8 @@ def build_forecast(
             "source": assets[key].get("source"),
             "as_of": assets[key].get("as_of"),
             "notes": assets[key].get("notes"),
+            "valuation_adjustment": copy.deepcopy(dict(assets[key].get("valuation_adjustment") or {})),
+            "valuation_detail": copy.deepcopy(valuation_data["assets"].get(key, {})),
         }
         for key in keys
     ]
@@ -1141,7 +1572,9 @@ def build_forecast(
         "method": {
             "description": (
                 "前瞻收益采用股息率+盈利增长+估值变化 / YTM / 实际收益+通胀的透明 building blocks；"
-                "历史 NAV 估计波动率与相关性（不足时用假设）；"
+                "并叠加资产级估值分位均值回归调整（真实 PE/PB 综合分位按期限敏感度向 50% 中位回归，"
+                "高估为负拖累、低估为正增益；黄金无 PE 采用透明长期名义年化假设）；"
+                "默认使用 10 年真实 NAV（2016-01~2026-12，各基金从实际可得日起）估计波动率与相关性（不足时用假设）；"
                 "月度步长的 Student-t 肥尾蒙特卡洛模拟；主分布按 bear/base/bull 情景权重混合。"
             ),
             "distribution": simulation_cfg.get("distribution", "student_t"),
@@ -1155,8 +1588,26 @@ def build_forecast(
             ),
             "annualization_factor": annualization,
             "min_observations": min_observations,
+            "historical_nav_window": (
+                "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）"
+                if resolved_nav_path is not None and resolved_nav_path.name == "fund_universe_nav_10y.csv"
+                else (
+                    "5 年（data/fund_universe_nav.csv，2022-01 至 2026-12）"
+                    if resolved_nav_path is not None
+                    else "未使用历史 NAV"
+                )
+            ),
+            "valuation_mode": effective_valuation_mode,
+            "valuation_adjustment_applied": any(
+                float(v) != 0.0 for v in valuation_data["portfolio_adjustment_by_year"].values()
+            ),
+            "valuation_snapshot_as_of": valuation_eval.get("as_of"),
         },
         "expected_annual_return": weighted_return,
+        "expected_annual_return_by_horizon": weighted_expected_by_horizon,
+        "valuation_mode": effective_valuation_mode,
+        "valuation_adjustment": valuation_data,
+        "valuation_scenarios_config": copy.deepcopy(dict(valuation_cfg)),
         "expected_annual_return_range": {
             "min": min(scenario_values),
             "max": max(scenario_values),
@@ -1496,12 +1947,32 @@ def format_forecast(result: Mapping[str, Any]) -> str:
         f"预期波动: {_fmt_pct(result.get('expected_volatility', 0), 2)}"
     )
     hist_used = result.get("method", {}).get("historical_nav_used")
-    lines.append(f"  历史 NAV 波动/相关性估计: {'已使用' if hist_used else '未使用（全部假设）'}")
+    lines.append(
+        f"  历史 NAV 波动/相关性估计: {'已使用' if hist_used else '未使用（全部假设）'}"
+        f"（窗口: {result.get('method', {}).get('historical_nav_window', '-')}）"
+    )
+    val_adj = result.get("valuation_adjustment") or {}
+    lines.append(
+        f"  估值均值回归调整模式: {val_adj.get('mode', '-')}（{val_adj.get('label', '-')}）"
+    )
+    port_adj = val_adj.get("portfolio_adjustment_by_year") or {}
+    lines.append(
+        "  组合估值分位年化调整: " + " | ".join(
+            f"{year}年 {_fmt_pct(float(value), 2)}" for year, value in port_adj.items()
+        )
+    )
+    for key, detail in (val_adj.get("assets") or {}).items():
+        if detail.get("applied") and detail.get("percentile") is not None:
+            lines.append(
+                f"    - {key}: 真实/时点分位 {_fmt_pct(float(detail['percentile']), 1)}"
+                f"（{detail.get('state_label')}，来源 {detail.get('percentile_source')}，as_of {detail.get('as_of')}），"
+                f"10年年化调整 {_fmt_pct(float((detail.get('adjustment_by_year') or {}).get('10', 0.0)), 2)}"
+            )
     lines.append("")
 
     targets = result.get("targets", [])
     target_labels = [_target_key(float(t)) for t in targets]
-    lines.append("[持有期收益分布（年化与累计，主分布=三情景加权）]")
+    lines.append("[持有期收益分布（年化与累计，主分布=三情景加权，含估值均值回归调整）]")
     for year_text, horizon in result.get("horizons", {}).items():
         ann = horizon.get("annualized_return", {})
         cum = horizon.get("cumulative_return", {})
@@ -1556,6 +2027,10 @@ def format_forecast(result: Mapping[str, Any]) -> str:
             f"波动假设 {_fmt_pct(item.get('volatility', 0), 1)}；{item.get('source')}"
         )
     lines.append("")
+    lines.append(
+        "说明：10 年预测对估值/盈利/利率/汇率假设高度敏感，不是承诺；"
+        "历史 2022–2026 红利与美股顺风窗口可能带来短窗口偏差，不能线性外推。"
+    )
     lines.append(f"免责声明: {result.get('disclaimer', DISCLAIMER)}")
     return "\n".join(lines)
 
@@ -1575,7 +2050,7 @@ def format_forecast_all(payload: Mapping[str, Any]) -> str:
         lines.append("")
         lines.append(
             f"[持有 {year} 年] 模型 | 预期年化(bear~bull) | 波动 | 年化中位 | 年化p5~p95 | "
-            "P(≥6%) | P(≥10%) | 亏损概率 | 回撤p50/p95"
+            "P(≥6%) | P(≥8%) | P(≥10%) | 亏损概率 | 回撤p50/p95"
         )
         for result in results:
             model = result.get("model", {})
@@ -1590,7 +2065,7 @@ def format_forecast_all(payload: Mapping[str, Any]) -> str:
                 f"{_fmt_pct(result.get('expected_volatility', 0))} | "
                 f"{_fmt_pct(ann.get('p50', 0))} | "
                 f"{_fmt_pct(ann.get('p5', 0))}~{_fmt_pct(ann.get('p95', 0))} | "
-                f"{_fmt_pct(probs.get('6%', 0), 1)} | {_fmt_pct(probs.get('10%', 0), 1)} | "
+                f"{_fmt_pct(probs.get('6%', 0), 1)} | {_fmt_pct(probs.get('8%', 0), 1)} | {_fmt_pct(probs.get('10%', 0), 1)} | "
                 f"{_fmt_pct(horizon.get('loss_probability', 0), 1)} | "
                 f"{_fmt_pct(mdd.get('p50', 0))}/{_fmt_pct(mdd.get('p95', 0))}"
             )
@@ -1699,11 +2174,17 @@ def add_forecast_parser(subparsers: Any) -> None:
         nargs="+",
         type=int,
         default=None,
-        help="投资期限（年），可多个，如 --years 1 3 5；默认 1 3 5",
+        help="投资期限（年），可多个，如 --years 1 3 5 10；默认 1 3 5 10",
     )
     parser.add_argument("--target", type=float, default=None, help="目标年化，小数如 0.10（也兼容 10）")
-    parser.add_argument("--runs", type=int, default=None, help="模拟次数，默认 2000")
+    parser.add_argument("--runs", type=int, default=None, help="模拟次数，默认 4000（seed=42）")
     parser.add_argument("--seed", type=int, default=None, help="随机种子，默认 42")
+    parser.add_argument(
+        "--valuation-mode",
+        default=None,
+        choices=["base", "mean_reversion", "undervalued", "none"],
+        help="估值情景模式：base 不额外叠加、mean_reversion 用真实分位回归（默认）、undervalued 假设分位 25%",
+    )
     parser.add_argument("--json", action="store_true", help="输出机器可读 JSON")
     _add_common_forecast_args(parser)
 
@@ -1723,6 +2204,7 @@ def handle_forecast_command(args: argparse.Namespace) -> int:
             runs=args.runs,
             seed=args.seed,
             targets=target_values,
+            valuation_mode=getattr(args, "valuation_mode", None),
         )
         if args.all:
             library = load_model_library()
@@ -1770,7 +2252,7 @@ def add_plan_parser(subparsers: Any) -> None:
         default=None,
         help="用于反推所需月定投的年化收益假设（小数），默认使用模型情景加权预期年化",
     )
-    parser.add_argument("--runs", type=int, default=None, help="模拟次数，默认 2000")
+    parser.add_argument("--runs", type=int, default=None, help="模拟次数，默认 4000（seed=42）")
     parser.add_argument("--seed", type=int, default=None, help="随机种子，默认 42")
     parser.add_argument("--json", action="store_true", help="输出机器可读 JSON")
     _add_common_forecast_args(parser)

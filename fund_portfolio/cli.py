@@ -6,7 +6,7 @@ import argparse
 import json
 import sys
 import unicodedata
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 from .analysis import analyze_portfolio
 from .data import PortfolioValidationError, load_nav_csv, load_portfolio
@@ -279,9 +279,32 @@ def build_parser() -> argparse.ArgumentParser:
     )
     valuation.add_argument("--snapshot", default=None, help="估值快照 JSON 路径，默认 data/valuation_snapshot.json")
     valuation.add_argument("--config", default=None, help="估值条件配置 JSON 路径，默认 data/valuation_config.json")
+    valuation.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="CODE=PERCENTILE",
+        help="手动覆盖估值分位（0-1），可重复，如 --set 000922=0.80；支持 pending/none 清除",
+    )
+    valuation.add_argument("--source", default=None, help="手动覆盖来源（写入/临时覆盖时必须带）")
+    valuation.add_argument("--as-of", dest="as_of", default=None, help="手动覆盖日期（如 2026-12-31）")
+    valuation.add_argument("--pe", type=float, default=None, help="手动覆盖 PE（可选）")
+    valuation.add_argument("--pb", type=float, default=None, help="手动覆盖 PB（可选）")
+    valuation.add_argument("--note", default=None, help="手动覆盖备注")
+    valuation.add_argument("--write", action="store_true", help="把手动覆盖写入 valuation_config.json 的 manual_overrides")
     valuation.add_argument("--json", action="store_true", help="输出机器可读 JSON")
 
     return parser
+
+
+def _format_with_overrides(snapshot: Any, config: Any, overrides: Mapping[str, Any]) -> str:
+    import copy
+    from .valuation import format_valuation_summary, load_valuation_config
+    cfg = copy.deepcopy(dict(config)) if isinstance(config, Mapping) else copy.deepcopy(load_valuation_config(config))
+    merged = dict(cfg.get("manual_overrides") or {})
+    merged.update(overrides)
+    cfg["manual_overrides"] = merged
+    return format_valuation_summary(snapshot, cfg)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -299,10 +322,64 @@ def main(argv: Sequence[str] | None = None) -> int:
         return handle_plan_command(args)
     if args.command == "valuation":
         try:
-            if args.json:
-                print(json.dumps(evaluate_valuation(args.snapshot, args.config), ensure_ascii=False, indent=2))
+            manual_overrides: dict[str, dict[str, Any]] = {}
+            for item in args.set or []:
+                if "=" not in item:
+                    raise ValueError(f"--set 需要 CODE=PERCENTILE 形式，当前为 {item!r}")
+                code, raw_value = item.split("=", 1)
+                code = code.strip()
+                raw_value = raw_value.strip()
+                if not code:
+                    raise ValueError("--set 的指数代码不能为空")
+                if raw_value.lower() in ("pending", "none", "null", ""):
+                    percentile = None
+                    status = "pending_data"
+                else:
+                    try:
+                        percentile = float(raw_value)
+                    except ValueError as exc:
+                        raise ValueError(f"--set 分位必须是 0-1 数字或 pending: {raw_value!r}") from exc
+                    if percentile < 0.0 or percentile > 1.0:
+                        raise ValueError(f"--set 分位必须在 [0,1] 区间（0-1 历史分位），当前为 {percentile}")
+                    status = None
+                from .valuation import validate_manual_override, write_manual_override
+                override = {"percentile": percentile}
+                if status:
+                    override["status"] = status
+                if args.source:
+                    override["source"] = args.source
+                if args.as_of:
+                    override["as_of"] = args.as_of
+                if args.pe is not None:
+                    override["pe"] = args.pe
+                if args.pb is not None:
+                    override["pb"] = args.pb
+                if args.note:
+                    override["note"] = args.note
+                manual_overrides[code] = validate_manual_override(code, override)
+                if args.write:
+                    write_manual_override(
+                        code,
+                        percentile,
+                        source=args.source,
+                        as_of=args.as_of,
+                        pe=args.pe,
+                        pb=args.pb,
+                        status=status,
+                        note=args.note,
+                        config_path=args.config,
+                    )
+            if manual_overrides:
+                payload = evaluate_valuation(args.snapshot, args.config, manual_overrides=manual_overrides)
             else:
-                print(format_valuation_summary(args.snapshot, args.config))
+                payload = evaluate_valuation(args.snapshot, args.config)
+            if args.json:
+                print(json.dumps(payload, ensure_ascii=False, indent=2))
+            else:
+                if manual_overrides:
+                    print(_format_with_overrides(args.snapshot, args.config, manual_overrides))
+                else:
+                    print(format_valuation_summary(args.snapshot, args.config))
             return 0
         except ValueError as exc:
             print(f"错误: {exc}", file=sys.stderr)

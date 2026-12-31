@@ -222,8 +222,9 @@ class TestStaticEvolutionDashboard(unittest.TestCase):
                 "红利+低估成长+美股",
                 "条件仓位",
                 "创业板指（仅低估时）",
-                "待估值数据→未触发",
+                "低估→已触发",
                 "preference-section",
+                "10 年周期视角",
                 "真实数据结论",
                 "科创50",
                 "588000",
@@ -241,8 +242,9 @@ class TestStaticEvolutionDashboard(unittest.TestCase):
                 "10c",
                 "10d",
                 "条件卫星状态",
-                "待估值数据→未触发",
+                "低估→已触发",
                 "真实数据结论",
+                "10 年周期视角",
                 "588000",
             ):
                 self.assertIn(expected, forecast_html)
@@ -256,7 +258,8 @@ class TestStaticEvolutionDashboard(unittest.TestCase):
             self.assertIn("进入仪表盘", index)
             self.assertIn("自我进化（RSI）真实产物摘要", index)
             self.assertIn("dashboard.html#evolution-section", index)
-            self.assertIn("用户偏好、条件卫星与真实数据结论", index)
+            self.assertIn("用户偏好、条件卫星、真实估值与黄金 5% 避险卫星", index)
+            self.assertIn("10 年周期视角（2016-01 ~ 2026-12", index)
             self.assertIn("273", index)
 
 

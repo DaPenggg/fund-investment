@@ -379,7 +379,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
 
             if path == "/api/forecast":
                 model_id = params.get("model", ["10c"])[-1].strip() or "10c"
-                years_raw = params.get("years", ["5"])[-1].strip()
+                years_raw = params.get("years", ["1,3,5,10"])[-1].strip()
                 if not years_raw:
                     raise ValueError("参数 years 不能为空")
                 years: list[int] = []
@@ -427,6 +427,9 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 ):
                     historical = False
                 try:
+                    valuation_mode = None
+                    if "valuation_mode" in params and params["valuation_mode"][-1].strip():
+                        valuation_mode = params["valuation_mode"][-1].strip()
                     result = build_forecast(
                         model_id=model_id,
                         years=years,
@@ -434,6 +437,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         seed=seed,
                         targets=targets,
                         historical=historical,
+                        valuation_mode=valuation_mode,
                     )
                 except ModelLibraryError as exc:
                     self._send_error_json(HTTPStatus.NOT_FOUND, str(exc))

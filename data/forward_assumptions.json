@@ -1,9 +1,9 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "as_of": "2027-01-01",
   "view": "2027-01-01 前瞻视角（长期假设，不是预测或承诺，不构成投资建议）",
   "disclaimer": "本前瞻假设为基于公开长期规律的透明情景推演，仅用于研究与资产配置参考，不是对未来收益的预测或承诺，也不构成任何投资建议。所有数值均可能因估值、利率、盈利、汇率、政策与地缘变化而大幅偏离；实际收益可能为负。",
-  "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。估值偏高时取区间下沿，估值偏低时取上沿；并计入老龄化、地缘政治、汇率等长期风险折价。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、海外指数（纳指100/标普500）、债券指数、货币指数，以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基与黄金假设。",
+  "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、海外指数（纳指100/标普500）、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。",
   "scenario_weights": {
     "bear": 0.25,
     "base": 0.5,
@@ -17,12 +17,14 @@
   "default_years": [
     1,
     3,
-    5
+    5,
+    10
   ],
-  "default_runs": 2000,
+  "default_runs": 4000,
   "default_seed": 42,
   "default_targets": [
     0.06,
+    0.08,
     0.1
   ],
   "simulation": {
@@ -37,7 +39,11 @@
     "equity_cash": 0.0,
     "bond_bond": 0.8,
     "bond_cash": 0.3,
-    "cash_cash": 0.9
+    "cash_cash": 0.9,
+    "equity_gold": 0.05,
+    "bond_gold": 0.15,
+    "cash_gold": 0.0,
+    "gold_gold": 0.9
   },
   "correlation_overrides": {
     "纳斯达克100|标普500": 0.85,
@@ -93,7 +99,30 @@
       },
       "source": "中证红利/红利低波长期股息率与盈利增长假设；高股息策略长期收益主要来自股息再投资（2027-01-01 整理）",
       "as_of": "2027-01-01",
-      "notes": "股息率按当前偏高水平假设，未来若股息率回落或盈利下滑将压低收益；估值偏高时取下沿。"
+      "notes": "股息率按当前偏高水平假设，未来若股息率回落或盈利下滑将压低收益；真实估值分位（中证红利 000922，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史 2022–2026 红利顺风不代表未来。",
+      "valuation_adjustment": {
+        "enabled": true,
+        "index_codes": [
+          "000922"
+        ],
+        "cross_check_indices": [
+          "000015",
+          "H30269"
+        ],
+        "neutral_percentile": 0.5,
+        "full_reversion_impact": 0.35,
+        "horizon_sensitivity": {
+          "1": 0.05,
+          "3": 0.2,
+          "5": 0.45,
+          "10": 1.0
+        },
+        "max_annual_adjustment": 0.06,
+        "assumed_percentile": null,
+        "formula": "total_effect_h = -full_reversion_impact × clamp((percentile - neutral_percentile) / denom, -1, 1) × horizon_sensitivity[h]；annual_adjustment_h = (1 + total_effect_h)^(1/h) - 1，并截断到 ±max_annual_adjustment（高估为负、低估为正）",
+        "source": "data/valuation_snapshot.json（蛋卷基金指数估值 API 真实抓取，scripts/fetch_valuation.py）；手动修正见 data/valuation_config.json manual_overrides",
+        "assumption_note": "红利指数主口径中证红利 000922；交叉核对上证红利 000015 与红利低波 H30269。真实数据缺失时按假设中性 0.50；若高估 1 个标准差（分位约 0.85）10 年年化拖累约 -2.0 个百分点，低估约 +2.0 个百分点（假设）。"
+      }
     },
     "红利低波": {
       "display_name": "红利低波（红利低波 ETF 等）",
@@ -136,7 +165,30 @@
       },
       "source": "红利低波指数长期股息率、盈利增长与波动特征假设（2027-01-01 整理）",
       "as_of": "2027-01-01",
-      "notes": "与红利指数高度相关但波动略低；估值偏高时取区间下沿。"
+      "notes": "与红利指数高度相关但波动略低；真实估值分位（H30269，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史数据不代表未来。",
+      "valuation_adjustment": {
+        "enabled": true,
+        "index_codes": [
+          "H30269"
+        ],
+        "cross_check_indices": [
+          "000922",
+          "000015"
+        ],
+        "neutral_percentile": 0.5,
+        "full_reversion_impact": 0.35,
+        "horizon_sensitivity": {
+          "1": 0.05,
+          "3": 0.2,
+          "5": 0.45,
+          "10": 1.0
+        },
+        "max_annual_adjustment": 0.06,
+        "assumed_percentile": null,
+        "formula": "total_effect_h = -full_reversion_impact × clamp((percentile - neutral_percentile) / denom, -1, 1) × horizon_sensitivity[h]；annual_adjustment_h = (1 + total_effect_h)^(1/h) - 1，并截断到 ±max_annual_adjustment（高估为负、低估为正）",
+        "source": "data/valuation_snapshot.json（蛋卷基金指数估值 API 真实抓取，scripts/fetch_valuation.py）；手动修正见 data/valuation_config.json manual_overrides",
+        "assumption_note": "红利低波主口径 H30269（512890 跟踪指数）；真实数据缺失时按假设中性 0.50；若高估 1 个标准差（分位约 0.85）10 年年化拖累约 -2.0 个百分点（假设）。"
+      }
     },
     "创业板指": {
       "display_name": "创业板指（仅低估时条件卫星）",
@@ -179,7 +231,27 @@
       },
       "source": "创业板指长期股息率、盈利增长、高波动与估值均值回归假设；仅在历史估值分位≤阈值时配置，正常/高估不配置（2027-01-01 整理）",
       "as_of": "2027-01-01",
-      "notes": "历史 2021-12~2026-12 年化约 -7.9%、年化波动约 31.6%、最大回撤约 55.7%、2026 约 -31.6%、夏普约 -0.31；与科创50 相关性约 0.85。高 Beta、高回撤，仅低估时小仓位卫星，历史数据不代表未来。"
+      "notes": "历史 2021-12~2026-12 年化约 -7.9%、年化波动约 31.6%、最大回撤约 55.7%、2026 约 -31.6%、夏普约 -0.31；与科创50 相关性约 0.85。高 Beta、高回撤，仅低估时小仓位卫星，历史数据不代表未来。",
+      "valuation_adjustment": {
+        "enabled": true,
+        "index_codes": [
+          "399006"
+        ],
+        "cross_check_indices": [],
+        "neutral_percentile": 0.5,
+        "full_reversion_impact": 0.35,
+        "horizon_sensitivity": {
+          "1": 0.05,
+          "3": 0.2,
+          "5": 0.45,
+          "10": 1.0
+        },
+        "max_annual_adjustment": 0.06,
+        "assumed_percentile": null,
+        "formula": "total_effect_h = -full_reversion_impact × clamp((percentile - neutral_percentile) / denom, -1, 1) × horizon_sensitivity[h]；annual_adjustment_h = (1 + total_effect_h)^(1/h) - 1，并截断到 ±max_annual_adjustment（高估为负、低估为正）",
+        "source": "data/valuation_snapshot.json（蛋卷基金指数估值 API 真实抓取，scripts/fetch_valuation.py）；手动修正见 data/valuation_config.json manual_overrides",
+        "assumption_note": "创业板指 399006 同时用于条件卫星触发判断；真实数据缺失时 pending_data，不触发条件卫星，估值调整按假设中性 0.50。当前真实分位偏低，若低估则按规则给出正增益（假设/模型推演，不是预测）。"
+      }
     },
     "科创50": {
       "display_name": "科创50（仅低估时条件卫星）",
@@ -222,7 +294,27 @@
       },
       "source": "科创50长期股息率、盈利增长、高波动与估值均值回归假设；仅在历史估值分位≤阈值时配置，正常/高估不配置（2027-01-01 整理）",
       "as_of": "2027-01-01",
-      "notes": "历史 2021-12~2026-12 年化约 -2.9%~-3.4%、年化波动约 34.1%、最大回撤约 55.5%、2026 约 -11.3%、夏普约 -0.14；与创业板指相关性约 0.85（高度同步，不互为分散）。高 Beta、高回撤，仅低估时小仓位卫星，历史数据不代表未来。"
+      "notes": "历史 2021-12~2026-12 年化约 -2.9%~-3.4%、年化波动约 34.1%、最大回撤约 55.5%、2026 约 -11.3%、夏普约 -0.14；与创业板指相关性约 0.85（高度同步，不互为分散）。高 Beta、高回撤，仅低估时小仓位卫星，历史数据不代表未来。",
+      "valuation_adjustment": {
+        "enabled": true,
+        "index_codes": [
+          "000688"
+        ],
+        "cross_check_indices": [],
+        "neutral_percentile": 0.5,
+        "full_reversion_impact": 0.35,
+        "horizon_sensitivity": {
+          "1": 0.05,
+          "3": 0.2,
+          "5": 0.45,
+          "10": 1.0
+        },
+        "max_annual_adjustment": 0.06,
+        "assumed_percentile": null,
+        "formula": "total_effect_h = -full_reversion_impact × clamp((percentile - neutral_percentile) / denom, -1, 1) × horizon_sensitivity[h]；annual_adjustment_h = (1 + total_effect_h)^(1/h) - 1，并截断到 ±max_annual_adjustment（高估为负、低估为正）",
+        "source": "data/valuation_snapshot.json（蛋卷基金指数估值 API 真实抓取，scripts/fetch_valuation.py）；手动修正见 data/valuation_config.json manual_overrides",
+        "assumption_note": "科创50 000688 同时用于条件卫星触发判断；真实数据缺失时 pending_data，不触发，估值调整按假设中性 0.50。"
+      }
     },
     "标普500": {
       "display_name": "标普500（S&P 500 指数）",
@@ -265,7 +357,29 @@
       },
       "source": "标普500长期股息率约 1.2%、名义盈利增长约 5%、估值均值回归假设；参考长期估值区间（2027-01-01 整理）",
       "as_of": "2027-01-01",
-      "notes": "当前美股估值偏高，基准情景已假定估值小幅回落并计入汇率风险折价；估值极端偏高时取区间下沿。"
+      "notes": "当前美股估值绝对水平偏高（PE/PB），真实分位（SP500 综合分位 0.523，截至 2026-12-30）为中性；基准情景已假定估值小幅回落并计入汇率风险折价；若高估 1 个标准差年化拖累约 2 个百分点（假设）。",
+      "valuation_adjustment": {
+        "enabled": true,
+        "index_codes": [
+          "SP500"
+        ],
+        "cross_check_indices": [
+          "NDX"
+        ],
+        "neutral_percentile": 0.5,
+        "full_reversion_impact": 0.35,
+        "horizon_sensitivity": {
+          "1": 0.05,
+          "3": 0.2,
+          "5": 0.45,
+          "10": 1.0
+        },
+        "max_annual_adjustment": 0.06,
+        "assumed_percentile": null,
+        "formula": "total_effect_h = -full_reversion_impact × clamp((percentile - neutral_percentile) / denom, -1, 1) × horizon_sensitivity[h]；annual_adjustment_h = (1 + total_effect_h)^(1/h) - 1，并截断到 ±max_annual_adjustment（高估为负、低估为正）",
+        "source": "data/valuation_snapshot.json（蛋卷基金指数估值 API 真实抓取，scripts/fetch_valuation.py）；手动修正见 data/valuation_config.json manual_overrides",
+        "assumption_note": "标普500 主口径 SP500；真实数据缺失时按假设中性 0.50；若美股高估 1 个标准差（分位约 0.85）10 年年化拖累约 -2.0 个百分点（假设条款，非预测）。"
+      }
     },
     "纳斯达克100": {
       "display_name": "纳斯达克100（Nasdaq-100 指数）",
@@ -308,7 +422,29 @@
       },
       "source": "纳斯达克100长期股息率约 0.6%、科技盈利增长约 7.5%、高估值均值回归假设（2027-01-01 整理）",
       "as_of": "2027-01-01",
-      "notes": "科技巨头高估值与集中度风险显著，利率上行与盈利不及预期时回撤可能很大；已计入汇率风险折价。"
+      "notes": "科技巨头高估值与集中度风险显著，利率上行与盈利不及预期时回撤可能很大；真实综合分位（NDX，截至 2026-12-30）为中性；已计入汇率风险折价与高估敏感性假设。",
+      "valuation_adjustment": {
+        "enabled": true,
+        "index_codes": [
+          "NDX"
+        ],
+        "cross_check_indices": [
+          "SP500"
+        ],
+        "neutral_percentile": 0.5,
+        "full_reversion_impact": 0.35,
+        "horizon_sensitivity": {
+          "1": 0.05,
+          "3": 0.2,
+          "5": 0.45,
+          "10": 1.0
+        },
+        "max_annual_adjustment": 0.06,
+        "assumed_percentile": null,
+        "formula": "total_effect_h = -full_reversion_impact × clamp((percentile - neutral_percentile) / denom, -1, 1) × horizon_sensitivity[h]；annual_adjustment_h = (1 + total_effect_h)^(1/h) - 1，并截断到 ±max_annual_adjustment（高估为负、低估为正）",
+        "source": "data/valuation_snapshot.json（蛋卷基金指数估值 API 真实抓取，scripts/fetch_valuation.py）；手动修正见 data/valuation_config.json manual_overrides",
+        "assumption_note": "纳斯达克100 主口径 NDX；真实数据缺失时按假设中性 0.50；若高估 1 个标准差（分位约 0.85）10 年年化拖累约 -2.0 个百分点（假设条款，非预测）。"
+      }
     },
     "海外指数": {
       "display_name": "海外指数（作为标普500/纳指100 的通用回退）",
@@ -351,7 +487,28 @@
       },
       "source": "通用海外指数回退假设，约 60% 标普500 + 40% 纳斯达克100 的加权（2027-01-01 整理）",
       "as_of": "2027-01-01",
-      "notes": "当组合只给出「海外指数」类别而未细分标普500/纳指100时使用；实际子类差异较大，建议细化配置。"
+      "notes": "当组合只给出「海外指数」类别而未细分标普500/纳指100时使用；实际子类差异较大，建议细化配置。",
+      "valuation_adjustment": {
+        "enabled": true,
+        "index_codes": [
+          "SP500",
+          "NDX"
+        ],
+        "cross_check_indices": [],
+        "neutral_percentile": 0.5,
+        "full_reversion_impact": 0.35,
+        "horizon_sensitivity": {
+          "1": 0.05,
+          "3": 0.2,
+          "5": 0.45,
+          "10": 1.0
+        },
+        "max_annual_adjustment": 0.06,
+        "assumed_percentile": null,
+        "formula": "total_effect_h = -full_reversion_impact × clamp((percentile - neutral_percentile) / denom, -1, 1) × horizon_sensitivity[h]；annual_adjustment_h = (1 + total_effect_h)^(1/h) - 1，并截断到 ±max_annual_adjustment（高估为负、低估为正）",
+        "source": "data/valuation_snapshot.json（蛋卷基金指数估值 API 真实抓取，scripts/fetch_valuation.py）；手动修正见 data/valuation_config.json manual_overrides",
+        "assumption_note": "通用海外回退取 SP500 与 NDX 真实分位均值；若均缺失则按假设中性 0.50；高估 1 个标准差年化拖累约 -2.0 个百分点（假设）。"
+      }
     },
     "债券指数": {
       "display_name": "债券指数（国债/信用债/债券指数基金）",
@@ -394,7 +551,24 @@
       },
       "source": "中国债券指数长期到期收益率约 2.5%–3.5% 区间假设（2027-01-01 整理）",
       "as_of": "2027-01-01",
-      "notes": "以 YTM 作为核心收益来源，利率变化带来资本利得/损失；未单独填 dividend_yield/earnings_growth（不适用于债券）。"
+      "notes": "以 YTM 作为核心收益来源，利率变化带来资本利得/损失；未单独填 dividend_yield/earnings_growth（不适用于债券）。",
+      "valuation_adjustment": {
+        "enabled": false,
+        "index_codes": [],
+        "neutral_percentile": 0.5,
+        "full_reversion_impact": 0.0,
+        "horizon_sensitivity": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.0,
+          "10": 0.0
+        },
+        "max_annual_adjustment": 0.0,
+        "assumed_percentile": null,
+        "formula": "不适用：债券/货币收益来自 YTM/货币市场利率，不应用权益估值分位调整",
+        "source": "不适用",
+        "assumption_note": "债券/货币不应用估值分位均值回归调整；其收益由 YTM/货币市场利率与利率变化决定。"
+      }
     },
     "货币指数": {
       "display_name": "货币/同业存单指数（货币 ETF、同业存单指数基金）",
@@ -437,16 +611,114 @@
       },
       "source": "货币市场/同业存单利率长期 1.5%–2.0% 假设（2027-01-01 整理）",
       "as_of": "2027-01-01",
-      "notes": "以 yield_to_maturity 表示货币市场收益率；实际收益随政策利率变化。"
+      "notes": "以 yield_to_maturity 表示货币市场收益率；实际收益随政策利率变化。",
+      "valuation_adjustment": {
+        "enabled": false,
+        "index_codes": [],
+        "neutral_percentile": 0.5,
+        "full_reversion_impact": 0.0,
+        "horizon_sensitivity": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.0,
+          "10": 0.0
+        },
+        "max_annual_adjustment": 0.0,
+        "assumed_percentile": null,
+        "formula": "不适用：债券/货币收益来自 YTM/货币市场利率，不应用权益估值分位调整",
+        "source": "不适用",
+        "assumption_note": "债券/货币不应用估值分位均值回归调整；其收益由 YTM/货币市场利率与利率变化决定。"
+      }
+    },
+    "黄金指数": {
+      "display_name": "黄金指数（华安黄金ETF 518880 / 黄金9999）",
+      "asset_class": "gold",
+      "volatility": 0.18,
+      "building_blocks": {
+        "dividend_yield": null,
+        "earnings_growth": null,
+        "valuation_change": {
+          "bear": -0.01,
+          "base": 0.0,
+          "bull": 0.01
+        },
+        "yield_to_maturity": null,
+        "real_return": 0.005,
+        "inflation": null,
+        "risk_discount": {
+          "bear": -0.003,
+          "base": -0.003,
+          "bull": -0.003
+        }
+      },
+      "scenarios": {
+        "bear": {
+          "expected_return": 0.015,
+          "rationale": "无现金流；长期名义年化假设 1.5%（实际利率上行/美元走强/央行购金放缓情景，假设非预测）"
+        },
+        "base": {
+          "expected_return": 0.025,
+          "rationale": "无现金流；长期名义年化假设 2.5%（实际利率/通胀/央行购金/美元周期综合，假设非预测）"
+        },
+        "bull": {
+          "expected_return": 0.035,
+          "rationale": "无现金流；长期名义年化假设 3.5%（实际利率下行/避险与央行购金需求增强，假设非预测）"
+        }
+      },
+      "expected_return_range": {
+        "min": 0.015,
+        "max": 0.035
+      },
+      "source": "长期名义年化 1.5%-3.5% 透明假设（无股息/利息/盈利，非预测）；波动率与相关性用真实 NAV 数据估计（518880 2016-01-04~2026-12-31 或 2022-2026 历史窗口）",
+      "as_of": "2027-01-01",
+      "notes": "黄金不产生股息/利息、无 PE 估值，不应用 PE/PB 估值分位均值回归；2022–2026 真实年化约 +15.0%、波动约 18.5%、最大回撤约 39.4%、2026 约 -21.7%（历史不代表未来，不能线性外推）。仅作 10a/10c 的 5% 小仓位尾部风险/抗通胀分散，不重仓不追高；与实际利率、美元周期、央行购金与地缘避险高度相关。",
+      "valuation_adjustment": {
+        "enabled": false,
+        "index_codes": [],
+        "neutral_percentile": 0.5,
+        "full_reversion_impact": 0.0,
+        "horizon_sensitivity": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.0,
+          "10": 0.0
+        },
+        "max_annual_adjustment": 0.0,
+        "assumed_percentile": null,
+        "formula": "不适用：黄金无盈利、无 PE/PB，不应用估值分位均值回归；仅用透明长期名义年化假设与历史波动/相关性",
+        "source": "valuation_snapshot.json 标注 not_applicable（不适用 PE/PB，按实际利率/央行购金/美元周期另行跟踪）",
+        "assumption_note": "黄金按长期名义年化 2.5% 中枢（1.5%-3.5% 情景）假设，明确不是预测；不编造 PE/PB/估值分位。"
+      }
     }
   },
   "risk_notes": [
+    "历史 2022–2026 是红利与美股相对顺风的窗口：不能把这段高收益线性外推到 10 年；红利真实估值分位处于高估（上证红利 000015、中证红利 000922、红利低波 H30269 均 >= 0.70），10 年预测已计入估值均值回归拖累。",
     "创业板指/科创50 历史波动约 32%-34%、最大回撤约 55%，长期从高点买入可能亏钱；仅估值历史分位≤30% 低估时小仓位配置，未触发时权重转入货币指数。",
     "老龄化与人口结构变化可能压低长期盈利增速与均衡利率。",
     "地缘政治、贸易摩擦与汇率波动可能带来额外风险折价与短期大幅波动。",
-    "估值数据具有滞后性，且高估值可能长期持续；估值均值回归的时点与幅度均不确定；当前估值快照待接入真实数据源。",
-    "模型假设会随宏观环境变化，应定期（如每季度）更新本文件或通过 CLI 覆盖。",
-    "上述假设为长期情景，不保证未来实现；概率推演不是预测或承诺，不构成投资建议。"
+    "估值数据具有滞后性，且高估值可能长期持续；估值均值回归的时点与幅度均不确定；当前估值快照来自蛋卷基金公开 API（真实抓取），若抓取失败/manual_overrides 缺失则为 pending_data，按中性/不调整处理并在页面如实标注。",
+    "模型假设会随宏观环境变化，应定期（如每季度）更新本文件、重跑 scripts/fetch_valuation.py 或通过 CLI 覆盖。",
+    "上述假设为长期情景，不保证未来实现；概率推演不是预测或承诺，不构成投资建议。",
+    "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。"
   ],
-  "universe_note": "前瞻假设仅覆盖用户偏好资产：红利、海外（纳指100/标普500）、债券、货币，以及仅在低估时配置的创业板指/科创50条件卫星；A股宽基与黄金已移除。创业板/科创50 历史高波动高回撤且相关性约0.85，模型默认在未触发低估时将其权重转入货币指数。"
+  "universe_note": "前瞻假设覆盖用户偏好资产：红利、海外（纳指100/标普500）、债券、货币、黄金（518880，仅 10a/10c 5% 小仓位避险卫星），以及仅在低估时配置的创业板指/科创50条件卫星；A股宽基已移除。黄金无现金流、无 PE 估值，采用透明长期名义年化假设与真实历史波动/相关性。",
+  "valuation_scenarios": {
+    "default_mode": "mean_reversion",
+    "modes": {
+      "base": {
+        "label": "基准情景（仅 building blocks，不额外叠加当前分位回归）",
+        "percentile_policy": "none"
+      },
+      "mean_reversion": {
+        "label": "估值回归情景（当前真实估值分位按期限敏感度向 50% 中位回归）",
+        "percentile_policy": "snapshot"
+      },
+      "undervalued": {
+        "label": "低估情景（假设各风险资产估值分位降至 25% 低估，敏感性情景不是预测）",
+        "percentile_policy": "fixed",
+        "percentile_override": 0.25
+      }
+    },
+    "note": "基准情景与估值回归情景的差异来自真实估值分位（蛋卷基金指数估值 API，截至 2026-12-31/12-30）；低估情景为假设敏感性分析：假设各风险资产分位同时降至 25%，用于展示估值均值回归对 10 年概率的影响，不是对未来行情的预测。对无真实估值的资产，使用 assumed_percentile 或按中性处理并标注假设。"
+  }
 }

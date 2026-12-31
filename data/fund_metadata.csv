@@ -1,4 +1,4 @@
-fund_code,name,category,sub_type,is_index,tracking_index,inception_date,scale_billion,fee_rate_pct,manager_name,manager_tenure_years,manager_fund_count,company,tracking_error_pct,institutional_holding_pct,turnover_pct,premium_discount_pct,fund_type,management_fee_pct,custody_fee_pct,sales_service_fee_pct
+﻿fund_code,name,category,sub_type,is_index,tracking_index,inception_date,scale_billion,fee_rate_pct,manager_name,manager_tenure_years,manager_fund_count,company,tracking_error_pct,institutional_holding_pct,turnover_pct,premium_discount_pct,fund_type,management_fee_pct,custody_fee_pct,sales_service_fee_pct
 510880,红利ETF华泰柏瑞,红利指数,上证红利,true,上证红利指数,2006-11-17,188.56,0.6,柳军,17.59,35,华泰柏瑞基金,5.232,26.33,,5.498,指数型-股票,0.5,0.1,0.0
 512890,红利低波ETF华泰柏瑞,红利指数,红利低波,true,中证红利低波动指数,2018-12-19,312.87,0.6,柳军,17.59,35,华泰柏瑞基金,,27.91,,-49.976,指数型-股票,0.5,0.1,0.0
 515080,中证红利ETF招商,红利指数,中证红利,true,中证红利指数,2019-11-28,112.68,0.3,王平,16.54,24,招商基金,3.04,31.45,,-22.321,指数型-股票,0.2,0.1,0.0
@@ -17,3 +17,4 @@ fund_code,name,category,sub_type,is_index,tracking_index,inception_date,scale_bi
 588000,科创50ETF华夏,科创板指数,科创50,true,上证科创板50成份指数,2020-09-28,941.29,0.2,荣膺,11.16,40,华夏基金,0.7,28.67,,43.939,指数型-股票,0.15,0.05,0.0
 588080,科创50ETF易方达,科创板指数,科创50,true,上证科创板50成份指数,2020-09-28,425.03,0.2,林伟斌,12.67,22,易方达基金,0.469,74.12,,41.201,指数型-股票,0.15,0.05,0.0
 588090,科创50ETF华泰柏瑞,科创板指数,科创50,true,上证科创板50成份指数,2020-09-28,51.21,0.6,柳军,17.59,35,华泰柏瑞基金,0.417,21.71,,43.194,指数型-股票,0.5,0.1,0.0
+518880,黄金ETF华安,黄金指数,黄金,true,黄金9999,2013-07-18,1026.16,0.6,许之彦,20.18,26,华安基金,,58.37,,164.922,指数型-其他,0.5,0.1,0.0

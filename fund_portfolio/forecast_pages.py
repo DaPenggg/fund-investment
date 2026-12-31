@@ -5,7 +5,8 @@
 
 生成 ``forecast.html`` 与 ``forecast.json``；同时提供 ``render_forecast_section_html``
 方便静态站点构建脚本把「预测/情景」板块内嵌到现有页面中。
-所有结果均基于 ``data/forward_assumptions.json`` 与本地 NAV 数据（真实数据接入后自动复用），
+所有结果均基于 ``data/forward_assumptions.json``、``data/valuation_snapshot.json`` 与本地
+真实 NAV 数据（默认 10 年 data/fund_universe_nav_10y.csv，不足处回退 5 年/假设），
 视角固定为 2027-01-01，概率推演不是预测或承诺，不构成投资建议。
 """
 
@@ -18,6 +19,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from .forecast import DISCLAIMER, build_forecast, load_forward_assumptions
+from .history_cycle import build_cycle_analysis, render_cycle_section_html
 from .model_portfolios import load_model_library
 from .preference import (
     CONDITIONAL_NOTE,
@@ -29,6 +31,12 @@ from .preference import (
 from .valuation import evaluate_valuation
 
 SCENARIO_LABELS = {"bull": "乐观 bull", "base": "基准 base", "bear": "保守 bear"}
+VALUATION_MODE_ORDER = ("base", "mean_reversion", "undervalued")
+VALUATION_MODE_LABELS = {
+    "base": "基准情景（仅 building blocks，不额外叠加分位回归）",
+    "mean_reversion": "估值回归情景（当前真实分位→10 年回归 50% 中位）",
+    "undervalued": "低估情景（假设各风险资产分位降至 25%）",
+}
 
 
 def _fmt_pct(value: Any, digits: int = 1) -> str:
@@ -39,21 +47,55 @@ def _fmt_pct(value: Any, digits: int = 1) -> str:
     return f"{number * 100:.{digits}f}%"
 
 
+def _fmt_pct_signed(value: Any, digits: int = 2) -> str:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return "-"
+    return f"{number * 100:+.{digits}f}%"
+
+
 def _esc(value: Any) -> str:
     return html.escape("" if value is None else str(value))
 
 
+def _horizon_scenario_payload(result: Mapping[str, Any], mode: str, year: int) -> dict[str, Any]:
+    horizon = (result.get("horizons") or {}).get(str(year), {})
+    ann = horizon.get("annualized_return", {})
+    cum = horizon.get("cumulative_return", {})
+    probs = horizon.get("target_probabilities", {})
+    mdd = horizon.get("max_drawdown", {})
+    model = result.get("model", {})
+    return {
+        "model_id": model.get("id"),
+        "model_name": model.get("name"),
+        "mode": mode,
+        "year": year,
+        "expected_return_by_horizon": (result.get("expected_annual_return_by_horizon") or {}).get(str(year)),
+        "annualized_return": dict(ann),
+        "cumulative_return": dict(cum),
+        "target_probabilities": dict(probs),
+        "loss_probability": horizon.get("loss_probability"),
+        "below_principal_probability": horizon.get("below_principal_probability", horizon.get("loss_probability")),
+        "max_drawdown": dict(mdd),
+        "portfolio_adjustment": ((result.get("valuation_adjustment") or {}).get("portfolio_adjustment_by_year") or {}).get(str(year)),
+    }
+
+
 def build_forecast_payload(
     *,
-    years: Sequence[int] = (1, 3, 5),
-    runs: int = 2000,
+    years: Sequence[int] = (1, 3, 5, 10),
+    runs: int = 4000,
     seed: int = 42,
     assumptions_path: str | Path | None = None,
     nav_path: str | Path | None = None,
     metadata_path: str | Path | None = None,
     model_ids: Sequence[str] | None = None,
+    valuation_scenario_runs: int | None = None,
+    include_cycle: bool = True,
+    cycle_analysis: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """生成所有模型组合的前瞻预测静态数据。"""
+    """生成所有模型组合的前瞻预测静态数据（含 10 年、估值三情景与周期视角）。"""
     assumptions = load_forward_assumptions(assumptions_path)
     library = load_model_library()
     wanted = set(model_ids) if model_ids else None
@@ -62,27 +104,101 @@ def build_forecast_payload(
         for model in library.get("models", [])
         if wanted is None or str(model.get("id")) in wanted
     ]
+    years_list = [int(y) for y in years]
     results = [
         build_forecast(
             model_id=str(model["id"]),
             library=library,
             assumptions=assumptions,
-            years=list(years),
+            years=years_list,
             runs=runs,
             seed=seed,
             nav_path=nav_path,
             metadata_path=metadata_path,
+            valuation_mode="mean_reversion",
         )
         for model in models
     ]
+    valuation = evaluate_valuation()
+    scen_runs = int(valuation_scenario_runs or max(1200, min(2000, runs // 2)))
+    sensitivity_year = 10 if 10 in years_list else max(years_list)
+    by_mode: dict[str, list[dict[str, Any]]] = {}
+    # base: 不额外叠加分位回归（building blocks）；mean_reversion: 复用主结果；undervalued: 假设 25%
+    base_results = [
+        build_forecast(
+            model_id=str(model["id"]),
+            library=library,
+            assumptions=assumptions,
+            years=[sensitivity_year],
+            runs=scen_runs,
+            seed=seed,
+            nav_path=nav_path,
+            metadata_path=metadata_path,
+            valuation_mode="base",
+        )
+        for model in models
+    ]
+    undervalued_results = [
+        build_forecast(
+            model_id=str(model["id"]),
+            library=library,
+            assumptions=assumptions,
+            years=[sensitivity_year],
+            runs=scen_runs,
+            seed=seed,
+            nav_path=nav_path,
+            metadata_path=metadata_path,
+            valuation_mode="undervalued",
+        )
+        for model in models
+    ]
+    by_mode["base"] = [
+        _horizon_scenario_payload(result, "base", sensitivity_year) for result in base_results
+    ]
+    by_mode["mean_reversion"] = [
+        _horizon_scenario_payload(result, "mean_reversion", sensitivity_year)
+        for result in results
+        if str(sensitivity_year) in (result.get("horizons") or {})
+    ]
+    by_mode["undervalued"] = [
+        _horizon_scenario_payload(result, "undervalued", sensitivity_year)
+        for result in undervalued_results
+    ]
+    valuation_scenarios = {
+        "year": sensitivity_year,
+        "runs": scen_runs,
+        "seed": seed,
+        "modes": {
+            mode: {
+                "label": VALUATION_MODE_LABELS.get(mode, mode),
+                "rows": by_mode.get(mode, []),
+            }
+            for mode in VALUATION_MODE_ORDER
+        },
+        "notes": (
+            "基准情景为 building-block 原始情景；估值回归情景使用 valuation_snapshot.json 真实 PE/PB 综合分位"
+            "（蛋卷基金指数估值 API，截至 2026-12-31/12-30）按期限敏感度向 50% 中位回归；"
+            "低估情景假设各风险资产分位降至 25%，为敏感性假设而非预测；"
+            "黄金无 PE/PB，不参与估值分位回归，仅用长期名义年化假设。"
+        ),
+    }
+    cycle_data = cycle_analysis
+    if cycle_data is None and include_cycle:
+        try:
+            cycle_data = build_cycle_analysis(library=library)
+        except Exception:
+            cycle_data = None
     return {
         "view": assumptions.get("as_of", "2027-01-01"),
         "assumptions_as_of": assumptions.get("as_of"),
-        "years": list(years),
+        "years": years_list,
         "runs": runs,
         "seed": seed,
+        "valuation_scenario_runs": scen_runs,
         "models": results,
-        "valuation": evaluate_valuation(),
+        "valuation": valuation,
+        "valuation_scenarios": valuation_scenarios,
+        "cycle_analysis": cycle_data,
         "preference_note": PREFERENCE_NOTE,
         "conditional_note": CONDITIONAL_NOTE,
         "real_data_reference": {
@@ -96,26 +212,169 @@ def build_forecast_payload(
     }
 
 
+def _render_valuation_snapshot_html(valuation: Mapping[str, Any]) -> str:
+    indices = valuation.get("indices") or {}
+    if not indices:
+        return ""
+    parts = ['<h3 class="subsection-title">真实估值快照与红利高估核实（来源/日期/原始值）</h3>']
+    if valuation.get("dividend_high_valuation_confirmed"):
+        codes = "、".join(valuation.get("high_valuation_dividend_codes") or [])
+        parts.append(
+            '<div class="note"><strong>真实数据核实：红利当前处于高估（{}</strong>）。'
+            ' 用户提示「现在红利高估」得到真实历史估值分位支持；页面提示：红利估值分位较高，'
+            '新增资金可分批/降低红利追高比例，等待估值回归；不擅自改 5 套模型目标权重。'
+            ' 历史估值分位不代表未来，高估可能持续，均值回归时点不确定。</div>'.format(_esc(codes))
+        )
+    else:
+        parts.append(
+            '<div class="note"><strong>红利高估未能用真实估值数据核实（或数据 pending_data）</strong>：'
+            '按用户提示作为可配置情景处理，不编造估值；可在 data/valuation_config.json 的 manual_overrides 手动填写。</div>'
+        )
+    parts.append(
+        '<p class="muted small">分位口径：' + _esc(valuation.get("percentile_convention") or "percentile 为 0-1 历史估值分位（0=低估，1=高估）")
+        + "。数据源：" + _esc(valuation.get("source") or "-")
+        + "；快照日期 " + _esc(valuation.get("as_of") or "-") + "；抓取时间 " + _esc(valuation.get("fetched_at") or "-") + "。</p>"
+    )
+    parts.append(
+        '<div class="table-wrap"><table><thead><tr>'
+        "<th>指数</th><th>类别</th><th class=\"num\">PE</th><th class=\"num\">PB</th>"
+        "<th class=\"num\">PE 分位</th><th class=\"num\">PB 分位</th><th class=\"num\">综合分位(0-1)</th>"
+        "<th>估值状态</th><th>as_of</th><th>来源/备注</th>"
+        "</tr></thead><tbody>"
+    )
+    for code, info in indices.items():
+        pct = info.get("percentile")
+        parts.append(
+            "<tr>"
+            f"<td><strong>{_esc(info.get('index_name'))}</strong> <span class=\"muted small\">{_esc(code)}</span></td>"
+            f"<td>{_esc('条件卫星' if info.get('conditional') else (info.get('kind') or '-'))}</td>"
+            f"<td class=\"num\">{_esc(info.get('pe') if info.get('pe') is not None else 'N/A')}</td>"
+            f"<td class=\"num\">{_esc(info.get('pb') if info.get('pb') is not None else 'N/A')}</td>"
+            f"<td class=\"num\">{_fmt_pct(info.get('pe_percentile'), 1) if info.get('pe_percentile') is not None else 'N/A'}</td>"
+            f"<td class=\"num\">{_fmt_pct(info.get('pb_percentile'), 1) if info.get('pb_percentile') is not None else 'N/A'}</td>"
+            f"<td class=\"num\">{_fmt_pct(pct, 1) if pct is not None else 'N/A'}</td>"
+            f"<td>{_esc(info.get('label'))}</td>"
+            f"<td>{_esc(info.get('as_of') or '-')}</td>"
+            f"<td class=\"small\">{_esc(info.get('source') or '-')}</td>"
+            "</tr>"
+        )
+    parts.append("</tbody></table></div>")
+    parts.append(
+        '<p class="muted small">条件卫星规则保持不变：创业板指（399006）/科创50（000688）历史估值分位 ≤ 30% 时配置，'
+        '未触发/高估/pending 时权重转入货币指数。当前真实数据：'
+        + _esc("；".join(
+            f"{info.get('index_name')} {info.get('label')}（分位 {_fmt_pct(info.get('percentile'), 1)}）"
+            for info in indices.values() if info.get("conditional")
+        ))
+        + '。</p>'
+    )
+    return "\n".join(parts)
+
+
+def _render_valuation_adjustment_html(first_result: Mapping[str, Any]) -> str:
+    val_adj = first_result.get("valuation_adjustment") or {}
+    assets = val_adj.get("assets") or {}
+    parts = ['<h3 class="subsection-title">估值均值回归调整（透明公式，可配置于 data/forward_assumptions.json）</h3>']
+    parts.append(
+        '<div class="note"><strong>公式：</strong>' + _esc(val_adj.get("formula") or "")
+        + '<br><strong>说明：</strong>' + _esc(val_adj.get("note") or "")
+        + '<br>10 年预测对假设高度敏感，不是承诺；估值回归时点与幅度不确定，高估可能长期持续。</div>'
+    )
+    parts.append(
+        '<div class="table-wrap"><table><thead><tr>'
+        "<th>资产</th><th class=\"num\">权重</th><th class=\"num\">当前分位</th><th>分位来源/状态</th>"
+        "<th>as_of</th><th class=\"num\">1 年调整</th><th class=\"num\">3 年</th><th class=\"num\">5 年</th>"
+        "<th class=\"num\">10 年调整</th><th>假设/备注</th>"
+        "</tr></thead><tbody>"
+    )
+    for key, detail in assets.items():
+        adj = detail.get("adjustment_by_year") or {}
+        pct = detail.get("percentile")
+        parts.append(
+            "<tr>"
+            f"<td><strong>{_esc(key)}</strong><div class=\"muted small\">{_esc(detail.get('display_name'))}</div></td>"
+            f"<td class=\"num\">{_fmt_pct(detail.get('weight'), 0)}</td>"
+            f"<td class=\"num\">{_fmt_pct(pct, 1) if pct is not None else 'N/A'}</td>"
+            f"<td class=\"small\">{_esc(detail.get('state_label'))} / {_esc(detail.get('percentile_source'))}<div class=\"muted\">{_esc(detail.get('source'))}</div></td>"
+            f"<td class=\"small\">{_esc(detail.get('as_of') or '-')}</td>"
+            f"<td class=\"num\">{_fmt_pct_signed(adj.get('1'), 2)}</td>"
+            f"<td class=\"num\">{_fmt_pct_signed(adj.get('3'), 2)}</td>"
+            f"<td class=\"num\">{_fmt_pct_signed(adj.get('5'), 2)}</td>"
+            f"<td class=\"num\"><strong>{_fmt_pct_signed(adj.get('10'), 2)}</strong></td>"
+            f"<td class=\"small\">{_esc(detail.get('assumption_note'))}</td>"
+            "</tr>"
+        )
+    parts.append("</tbody></table></div>")
+    return "\n".join(parts)
+
+
+def _render_valuation_scenarios_html(payload: Mapping[str, Any]) -> str:
+    scenarios = payload.get("valuation_scenarios") or {}
+    modes = scenarios.get("modes") or {}
+    year = scenarios.get("year", 10)
+    if not modes:
+        return ""
+    parts = [
+        f'<h3 class="subsection-title">估值三情景敏感性：5 套模型持有 {year} 年 P(≥6%/8%/10%) 影响（基准 vs 估值回归 vs 低估）</h3>'
+    ]
+    parts.append(
+        '<div class="note">基准 = 仅 building blocks；估值回归 = 当前真实分位按期限敏感度回归 50% 中位'
+        '（红利高估拖累、创业板/科创50 按真实分位、美股按真实分位、黄金无 PE 不调整）；'
+        '低估 = 假设各风险资产分位降至 25% 的敏感性情景（不是预测）。'
+        f' 模拟 {_esc(scenarios.get("runs"))} 次，seed={_esc(scenarios.get("seed"))}。</div>'
+    )
+    parts.append(
+        '<div class="table-wrap"><table><thead><tr>'
+        "<th>模型</th><th>估值情景</th><th class=\"num\">10 年预期年化</th><th class=\"num\">年化中位</th>"
+        "<th class=\"num\">年化 p5~p95</th><th class=\"num\">P(≥6%)</th><th class=\"num\">P(≥8%)</th>"
+        "<th class=\"num\">P(≥10%)</th><th class=\"num\">10 年末低于本金概率</th><th class=\"num\">组合估值调整</th>"
+        "</tr></thead><tbody>"
+    )
+    for mode in VALUATION_MODE_ORDER:
+        info = modes.get(mode) or {}
+        for row in info.get("rows") or []:
+            ann = row.get("annualized_return") or {}
+            probs = row.get("target_probabilities") or {}
+            parts.append(
+                "<tr>"
+                f"<td><strong>{_esc(row.get('model_id'))}</strong> {_esc(row.get('model_name'))}</td>"
+                f"<td>{_esc(VALUATION_MODE_LABELS.get(mode, info.get('label') or mode))}</td>"
+                f"<td class=\"num\">{_fmt_pct(row.get('expected_return_by_horizon'), 2)}</td>"
+                f"<td class=\"num\">{_fmt_pct(ann.get('p50'), 1)}</td>"
+                f"<td class=\"num\">{_fmt_pct(ann.get('p5'), 1)} ~ {_fmt_pct(ann.get('p95'), 1)}</td>"
+                f"<td class=\"num\">{_fmt_pct(probs.get('6%'), 1)}</td>"
+                f"<td class=\"num\">{_fmt_pct(probs.get('8%'), 1)}</td>"
+                f"<td class=\"num\">{_fmt_pct(probs.get('10%'), 1)}</td>"
+                f"<td class=\"num\">{_fmt_pct(row.get('below_principal_probability'), 1)}</td>"
+                f"<td class=\"num\">{_fmt_pct_signed(row.get('portfolio_adjustment'), 2)}</td>"
+                "</tr>"
+            )
+    parts.append("</tbody></table></div>")
+    parts.append(f'<p class="muted small">{_esc(scenarios.get("notes"))}</p>')
+    return "\n".join(parts)
+
+
 def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
     """渲染可内嵌的「前瞻预测 / 情景与概率」HTML 板块（不含外部依赖）。"""
     results = list(payload.get("models", []))
-    years = list(payload.get("years", [5]))
+    years = list(payload.get("years", [1, 3, 5, 10]))
     if not results:
         return '<section class="card"><h2>前瞻预测</h2><p class="muted">暂无预测数据。</p></section>'
-    horizon_years = [year for year in years if year in results[0].get("horizons", {})]
+    horizon_years = [year for year in years if str(year) in results[0].get("horizons", {})]
     if not horizon_years:
-        horizon_years = [5]
+        horizon_years = [max(years) if years else 10]
     primary_year = max(horizon_years)
     parts: list[str] = []
     parts.append('<section class="card" id="forecast">')
     parts.append(
-        '<div class="section-head"><div><h2>前瞻预测 / 情景与概率</h2>'
-        f'<p>2027-01-01 前瞻视角 · 透明收益 building blocks + 历史波动/相关性（不足用假设）+ Student-t 肥尾蒙特卡洛 · '
+        '<div class="section-head"><div><h2>前瞻预测 / 情景与概率（1 / 3 / 5 / 10 年）</h2>'
+        f'<p>2027-01-01 前瞻视角 · 透明收益 building blocks + 估值分位均值回归 + 10 年真实 NAV 波动/相关性（不足用假设）+ Student-t 肥尾蒙特卡洛 · '
         f'模拟 {int(payload.get("runs", 0))} 次，seed={_esc(payload.get("seed"))}</p></div></div>'
     )
     parts.append(
-        '<div class="note">概率推演基于假设，不是对未来收益的预测或承诺，不构成投资建议；'
-        "历史 NAV 表现与前瞻假设分开表述，不混淆。实际收益可能大幅偏离甚至为负。</div>"
+        '<div class="note"><strong>10 年预测对假设高度敏感，不是承诺。</strong> 概率推演基于假设，不是对未来收益的预测或承诺，'
+        "不构成投资建议；历史 NAV 表现与前瞻假设分开表述，不混淆。实际收益可能大幅偏离甚至为负。"
+        ' 历史 2022–2026 是红利/美股/黄金相对顺风的窗口，不能把短窗口高收益线性外推到 10 年。</div>'
     )
     parts.append(f'<p class="muted small">{_esc(payload.get("preference_note") or PREFERENCE_NOTE)}</p>')
     valuation = payload.get("valuation") or {}
@@ -126,34 +385,49 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
             + '<ul>'
         )
         for code, info in valuation["indices"].items():
+            if not info.get("conditional"):
+                continue
             percentile = info.get("percentile")
-            pct_text = _fmt_pct(percentile, 0) if percentile is not None else "待接入/未知"
+            pct_text = _fmt_pct(percentile, 0) if percentile is not None else "待数据/未知"
             parts.append(
                 "<li>"
                 + _esc(info.get("index_name"))
                 + f"（{_esc(code)}）：{_esc(info.get('label'))}；历史估值分位 {pct_text}，"
                 + f"阈值 ≤{_fmt_pct(info.get('threshold'), 0)}；未触发时转入{_esc(info.get('fallback_category') or '货币指数')}"
+                + f"（as_of {_esc(info.get('as_of') or '-')}）"
                 + "</li>"
             )
         parts.append("</ul></div>")
+    # 年份 tab（锚点）与各期限表格
+    parts.append('<div class="tabs">' + "".join(
+        f'<a href="#horizon-{year}">{year} 年</a>' for year in horizon_years
+    ) + '</div>')
     for year in horizon_years:
         year_key = str(year)
-        parts.append(f'<h3 class="subsection-title">持有 {year} 年预测对比（含 6%/10% 目标达标概率）</h3>')
+        parts.append(
+            f'<h3 class="subsection-title" id="horizon-{year}">持有 {year} 年预测对比（含 6%/8%/10% 达标概率与期末终值）</h3>'
+        )
         parts.append(
             '<div class="table-wrap"><table><thead><tr>'
-            "<th>模型</th><th>预期年化（bear~bull）</th><th class=\"num\">预期波动</th>"
-            "<th class=\"num\">年化 p5</th><th class=\"num\">年化中位 p50</th><th class=\"num\">年化 p95</th>"
-            "<th class=\"num\">P(年化≥6%)</th><th class=\"num\">P(年化≥10%)</th>"
-            "<th class=\"num\">亏损概率</th><th class=\"num\">最大回撤 p50/p95</th>"
+            "<th>模型</th><th>预期年化（bear~bull，building blocks）</th><th class=\"num\">含估值调整预期年化</th>"
+            "<th class=\"num\">预期波动</th><th class=\"num\">年化 p5</th><th class=\"num\">年化中位 p50</th>"
+            "<th class=\"num\">年化 p95</th><th class=\"num\">P(年化≥6%)</th><th class=\"num\">P(年化≥8%)</th>"
+            "<th class=\"num\">P(年化≥10%)</th><th class=\"num\">亏损概率</th><th class=\"num\">期末终值中位（本金=1）</th>"
+            "<th class=\"num\">最大回撤 p50/p95</th>"
             "</tr></thead><tbody>"
         )
         for result in results:
             model = result.get("model", {})
             horizon = result.get("horizons", {}).get(year_key, {})
             ann = horizon.get("annualized_return", {})
+            cum = horizon.get("cumulative_return", {})
             probs = horizon.get("target_probabilities", {})
             mdd = horizon.get("max_drawdown", {})
             er = result.get("expected_annual_return_range", {})
+            terminal_median = horizon.get("terminal_wealth", {}).get("p50")
+            if terminal_median is None and cum.get("p50") is not None:
+                terminal_median = 1.0 + float(cum.get("p50"))
+            adj_er = (result.get("expected_annual_return_by_horizon") or {}).get(year_key)
             parts.append(
                 "<tr>"
                 f"<td><strong>{_esc(model.get('id'))}</strong> {_esc(model.get('name'))}"
@@ -165,24 +439,32 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
                 )
                 + "</div></td>"
                 f"<td>{_fmt_pct(er.get('min'))} ~ {_fmt_pct(er.get('max'))}</td>"
+                f"<td class=\"num\">{_fmt_pct(adj_er, 2)}</td>"
                 f"<td class=\"num\">{_fmt_pct(result.get('expected_volatility'))}</td>"
                 f"<td class=\"num\">{_fmt_pct(ann.get('p5'))}</td>"
                 f"<td class=\"num\">{_fmt_pct(ann.get('p50'))}</td>"
                 f"<td class=\"num\">{_fmt_pct(ann.get('p95'))}</td>"
                 f"<td class=\"num\">{_fmt_pct(probs.get('6%'))}</td>"
+                f"<td class=\"num\">{_fmt_pct(probs.get('8%'))}</td>"
                 f"<td class=\"num\">{_fmt_pct(probs.get('10%'))}</td>"
-                f"<td class=\"num\">{_fmt_pct(horizon.get('loss_probability'))}</td>"
+                f"<td class=\"num\">{_fmt_pct(horizon.get('below_principal_probability', horizon.get('loss_probability')))}</td>"
+                f"<td class=\"num\">{('%.3f' % float(terminal_median)) if terminal_median is not None else '-'}</td>"
                 f"<td class=\"num\">{_fmt_pct(mdd.get('p50'))} / {_fmt_pct(mdd.get('p95'))}</td>"
                 "</tr>"
             )
         parts.append("</tbody></table></div>")
+    parts.append(_render_valuation_snapshot_html(valuation))
+    if results:
+        parts.append(_render_valuation_adjustment_html(results[0]))
+    if payload.get("valuation_scenarios"):
+        parts.append(_render_valuation_scenarios_html(payload))
     parts.append(
-        f'<h3 class="subsection-title">三情景结果（bull / base / bear，持有 {primary_year} 年）</h3>'
+        f'<h3 class="subsection-title">三情景结果（bull / base / bear，持有 {primary_year} 年，含估值调整）</h3>'
     )
     parts.append('<div class="table-wrap"><table><thead><tr>'
-                 "<th>模型</th><th>情景</th><th class=\"num\">权重</th><th class=\"num\">预期年化</th>"
-                 "<th class=\"num\">年化中位</th><th class=\"num\">累计中位</th>"
-                 "<th class=\"num\">P(≥6%)</th><th class=\"num\">P(≥10%)</th>"
+                 "<th>模型</th><th>情景</th><th class=\"num\">权重</th><th class=\"num\">building block 预期年化</th>"
+                 "<th class=\"num\">含估值调整预期年化</th><th class=\"num\">年化中位</th><th class=\"num\">累计中位</th>"
+                 "<th class=\"num\">P(≥6%)</th><th class=\"num\">P(≥8%)</th><th class=\"num\">P(≥10%)</th>"
                  "<th class=\"num\">最大回撤 p50</th></tr></thead><tbody>")
     for result in results:
         model = result.get("model", {})
@@ -193,15 +475,18 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
             cum = horizon.get("cumulative_return", {})
             probs = horizon.get("target_probabilities", {})
             mdd = horizon.get("max_drawdown", {})
+            adj_sc = (item.get("valuation_adjusted_expected_return_by_horizon") or {}).get(str(primary_year))
             parts.append(
                 "<tr>"
                 f"<td><strong>{_esc(model.get('id'))}</strong></td>"
                 f"<td>{_esc(SCENARIO_LABELS.get(scenario, scenario))}</td>"
                 f"<td class=\"num\">{_fmt_pct(item.get('weight'), 0)}</td>"
                 f"<td class=\"num\">{_fmt_pct(item.get('expected_return'), 2)}</td>"
+                f"<td class=\"num\">{_fmt_pct(adj_sc, 2)}</td>"
                 f"<td class=\"num\">{_fmt_pct(ann.get('p50'))}</td>"
                 f"<td class=\"num\">{_fmt_pct(cum.get('p50'))}</td>"
                 f"<td class=\"num\">{_fmt_pct(probs.get('6%'))}</td>"
+                f"<td class=\"num\">{_fmt_pct(probs.get('8%'))}</td>"
                 f"<td class=\"num\">{_fmt_pct(probs.get('10%'))}</td>"
                 f"<td class=\"num\">{_fmt_pct(mdd.get('p50'))}</td>"
                 "</tr>"
@@ -231,7 +516,11 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
                 "</tr>"
             )
         parts.append("</tbody></table></div>")
-    parts.append('<h3 class="subsection-title">前瞻收益假设与来源（2027-01-01）</h3>')
+    cycle = payload.get("cycle_analysis")
+    if isinstance(cycle, Mapping):
+        parts.append('<h3 class="subsection-title">10 年周期视角与短窗口偏差</h3>')
+        parts.append(render_cycle_section_html(cycle))
+    parts.append('<h3 class="subsection-title">前瞻收益假设与来源（2027-01-01，含黄金假设与估值调整说明）</h3>')
     first = results[0]
     parts.append('<div class="table-wrap"><table><thead><tr>'
                  "<th>资产类别/子类</th><th class=\"num\">基准年化</th><th class=\"num\">情景区间</th>"
@@ -265,7 +554,7 @@ def render_forecast_page(payload: Mapping[str, Any]) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>前瞻预测 / 情景与概率 · 基金投资研究</title>
+<title>前瞻预测 / 情景与概率（1/3/5/10 年）· 基金投资研究</title>
 <style>
 :root {{
   --bg:#f4f6fb; --surface:#ffffff; --surface-2:#f8fafc; --border:#e2e8f0;
@@ -288,6 +577,9 @@ body {{ margin:0; color:var(--text); font-family:-apple-system,BlinkMacSystemFon
 h2 {{ margin:0; font-size:20px; }}
 h3.subsection-title {{ margin:20px 0 8px; font-size:15px; }}
 .section-head p {{ margin:4px 0 1px; color:var(--muted); font-size:12px; }}
+.tabs {{ display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; }}
+.tabs a {{ background:var(--surface-2); border:1px solid var(--border); border-radius:999px; padding:5px 12px; color:var(--text); text-decoration:none; font-size:12.5px; }}
+.tabs a:hover {{ border-color:var(--accent); color:var(--accent); }}
 .note {{ border-radius:12px; padding:10px 14px; margin:12px 0 16px; background:var(--warn-bg); color:var(--warn); font-size:12.5px; }}
 .table-wrap {{ overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--surface); }}
 table {{ width:100%; border-collapse:collapse; font-size:12.5px; }}
@@ -305,8 +597,9 @@ tr:last-child td {{ border-bottom:none; }}
   <nav class="nav">
     <a href="index.html">首页</a>
     <a href="dashboard.html">静态仪表盘</a>
-    <a href="forecast.html" class="active">前瞻预测 / 情景</a>
+    <a href="forecast.html" class="active">前瞻预测 / 情景（1/3/5/10 年）</a>
     <a href="research.html">调研报告</a>
+    <a href="rsi-research.html">RSI 调研</a>
   </nav>
   {section}
 </div>
@@ -338,11 +631,11 @@ def write_forecast_pages(
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="生成前瞻预测静态页 forecast.html / forecast.json")
     parser.add_argument("--out-dir", default="site_dist", help="输出目录，默认 site_dist")
-    parser.add_argument("--years", nargs="+", type=int, default=[1, 3, 5], help="期限（年）")
-    parser.add_argument("--runs", type=int, default=2000, help="模拟次数")
+    parser.add_argument("--years", nargs="+", type=int, default=[1, 3, 5, 10], help="期限（年），默认 1 3 5 10")
+    parser.add_argument("--runs", type=int, default=4000, help="模拟次数，默认 4000")
     parser.add_argument("--seed", type=int, default=42, help="随机种子")
     parser.add_argument("--assumptions", default=None, help="前瞻假设文件")
-    parser.add_argument("--nav", default=None, help="NAV CSV")
+    parser.add_argument("--nav", default=None, help="NAV CSV（默认 10 年数据）")
     parser.add_argument("--metadata", default=None, help="元数据 CSV")
     args = parser.parse_args(argv)
     payload = build_forecast_payload(

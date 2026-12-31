@@ -92,7 +92,7 @@ def main() -> None:
         "start_date": start_date,
         "observations": len(common_dates),
         "total_assets": TOTAL_ASSETS,
-        "note": "真实指数基金偏好示例组合（红利/美股/债券/货币；创业板与科创50仅在低估时配置，当前估值数据待接入未触发）；仅研究演示，不构成投资建议；历史业绩不代表未来。",
+        "note": "真实指数基金偏好示例组合（红利/美股/债券/货币；创业板与科创50仅在低估时配置，示例组合不含条件卫星与黄金；条件卫星按真实估值动态触发）；仅研究演示，不构成投资建议；历史业绩不代表未来。",
         "funds": funds,
     }
     (DATA_DIR / "sample_portfolio.json").write_text(

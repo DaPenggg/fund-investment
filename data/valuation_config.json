@@ -1,21 +1,42 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "buy_percentile_threshold": 0.3,
+  "high_percentile_threshold": 0.7,
   "metric": "pe_pb_percentile",
   "percentile_range": [
     0.0,
     1.0
   ],
+  "percentile_convention": "percentile 为 0-1 历史估值综合分位（0=低估，1=高估）；快照中 = (pe_percentile + pb_percentile) / 2",
   "fallback_category": "货币指数",
   "valuation_indices": {
     "创业板指数": "399006",
-    "科创板指数": "000688"
+    "科创板指数": "000688",
+    "上证红利": "000015",
+    "中证红利": "000922",
+    "红利低波": "H30269",
+    "纳斯达克100": "NDX",
+    "标普500": "SP500"
   },
   "rules": [
     "percentile 为非空且在 [0,1] 且 <= buy_percentile_threshold 时视为低估，条件卫星目标权重生效",
-    "percentile > buy_percentile_threshold 视为高估/未低估，不配置，权重转入货币指数",
+    "percentile > buy_percentile_threshold 视为未低估/高估，条件卫星不配置，权重转入货币指数",
     "percentile 为空、status=pending_data 或数据缺失时视为未触发，不配置，权重转入货币指数",
-    "PE/PB/percentile 应来自真实估值数据源（如未来同花顺 MCP/天天基金），禁止编造"
+    "展示口径：percentile >= high_percentile_threshold 视为高估，<= buy_percentile_threshold 视为低估，其余为中性；待数据为 pending_data",
+    "PE/PB/percentile 应来自真实估值数据源（当前为蛋卷基金公开估值 API，scripts/fetch_valuation.py），禁止编造",
+    "手动修正：在 manual_overrides 中按指数代码填写 percentile（0-1）并必须提供 source 与 as_of；缺失/非法会校验报错"
   ],
-  "notes": "创业板指（399006）与科创50（000688）均只在低估时作为小仓位卫星；未触发时 fallback 到货币指数等待机会。"
+  "manual_overrides": {},
+  "manual_override_example": {
+    "000922": {
+      "percentile": 0.75,
+      "pe": 9.36,
+      "pb": 0.91,
+      "source": "同花顺 MCP 手动接入示例（仅示例，不生效；请填写真实来源）",
+      "as_of": "2026-12-31",
+      "status": "ok",
+      "note": "填入 manual_overrides 后覆盖 valuation_snapshot.json 对应条目；percentile 必须在 [0,1]"
+    }
+  },
+  "notes": "创业板指（399006）与科创50（000688）均只在低估时作为小仓位卫星；未触发时 fallback 到货币指数等待机会。红利/美股估值仅用于 10 年预测的估值均值回归调整与页面展示，不改变 5 套模型目标权重。"
 }

@@ -30,7 +30,8 @@ if str(ROOT) not in sys.path:
 from fund_portfolio.categories import INDEX_CATEGORIES
 from fund_portfolio.data import load_nav_csv, load_portfolio
 from fund_portfolio.evolution_dashboard import build_evolution_summary
-from fund_portfolio.forecast_pages import write_forecast_pages
+from fund_portfolio.forecast_pages import build_forecast_payload, render_forecast_section_html, write_forecast_pages
+from fund_portfolio.history_cycle import build_cycle_analysis, render_cycle_section_html
 from fund_portfolio.model_portfolios import export_model_portfolio, load_model_library
 from fund_portfolio.models import Fund, Portfolio
 from fund_portfolio.screening import (
@@ -396,6 +397,10 @@ def build_site_data() -> dict[str, Any]:
     static_data["valuation"] = evaluate_valuation()
     static_data["preference_note"] = PREFERENCE_NOTE
     static_data["conditional_note"] = CONDITIONAL_NOTE
+    try:
+        cycle_analysis = build_cycle_analysis(library=library, nav_path=ROOT / "data" / "fund_universe_nav_10y.csv")
+    except Exception as exc:
+        cycle_analysis = {"error": str(exc)}
 
     model_dashboards: dict[str, Any] = {}
     for model in library.get("models", []):
@@ -439,6 +444,7 @@ def build_site_data() -> dict[str, Any]:
         "static_data": static_data,
         "model_dashboards": model_dashboards,
         "evolution": evolution,
+        "cycle_analysis": cycle_analysis,
     }
 
 
@@ -517,9 +523,12 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         "<tr>"
         f"<td>{html.escape(str(info.get('index_name')))}（{html.escape(str(code))}）</td>"
         f"<td>{html.escape(str(info.get('label')))}</td>"
+        f"<td class=\"num\">{html.escape(str(info.get('pe')) if info.get('pe') is not None else 'N/A')}</td>"
+        f"<td class=\"num\">{html.escape(str(info.get('pb')) if info.get('pb') is not None else 'N/A')}</td>"
         f"<td class=\"num\">{html.escape(_format_pct(info.get('percentile')) if info.get('percentile') is not None else 'N/A')}</td>"
         f"<td class=\"num\">{html.escape(_format_pct(info.get('threshold')))}</td>"
-        f"<td>{html.escape(str(info.get('fallback_category') or '货币指数'))}</td>"
+        f"<td>{html.escape(str(info.get('fallback_category') or '不适用/仅展示'))}</td>"
+        f"<td class=\"small\">{html.escape(str(info.get('as_of') or '-'))}</td>"
         "</tr>"
         for code, info in (valuation_meta.get("indices") or {}).items()
     )
@@ -534,6 +543,10 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         "</tr>"
         for row in REAL_DATA_ROWS
     )
+    try:
+        cycle_section = render_cycle_section_html(bundle.get("cycle_analysis") or {})
+    except Exception:
+        cycle_section = ""
     body = f"""
 <main class="site-wrap">
   <section class="site-hero">
@@ -556,8 +569,8 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         <a class="btn" href="dashboard.html">打开静态仪表盘 →</a>
       </div>
       <div class="card">
-        <h3>🔮 前瞻预测 / 情景与概率</h3>
-        <p>2027-01-01 前瞻视角：透明收益 building blocks、真实数据协方差、Student-t 肥尾蒙特卡洛与 bull/base/bear 三情景、6%/10% 达标概率与目标规划。</p>
+        <h3>🔮 前瞻预测 / 情景与概率（1/3/5/10 年）</h3>
+        <p>2027-01-01 前瞻视角：透明收益 building blocks + 真实估值分位均值回归、10 年真实 NAV 协方差、Student-t 肥尾蒙特卡洛与 bull/base/bear 三情景、6%/8%/10% 达标概率、10 年终值分布与估值三情景敏感性。</p>
         <a class="btn" href="forecast.html">打开前瞻预测 →</a>
       </div>
       <div class="card">
@@ -602,14 +615,15 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   </div>
   <p class="doc-footer">全部模型只使用被动指数基金/ETF/指数联接/QDII 指数/债券指数/货币或同业存单指数，不配置主动管理型基金；预期收益、波动与最大回撤均为长期假设区间，不保证未来表现，不构成投资建议。</p>
 
-  <h2 class="section-title">用户偏好、条件卫星与真实数据结论</h2>
+  <h2 class="section-title">用户偏好、条件卫星、真实估值与黄金 5% 避险卫星</h2>
   <div class="card">
     <p>{html.escape(PREFERENCE_NOTE)}</p>
     <p>{html.escape(CONDITIONAL_NOTE)}</p>
-    <p class="doc-footer">当前估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(str(valuation_meta.get("source") or "-"))}</p>
+    <p class="doc-footer">当前估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(str(valuation_meta.get("source") or "-"))}<br>{html.escape(str(valuation_meta.get("percentile_convention") or ""))}</p>
+    <div class="note">真实估值数据核实：上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，均处于高估区间（≥70%）；10 年预测已计入估值均值回归拖累，新增资金可分批/降低红利追高比例，等待回归（不擅自改 5 套模型目标权重）。创业板指 399006 综合分位 9.1% 低估→条件卫星已触发 10%；科创50 000688 综合分位 43.6% 中性→未触发 5% 转入货币。黄金 518880 无 PE/PB，仅作 10a/10c 各 5% 小仓位避险卫星，不编造估值。</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>指数</th><th>状态</th><th class="num">历史估值分位</th><th class="num">阈值</th><th>未触发 fallback</th></tr></thead>
+        <thead><tr><th>指数</th><th>状态</th><th class="num">PE</th><th class="num">PB</th><th class="num">综合分位</th><th class="num">阈值</th><th>fallback/说明</th><th>as_of</th></tr></thead>
         <tbody>{valuation_rows}</tbody>
       </table>
     </div>
@@ -623,6 +637,9 @@ def build_index_html(bundle: dict[str, Any]) -> str:
       </table>
     </div>
   </div>
+
+  <h2 class="section-title">10 年周期视角（2016-01 ~ 2026-12 真实复权净值）</h2>
+  {cycle_section}
 
   <h2 class="section-title">指数基金池（{html.escape(str(bundle["fund_pool"].get("rule", "index_strict")))}，截至 {html.escape(str(bundle["fund_pool"].get("as_of", "-")))}）</h2>
   <div class="table-wrap">
@@ -660,7 +677,7 @@ python3 -m unittest discover -s tests -v</code></pre>
     return _html_page("基金投资研究 · 纯指数基金组合与 RSI 自我进化", body, "index.html")
 
 
-def build_doc_page(markdown_path: Path, title: str, active: str, extra_note: str = "") -> str:
+def build_doc_page(markdown_path: Path, title: str, active: str, extra_note: str = "", extra_html: str = "") -> str:
     markdown_text = markdown_path.read_text(encoding="utf-8")
     body_html = markdown_to_html(markdown_text)
     note_html = f'<div class="note">{html.escape(extra_note)}</div>' if extra_note else ""
@@ -691,6 +708,7 @@ def build_doc_page(markdown_path: Path, title: str, active: str, extra_note: str
   <div class="note">数据说明与免责声明：{html.escape(DATA_AS_OF_NOTE)}</div>
   {note_html}
   <article class="doc">{body_html}</article>
+  {extra_html}
   <p class="doc-footer">来源：{html.escape(str(markdown_path.relative_to(ROOT)))} · 静态站点由 scripts/build_pages.py 从仓库文档生成；仅用于研究学习，不构成投资建议。</p>
 </main>
 """
@@ -705,6 +723,11 @@ def build_static_site(out_dir: Path) -> dict[str, Any]:
         shutil.rmtree(out_path)
     out_path.mkdir(parents=True, exist_ok=True)
     bundle = build_site_data()
+    cycle_analysis = bundle.get("cycle_analysis") or {}
+    try:
+        cycle_section = render_cycle_section_html(cycle_analysis)
+    except Exception:
+        cycle_section = ""
 
     dashboard_html = render_dashboard_html(
         bundle["static_data"],
@@ -718,16 +741,25 @@ def build_static_site(out_dir: Path) -> dict[str, Any]:
     dashboard_html = dashboard_html.replace(
         '<div class="page">', site_nav("dashboard.html") + '\n<div class="page">', 1
     )
+    if cycle_section:
+        dashboard_html = dashboard_html.replace(
+            '<section class="card" id="evolution-section"',
+            cycle_section.replace('<section class="card" id="cycle-section">', '<section class="card" id="cycle-section">')
+            + '\n  <section class="card" id="evolution-section"',
+            1,
+        )
     (out_path / "dashboard.html").write_text(dashboard_html, encoding="utf-8")
     (out_path / "index.html").write_text(build_index_html(bundle), encoding="utf-8")
-    forecast_html, forecast_json = write_forecast_pages(
-        out_path, years=[1, 3, 5], runs=2000, seed=42
+    forecast_payload = build_forecast_payload(
+        years=[1, 3, 5, 10], runs=4000, seed=42, cycle_analysis=cycle_analysis
     )
+    forecast_html, forecast_json = write_forecast_pages(out_path, payload=forecast_payload)
     (out_path / "research.html").write_text(
         build_doc_page(
             ROOT / "docs" / "research.md",
             "基金组合相关项目调研 · fund-investment",
             "research.html",
+            extra_html=cycle_section + '<div class="note">前瞻预测 1/3/5/10 年、估值均值回归三情景与 10 年周期数据见 <a href="forecast.html">forecast.html</a>；模型与估值规则见 docs/fund-selection.md、docs/forward-looking.md。</div>',
         ),
         encoding="utf-8",
     )
