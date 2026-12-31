@@ -16,7 +16,36 @@
         "id": "6a",
         "name": "稳健红利固收+",
         "target_annual_return": 6,
-        "risk_level": "稳健"
+        "risk_level": "稳健",
+        "target_tier_label": "目标档位 6%（命名/目标，非承诺）",
+        "current_forecast": {
+          "as_of": "2027-01-01",
+          "horizon_years": 10,
+          "runs": 4000,
+          "seed": 42,
+          "scenario": "mean_reversion",
+          "scenario_label": "当前估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入）",
+          "target_annual_return": 6.0,
+          "expected_annual_return": 0.03660294,
+          "annualized_p5": 0.00252729,
+          "annualized_p50": 0.03491655,
+          "annualized_p95": 0.06767278,
+          "prob_target": 0.1031875,
+          "prob_target_label": "P(≥目标档位 6%)",
+          "prob_below_principal": 0.0374375,
+          "max_drawdown_p50": 0.10170375,
+          "max_drawdown_p95": 0.19613729,
+          "expected_volatility": 0.0580517,
+          "backtest_10y": {
+            "start": "2016-01-04",
+            "end": "2026-12-31",
+            "annualized_return": 0.03424218,
+            "annualized_volatility": 0.0389162,
+            "max_drawdown": 0.05366927
+          },
+          "summary_text": "目标档位 6% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 3.5% 附近（p5~p95 0.3%~6.8%，P(≥目标档位) 10.3%）；仅顺风/低估情景下才接近目标。",
+          "note": "目标档位（模型名中的 6%/8%/10%）是命名/目标而非承诺；current_forecast 由 scripts/update_model_forecasts.py 从 10 年前瞻预测（含真实估值均值回归；美股不纳入）与 10 年真实回测自动生成，与 forecast.html / forecast.json 口径一致。"
+        }
       },
       "allocation": {
         "红利指数": 0.30000000000000004,
@@ -1265,7 +1294,36 @@
         "id": "8a",
         "name": "红利+美股平衡",
         "target_annual_return": 8,
-        "risk_level": "平衡"
+        "risk_level": "平衡",
+        "target_tier_label": "目标档位 8%（命名/目标，非承诺）",
+        "current_forecast": {
+          "as_of": "2027-01-01",
+          "horizon_years": 10,
+          "runs": 4000,
+          "seed": 42,
+          "scenario": "mean_reversion",
+          "scenario_label": "当前估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入）",
+          "target_annual_return": 8.0,
+          "expected_annual_return": 0.04261912,
+          "annualized_p5": -0.00215178,
+          "annualized_p50": 0.03980858,
+          "annualized_p95": 0.08230621,
+          "prob_target": 0.059875,
+          "prob_target_label": "P(≥目标档位 8%)",
+          "prob_below_principal": 0.060375,
+          "max_drawdown_p50": 0.13664329,
+          "max_drawdown_p95": 0.26220923,
+          "expected_volatility": 0.07528512,
+          "backtest_10y": {
+            "start": "2016-01-04",
+            "end": "2026-12-30",
+            "annualized_return": 0.06081572,
+            "annualized_volatility": 0.05424827,
+            "max_drawdown": 0.08260045
+          },
+          "summary_text": "目标档位 8% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 4.0% 附近（p5~p95 -0.2%~8.2%，P(≥目标档位) 6.0%）；仅顺风/低估情景下才接近目标。",
+          "note": "目标档位（模型名中的 6%/8%/10%）是命名/目标而非承诺；current_forecast 由 scripts/update_model_forecasts.py 从 10 年前瞻预测（含真实估值均值回归；美股不纳入）与 10 年真实回测自动生成，与 forecast.html / forecast.json 口径一致。"
+        }
       },
       "allocation": {
         "红利指数": 0.25000000000000006,
@@ -2848,7 +2906,36 @@
         "id": "10a",
         "name": "红利+低估成长+美股",
         "target_annual_return": 10,
-        "risk_level": "进取"
+        "risk_level": "进取",
+        "target_tier_label": "目标档位 10%（命名/目标，非承诺）",
+        "current_forecast": {
+          "as_of": "2027-01-01",
+          "horizon_years": 10,
+          "runs": 4000,
+          "seed": 42,
+          "scenario": "mean_reversion",
+          "scenario_label": "当前估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入）",
+          "target_annual_return": 10.0,
+          "expected_annual_return": 0.05296878,
+          "annualized_p5": -0.01755372,
+          "annualized_p50": 0.04622422,
+          "annualized_p95": 0.11209043,
+          "prob_target": 0.08825,
+          "prob_target_label": "P(≥目标档位 10%)",
+          "prob_below_principal": 0.1146875,
+          "max_drawdown_p50": 0.22158218,
+          "max_drawdown_p95": 0.41126416,
+          "expected_volatility": 0.11523042,
+          "backtest_10y": {
+            "start": "2016-01-04",
+            "end": "2026-12-30",
+            "annualized_return": 0.08479279,
+            "annualized_volatility": 0.09380181,
+            "max_drawdown": 0.15058925
+          },
+          "summary_text": "目标档位 10% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 4.6% 附近（p5~p95 -1.8%~11.2%，P(≥目标档位) 8.8%）；仅顺风/低估情景下才接近目标。",
+          "note": "目标档位（模型名中的 6%/8%/10%）是命名/目标而非承诺；current_forecast 由 scripts/update_model_forecasts.py 从 10 年前瞻预测（含真实估值均值回归；美股不纳入）与 10 年真实回测自动生成，与 forecast.html / forecast.json 口径一致。"
+        }
       },
       "allocation": {
         "红利指数": 0.25,
@@ -4765,7 +4852,36 @@
         "id": "10c",
         "name": "美股红利·压舱石",
         "target_annual_return": 10,
-        "risk_level": "进取"
+        "risk_level": "进取",
+        "target_tier_label": "目标档位 10%（命名/目标，非承诺）",
+        "current_forecast": {
+          "as_of": "2027-01-01",
+          "horizon_years": 10,
+          "runs": 4000,
+          "seed": 42,
+          "scenario": "mean_reversion",
+          "scenario_label": "当前估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入）",
+          "target_annual_return": 10.0,
+          "expected_annual_return": 0.05616519,
+          "annualized_p5": -0.02466203,
+          "annualized_p50": 0.04741965,
+          "annualized_p95": 0.12204699,
+          "prob_target": 0.1209375,
+          "prob_target_label": "P(≥目标档位 10%)",
+          "prob_below_principal": 0.1373125,
+          "max_drawdown_p50": 0.25561008,
+          "max_drawdown_p95": 0.46705566,
+          "expected_volatility": 0.13125319,
+          "backtest_10y": {
+            "start": "2018-12-19",
+            "end": "2026-12-30",
+            "annualized_return": 0.1392219,
+            "annualized_volatility": 0.129261,
+            "max_drawdown": 0.1967102
+          },
+          "summary_text": "目标档位 10% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 4.7% 附近（p5~p95 -2.5%~12.2%，P(≥目标档位) 12.1%）；仅顺风/低估情景下才接近目标。",
+          "note": "目标档位（模型名中的 6%/8%/10%）是命名/目标而非承诺；current_forecast 由 scripts/update_model_forecasts.py 从 10 年前瞻预测（含真实估值均值回归；美股不纳入）与 10 年真实回测自动生成，与 forecast.html / forecast.json 口径一致。"
+        }
       },
       "allocation": {
         "纳斯达克100": 0.25,
@@ -6490,7 +6606,36 @@
         "id": "10d",
         "name": "纯三指数进取",
         "target_annual_return": 10,
-        "risk_level": "进取"
+        "risk_level": "进取",
+        "target_tier_label": "目标档位 10%（命名/目标，非承诺）",
+        "current_forecast": {
+          "as_of": "2027-01-01",
+          "horizon_years": 10,
+          "runs": 4000,
+          "seed": 42,
+          "scenario": "mean_reversion",
+          "scenario_label": "当前估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入）",
+          "target_annual_return": 10.0,
+          "expected_annual_return": 0.06365822,
+          "annualized_p5": -0.03876941,
+          "annualized_p50": 0.05008515,
+          "annualized_p95": 0.14313965,
+          "prob_target": 0.18525,
+          "prob_target_label": "P(≥目标档位 10%)",
+          "prob_below_principal": 0.1735,
+          "max_drawdown_p50": 0.3183089,
+          "max_drawdown_p95": 0.55977943,
+          "expected_volatility": 0.16236748,
+          "backtest_10y": {
+            "start": "2018-12-19",
+            "end": "2026-12-30",
+            "annualized_return": 0.15859457,
+            "annualized_volatility": 0.16187614,
+            "max_drawdown": 0.24400361
+          },
+          "summary_text": "目标档位 10% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 5.0% 附近（p5~p95 -3.9%~14.3%，P(≥目标档位) 18.5%）；仅顺风/低估情景下才接近目标。",
+          "note": "目标档位（模型名中的 6%/8%/10%）是命名/目标而非承诺；current_forecast 由 scripts/update_model_forecasts.py 从 10 年前瞻预测（含真实估值均值回归；美股不纳入）与 10 年真实回测自动生成，与 forecast.html / forecast.json 口径一致。"
+        }
       },
       "allocation": {
         "纳斯达克100": 0.3,
