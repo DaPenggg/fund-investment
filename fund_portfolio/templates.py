@@ -484,6 +484,7 @@ td.num { font-variant-numeric: tabular-nums; }
   </header>
 
   <div id="error-banner" class="banner error hidden" role="alert"></div>
+  <div id="static-note" class="inline-note hidden" role="note"></div>
 
   <section class="kpi-grid" id="kpi-grid" aria-label="组合关键指标"></section>
 
@@ -688,9 +689,11 @@ td.num { font-variant-numeric: tabular-nums; }
 </div>
 
 <script>window.__INITIAL_DATA__ = __INITIAL_DATA_JSON__;</script>
+__STATIC_BOOTSTRAP__
 <script>
 (function () {
   'use strict';
+  var STATIC_MODE = !!window.__STATIC_MODE__;
 
   var CATEGORY_COLORS = ['#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#0ea5e9', '#8b5cf6', '#ef4444', '#84cc16', '#06b6d4', '#f97316'];
   var MODEL_CATEGORY_COLORS = {
@@ -1334,9 +1337,38 @@ td.num { font-variant-numeric: tabular-nums; }
     if (!modelId) return;
     var status = $('model-status');
     var usePool = !!($('model-use-pool') && $('model-use-pool').checked);
-    status.textContent = '正在载入模型组合 ' + modelId + (usePool ? '（基金池优选）' : '') + ' …';
+    var extra = usePool ? '（使用指数基金池优选）' : '';
+    status.textContent = '正在载入模型组合 ' + modelId + extra + ' …';
     status.classList.remove('hidden');
     status.classList.remove('error');
+    function applyModelDashboard(data) {
+      state.activeModelId = modelId;
+      state.activeModelUsePool = usePool;
+      renderAll(data, false);
+      syncInputsFromData(data);
+      updateDownloadLink({
+        cash: data.query && num(data.query.cash) !== null ? data.query.cash : 0,
+        riskFreeRate: data.query && num(data.query.risk_free_rate) !== null ? data.query.risk_free_rate : 0.02
+      });
+      status.textContent = '已载入模型组合 ' + modelId + extra + '：' + ((data.portfolio && data.portfolio.name) || '');
+      status.classList.remove('error');
+    }
+    if (STATIC_MODE) {
+      var key = modelId + (usePool ? ':pool' : ':sample');
+      var bundle = window.__MODEL_DASHBOARDS__ && window.__MODEL_DASHBOARDS__[key];
+      if (!bundle || bundle.error) {
+        status.textContent = '载入失败：' + ((bundle && bundle.error) || '静态页面缺少该模型数据');
+        status.classList.add('error');
+        return;
+      }
+      try {
+        applyModelDashboard(bundle);
+      } catch (err) {
+        status.textContent = '载入失败：' + (err && err.message ? err.message : '未知错误');
+        status.classList.add('error');
+      }
+      return;
+    }
     var url = '/api/models/export?id=' + encodeURIComponent(modelId) + '&format=dashboard' +
       (usePool ? '&pool=1' : '');
     fetch(url, { headers: { 'Accept': 'application/json' } })
@@ -1348,19 +1380,7 @@ td.num { font-variant-numeric: tabular-nums; }
           return body;
         });
       })
-      .then(function (data) {
-        state.activeModelId = modelId;
-        state.activeModelUsePool = usePool;
-        renderAll(data, false);
-        syncInputsFromData(data);
-        updateDownloadLink({
-          cash: data.query && num(data.query.cash) !== null ? data.query.cash : 0,
-          riskFreeRate: data.query && num(data.query.risk_free_rate) !== null ? data.query.risk_free_rate : 0.02
-        });
-        var extra = usePool ? '（使用基金池优选）' : '';
-        status.textContent = '已载入模型组合 ' + modelId + extra + '：' + ((data.portfolio && data.portfolio.name) || '');
-        status.classList.remove('error');
-      })
+      .then(function (data) { applyModelDashboard(data); })
       .catch(function (err) {
         status.textContent = '载入失败：' + (err && err.message ? err.message : '未知错误');
         status.classList.add('error');
@@ -1456,6 +1476,7 @@ td.num { font-variant-numeric: tabular-nums; }
   }
 
   function fetchScreening() {
+    if (STATIC_MODE) return;
     var status = $('screen-status');
     status.textContent = '正在刷新基金池筛选结果…';
     status.classList.remove('hidden');
@@ -1488,6 +1509,17 @@ td.num { font-variant-numeric: tabular-nums; }
 
   function initScreenFilters() {
     var catContainer = $('screen-category-filter');
+    if (STATIC_MODE) {
+      ['screen-category-filter', 'screen-rule-filter'].forEach(function (id) {
+        var wrap = $(id);
+        if (!wrap) return;
+        wrap.querySelectorAll('button').forEach(function (button) {
+          button.disabled = true;
+          button.title = '静态演示页：筛选交互请在本地 serve 使用';
+        });
+      });
+      return;
+    }
     if (catContainer) {
       catContainer.querySelectorAll('button[data-screen-category]').forEach(function (button) {
         button.addEventListener('click', function () {
@@ -1602,6 +1634,10 @@ td.num { font-variant-numeric: tabular-nums; }
   }
 
   function refreshFromInputs() {
+    if (STATIC_MODE) {
+      showInputError('静态演示页：实时再平衡计算请在本地运行 python3 -m fund_portfolio serve 使用。');
+      return;
+    }
     var params;
     try {
       params = readInputs();
@@ -1667,9 +1703,26 @@ td.num { font-variant-numeric: tabular-nums; }
         cash: num(query.cash) === null ? 0 : query.cash,
         riskFreeRate: num(query.risk_free_rate) === null ? 0.02 : query.risk_free_rate
       });
-      $('refresh-btn').addEventListener('click', refreshFromInputs);
-      $('cash-input').addEventListener('input', scheduleRefresh);
-      $('rf-input').addEventListener('input', scheduleRefresh);
+      if (STATIC_MODE) {
+        var noteEl = $('static-note');
+        if (noteEl) {
+          noteEl.textContent = '静态演示页：数据为合成示例（截至 2026-12-31，真实数据待接入同花顺 MCP key），仅研究学习、不构成投资建议。模型组合载入使用内联数据；实时再平衡刷新、指数筛选交互与 Markdown 报告下载请在本地运行 python3 -m fund_portfolio serve。';
+          noteEl.classList.remove('hidden');
+        }
+        ['cash-input', 'rf-input', 'refresh-btn'].forEach(function (id) {
+          var el = $(id);
+          if (el) {
+            el.disabled = true;
+            el.title = '静态演示页：实时交互请在本地 serve 使用';
+          }
+        });
+        var downloadEl = $('download-report');
+        if (downloadEl) downloadEl.classList.add('hidden');
+      } else {
+        $('refresh-btn').addEventListener('click', refreshFromInputs);
+        $('cash-input').addEventListener('input', scheduleRefresh);
+        $('rf-input').addEventListener('input', scheduleRefresh);
+      }
       var resizeTimer = null;
       window.addEventListener('resize', function () {
         clearTimeout(resizeTimer);
@@ -1696,14 +1749,32 @@ td.num { font-variant-numeric: tabular-nums; }
 """
 
 
-def render_dashboard_html(initial_data: dict[str, Any]) -> str:
-    """把初始数据安全嵌入单页 HTML 并返回。"""
-    payload = json.dumps(initial_data, ensure_ascii=False, separators=(",", ":"))
-    payload = (
+def _safe_json_for_script(data: Any) -> str:
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    return (
         payload.replace("&", "\\u0026")
         .replace("<", "\\u003c")
         .replace(">", "\\u003e")
         .replace("\u2028", "\\u2028")
         .replace("\u2029", "\\u2029")
     )
-    return HTML_TEMPLATE.replace("__INITIAL_DATA_JSON__", payload)
+
+
+def render_dashboard_html(
+    initial_data: dict[str, Any],
+    *,
+    static_mode: bool = False,
+    model_dashboards: dict[str, Any] | None = None,
+) -> str:
+    """把初始数据安全嵌入单页 HTML 并返回；static_mode 用于无后端的静态站点。"""
+    payload = _safe_json_for_script(initial_data)
+    if static_mode:
+        bootstrap = (
+            "<script>window.__STATIC_MODE__ = true; window.__MODEL_DASHBOARDS__ = "
+            + _safe_json_for_script(model_dashboards or {})
+            + ";</script>"
+        )
+    else:
+        bootstrap = "<script>window.__STATIC_MODE__ = false; window.__MODEL_DASHBOARDS__ = null;</script>"
+    html = HTML_TEMPLATE.replace("__INITIAL_DATA_JSON__", payload)
+    return html.replace("__STATIC_BOOTSTRAP__", bootstrap)

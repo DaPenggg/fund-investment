@@ -1,0 +1,651 @@
+"""构建 GitHub Pages 静态站点（纯标准库，从仓库当前数据重新生成）。
+
+生成文件：
+- index.html          项目首页/导航（纯指数基金组合、RSI、调研报告、GitHub）
+- dashboard.html      内联最新示例数据的静态交互仪表盘（无需后端）
+- research.html       docs/research.md 转 HTML
+- rsi-research.html   docs/rsi-research.md 转 HTML
+- .nojekyll
+
+用法:
+    python3 scripts/build_pages.py --out site_dist
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+from typing import Any, Iterable
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from fund_portfolio.categories import INDEX_CATEGORIES
+from fund_portfolio.data import load_nav_csv, load_portfolio
+from fund_portfolio.model_portfolios import export_model_portfolio, load_model_library
+from fund_portfolio.models import Fund, Portfolio
+from fund_portfolio.screening import (
+    build_fund_pool,
+    load_fund_pool,
+    run_default_screening,
+)
+from fund_portfolio.templates import render_dashboard_html
+from fund_portfolio.web import build_dashboard_data
+
+DATA_AS_OF_NOTE = (
+    "示例数据为合成/演示用途（截至 2026-12-31，2027 视角；真实行情数据待接入同花顺 MCP key，当前未配置），"
+    "仅用于研究学习，不构成投资建议。"
+)
+
+SITE_CSS = """
+:root {
+  --bg: #f4f6fb; --surface: #ffffff; --surface-2: #f8fafc; --border: #e2e8f0;
+  --text: #0f172a; --muted: #64748b; --accent: #4f46e5; --accent-2: #0d9488;
+  --warn-bg: rgba(217,119,6,.12); --warn: #b45309;
+  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 10px 28px rgba(15,23,42,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #080e1a; --surface: #101a2e; --surface-2: #0d1627; --border: #1f2d47;
+    --text: #e6edf7; --muted: #94a3b8; --accent: #818cf8; --accent-2: #2dd4bf;
+    --warn-bg: rgba(251,191,36,.12); --warn: #fbbf24;
+    --shadow: 0 1px 2px rgba(0,0,0,.25), 0 12px 30px rgba(0,0,0,.28);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; color: var(--text);
+  background: radial-gradient(1100px 500px at 8% -10%, rgba(99,102,241,.10), transparent 60%), var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  line-height: 1.7; font-size: 15px;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.site-nav {
+  max-width: 1180px; margin: 0 auto; padding: 14px 20px 0;
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+  font-size: 13px;
+}
+.site-nav .brand { font-weight: 700; color: var(--text); margin-right: 8px; }
+.site-nav a { padding: 5px 10px; border-radius: 999px; color: var(--muted); }
+.site-nav a.active, .site-nav a:hover { background: var(--surface); color: var(--text); text-decoration: none; box-shadow: var(--shadow); }
+.site-wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 56px; }
+.site-hero { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 28px; box-shadow: var(--shadow); }
+.site-hero h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -.02em; }
+.site-hero p { margin: 6px 0; color: var(--muted); }
+.badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.badge { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 18px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); }
+.card h2, .card h3 { margin-top: 0; }
+.card p { color: var(--muted); font-size: 13px; margin: 6px 0 12px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 18px 0; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.stat span { color: var(--muted); font-size: 12px; display: block; }
+.stat strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #fff; border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600; }
+.btn:hover { text-decoration: none; filter: brightness(1.05); }
+.btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { background: var(--surface-2); color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.section-title { margin: 26px 0 8px; font-size: 18px; }
+.note { border-radius: 12px; padding: 12px 16px; background: var(--warn-bg); color: var(--warn); font-size: 13px; margin: 16px 0; }
+.doc {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+  padding: 28px 34px; box-shadow: var(--shadow);
+}
+.doc h1 { font-size: 28px; margin: 0 0 14px; }
+.doc h2 { font-size: 22px; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.doc h3 { font-size: 17px; margin: 22px 0 8px; }
+.doc p { margin: 9px 0; }
+.doc ul, .doc ol { padding-left: 22px; }
+.doc li { margin: 5px 0; }
+.doc code { background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; font-size: 13px; }
+.doc pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
+.doc pre code { border: none; padding: 0; background: transparent; }
+.doc blockquote { margin: 12px 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--surface-2); color: var(--muted); border-radius: 0 8px 8px 0; }
+.doc table { margin: 12px 0; border: 1px solid var(--border); border-radius: 10px; }
+.doc a { word-break: break-word; }
+.doc-footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
+@media (max-width: 640px) {
+  .site-hero { padding: 20px; }
+  .site-hero h1 { font-size: 22px; }
+  .doc { padding: 20px 16px; }
+  .site-wrap { padding: 16px 12px 40px; }
+}
+"""
+
+SITE_NAV_CSS = """
+.site-nav {
+  max-width: 1320px; margin: 0 auto; padding: 12px 20px 0;
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+  font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.site-nav .brand { font-weight: 700; color: var(--text); margin-right: 8px; }
+.site-nav a { padding: 5px 10px; border-radius: 999px; color: var(--muted); text-decoration: none; }
+.site-nav a.active, .site-nav a:hover { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+@media (max-width: 680px) { .site-nav { padding: 10px 12px 0; } }
+"""
+
+
+def site_nav(active: str) -> str:
+    links = [
+        ("index.html", "首页"),
+        ("dashboard.html", "仪表盘"),
+        ("research.html", "调研报告"),
+        ("rsi-research.html", "RSI 调研"),
+    ]
+    items = ['<a class="brand" href="index.html">基金投资研究</a>']
+    for href, label in links:
+        cls = ' class="active"' if href == active else ""
+        items.append(f'<a{cls} href="{href}">{label}</a>')
+    items.append(
+        '<a href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">GitHub ↗</a>'
+    )
+    return '<nav class="site-nav" aria-label="站点导航">' + "".join(items) + "</nav>"
+
+
+def _html_page(title: str, body: str, active: str, *, extra_css: str = "") -> str:
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(title)}</title>
+<style>{SITE_CSS}{extra_css}</style>
+</head>
+<body>
+{site_nav(active)}
+{body}
+</body>
+</html>
+"""
+
+
+def _inline_markdown(text: str) -> str:
+    placeholders: list[str] = []
+
+    def stash(rendered: str) -> str:
+        placeholders.append(rendered)
+        return f"\x00{len(placeholders) - 1}\x00"
+
+    text = re.sub(
+        r"`([^`]+)`",
+        lambda m: stash("<code>" + html.escape(m.group(1), quote=False) + "</code>"),
+        text,
+    )
+    escaped = html.escape(text, quote=False)
+
+    def link_repl(match: re.Match[str]) -> str:
+        label = match.group(1)
+        url = html.unescape(match.group(2))
+        return (
+            f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener">'
+            f"{label}</a>"
+        )
+
+    escaped = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link_repl, escaped)
+    escaped = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
+    for idx, rendered in enumerate(placeholders):
+        escaped = escaped.replace(f"\x00{idx}\x00", rendered)
+    return escaped
+
+
+def _split_table_row(line: str) -> list[str]:
+    stripped = line.strip()
+    if stripped.startswith("|"):
+        stripped = stripped[1:]
+    if stripped.endswith("|"):
+        stripped = stripped[:-1]
+    return [cell.strip() for cell in stripped.split("|")]
+
+
+def markdown_to_html(markdown_text: str) -> str:
+    """把项目 docs Markdown 转为语义化 HTML（标准库实现，支持标题/表格/列表/链接/代码）。"""
+    lines = markdown_text.splitlines()
+    out: list[str] = []
+    i = 0
+
+    def is_table_separator(line: str) -> bool:
+        return bool(re.match(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$", line))
+
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+
+        if not stripped:
+            i += 1
+            continue
+
+        fence = re.match(r"^```(\w+)?\s*$", stripped)
+        if fence:
+            lang = fence.group(1) or ""
+            code_lines: list[str] = []
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                code_lines.append(lines[i])
+                i += 1
+            i += 1
+            cls = f' class="language-{html.escape(lang)}"' if lang else ""
+            out.append(
+                f"<pre><code{cls}>"
+                + html.escape("\n".join(code_lines), quote=False)
+                + "</code></pre>"
+            )
+            continue
+
+        heading = re.match(r"^(#{1,6})\s+(.*)$", stripped)
+        if heading:
+            level = len(heading.group(1))
+            out.append(f"<h{level}>{_inline_markdown(heading.group(2).strip())}</h{level}>")
+            i += 1
+            continue
+
+        if stripped in ("---", "***", "___"):
+            out.append("<hr>")
+            i += 1
+            continue
+
+        if "|" in line and i + 1 < len(lines) and is_table_separator(lines[i + 1]):
+            headers = _split_table_row(line)
+            sep_cells = _split_table_row(lines[i + 1])
+            alignments: list[str] = []
+            for cell in sep_cells:
+                if cell.startswith(":") and cell.endswith(":"):
+                    alignments.append("center")
+                elif cell.endswith(":"):
+                    alignments.append("right")
+                else:
+                    alignments.append("left")
+            i += 2
+            rows: list[list[str]] = []
+            while i < len(lines) and "|" in lines[i] and lines[i].strip():
+                rows.append(_split_table_row(lines[i]))
+                i += 1
+            out.append('<div class="table-wrap"><table><thead><tr>')
+            for idx, header in enumerate(headers):
+                align = alignments[idx] if idx < len(alignments) else "left"
+                cls = ' class="num"' if align == "right" else ""
+                out.append(f"<th{cls}>{_inline_markdown(header)}</th>")
+            out.append("</tr></thead><tbody>")
+            for row in rows:
+                out.append("<tr>")
+                for idx, cell in enumerate(row):
+                    align = alignments[idx] if idx < len(alignments) else "left"
+                    cls = ' class="num"' if align == "right" else ""
+                    out.append(f"<td{cls}>{_inline_markdown(cell)}</td>")
+                out.append("</tr>")
+            out.append("</tbody></table></div>")
+            continue
+
+        list_match = re.match(r"^(\s*)([-*+])\s+(.*)$", line)
+        ordered_match = re.match(r"^(\s*)(\d+)\.\s+(.*)$", line)
+        if list_match or ordered_match:
+            ordered = ordered_match is not None
+            tag = "ol" if ordered else "ul"
+            out.append(f"<{tag}>")
+            while i < len(lines):
+                if ordered:
+                    match = re.match(r"^\s*\d+\.\s+(.*)$", lines[i])
+                else:
+                    match = re.match(r"^\s*[-*+]\s+(.*)$", lines[i])
+                if not match:
+                    break
+                out.append(f"<li>{_inline_markdown(match.group(1))}</li>")
+                i += 1
+            out.append(f"</{tag}>")
+            continue
+
+        if stripped.startswith(">"):
+            quote_lines: list[str] = []
+            while i < len(lines) and lines[i].strip().startswith(">"):
+                quote_lines.append(re.sub(r"^\s*>\s?", "", lines[i]).strip())
+                i += 1
+            out.append(
+                "<blockquote><p>" + " ".join(_inline_markdown(item) for item in quote_lines) + "</p></blockquote>"
+            )
+            continue
+
+        paragraph_lines = [stripped]
+        i += 1
+        while i < len(lines):
+            nxt = lines[i].strip()
+            if (
+                not nxt
+                or re.match(r"^#{1,6}\s", nxt)
+                or nxt.startswith("```")
+                or nxt.startswith(">")
+                or re.match(r"^\s*[-*+]\s+", lines[i])
+                or re.match(r"^\s*\d+\.\s+", lines[i])
+                or ("|" in lines[i] and i + 1 < len(lines) and is_table_separator(lines[i + 1]))
+            ):
+                break
+            paragraph_lines.append(nxt)
+            i += 1
+        out.append("<p>" + _inline_markdown(" ".join(paragraph_lines)) + "</p>")
+    return "\n".join(out)
+
+
+def _portfolio_from_exported(data: dict[str, Any]) -> Portfolio:
+    funds: list[Fund] = []
+    for item in data.get("funds", []):
+        shares = item.get("shares")
+        amount = item.get("amount")
+        funds.append(
+            Fund(
+                code=str(item["code"]),
+                name=str(item.get("name", item["code"])),
+                category=str(item.get("category", "")),
+                target_weight=float(item["target_weight"]),
+                shares=float(shares) if shares is not None else None,
+                amount=float(amount) if amount is not None else None,
+            )
+        )
+    return Portfolio(
+        name=str(data.get("name", "模型组合")),
+        funds=funds,
+        base_currency=str(data.get("base_currency", "CNY")),
+    )
+
+
+def build_site_data() -> dict[str, Any]:
+    portfolio = load_portfolio(ROOT / "data" / "sample_portfolio.json")
+    sample_nav = load_nav_csv(ROOT / "data" / "sample_nav.csv")
+    universe_nav = load_nav_csv(ROOT / "data" / "fund_universe_nav.csv")
+    library = load_model_library(ROOT / "data" / "model_portfolios.json")
+    fund_pool = load_fund_pool(ROOT / "data" / "fund_pool.json")
+    screen_result = run_default_screening(rule=str(fund_pool.get("rule") or "index_strict"))
+    base_data = build_dashboard_data(portfolio, sample_nav, 0.02, 0.0)
+
+    static_data = dict(base_data)
+    static_data["model_portfolios"] = {
+        "models": library.get("models", []),
+        "disclaimer": library.get("disclaimer", ""),
+        "placeholder_note": library.get("placeholder_note", ""),
+    }
+    static_data["screening"] = screen_result
+
+    model_dashboards: dict[str, Any] = {}
+    for model in library.get("models", []):
+        model_id = str(model["id"])
+        for suffix, pool_data in (("sample", None), ("pool", fund_pool)):
+            key = f"{model_id}:{suffix}"
+            try:
+                exported = export_model_portfolio(
+                    model_id,
+                    nav_data=None if pool_data is not None else sample_nav,
+                    catalog_portfolio=None if pool_data is not None else portfolio,
+                    pool_data=pool_data,
+                    library=library,
+                )
+                model_portfolio = _portfolio_from_exported(exported)
+                dashboard = build_dashboard_data(
+                    model_portfolio,
+                    universe_nav if pool_data is not None else sample_nav,
+                    0.02,
+                    0.0,
+                )
+                dashboard["model"] = {
+                    "id": model_id,
+                    "name": model.get("name", model_id),
+                    "target_annual_return": model.get("target_annual_return"),
+                    "risk_level": model.get("risk_level"),
+                    "used_pool": pool_data is not None,
+                    "exported_portfolio": exported,
+                }
+                model_dashboards[key] = dashboard
+            except Exception as exc:  # 保证单模型失败不拖垮静态构建
+                model_dashboards[key] = {"error": str(exc)}
+    return {
+        "portfolio": portfolio,
+        "sample_nav": sample_nav,
+        "universe_nav": universe_nav,
+        "library": library,
+        "fund_pool": fund_pool,
+        "screen_result": screen_result,
+        "base_data": base_data,
+        "static_data": static_data,
+        "model_dashboards": model_dashboards,
+    }
+
+
+def _format_pct(value: Any) -> str:
+    if value is None:
+        return "-"
+    try:
+        return f"{float(value) * 100:.2f}%"
+    except (TypeError, ValueError):
+        return "-"
+
+
+def build_index_html(bundle: dict[str, Any]) -> str:
+    library = bundle["library"]
+    screen_result = bundle["screen_result"]
+    fund_pool = bundle["fund_pool"]
+    base = bundle["base_data"]
+    meta = base["portfolio"]
+    total_value = base["allocation"]["total_value"]
+    models = library.get("models", [])
+    pass_funds = screen_result.get("pass", [])
+    rejected = screen_result.get("rejected", [])
+    # RSI 摘要
+    rsi_production = {}
+    production_path = ROOT / "evolution_demo" / "production.json"
+    if production_path.exists():
+        rsi_production = json.loads(production_path.read_text(encoding="utf-8"))
+    rsi_events_count = 0
+    events_path = ROOT / "evolution_demo" / "events.jsonl"
+    if events_path.exists():
+        rsi_events_count = sum(1 for line in events_path.read_text(encoding="utf-8").splitlines() if line.strip())
+    rsi_version = rsi_production.get("version", "-")
+    models_rows = []
+    for model in models:
+        weights = model.get("index_category_weights", {})
+        weight_text = " / ".join(f"{cat[:5]} {_format_pct(weights.get(cat, 0))}" for cat in INDEX_CATEGORIES)
+        models_rows.append(
+            "<tr>"
+            f"<td><strong>{html.escape(str(model.get('id')))}</strong></td>"
+            f"<td>{html.escape(str(model.get('name')))}</td>"
+            f"<td>{html.escape(str(model.get('risk_level')))}</td>"
+            f"<td>{html.escape(str(model.get('expected_annual_return')))}</td>"
+            f"<td>{html.escape(str(model.get('expected_volatility')))}</td>"
+            f"<td>{html.escape(str(model.get('expected_max_drawdown')))}</td>"
+            f"<td>{html.escape(str(model.get('horizon')))}</td>"
+            f"<td>{html.escape(str(model.get('sub_allocation') and ' / '.join(f'{k} {_format_pct(v)}' for k, v in model['sub_allocation'].items())))}</td>"
+            "</tr>"
+        )
+    pool_rows = []
+    for category in INDEX_CATEGORIES:
+        group = screen_result.get("categories", {}).get(category, {})
+        selected = group.get("selected", [])
+        rejected_group = group.get("rejected", [])
+        selected_text = "、".join(
+            f"{item.get('fund_code')} {item.get('name')}" for item in selected
+        ) or "无"
+        pool_rows.append(
+            "<tr>"
+            f"<td>{html.escape(category)}</td>"
+            f"<td>{html.escape(selected_text)}</td>"
+            f"<td class=\"num\">{len(selected)}</td>"
+            f"<td class=\"num\">{len(rejected_group)}</td>"
+            "</tr>"
+        )
+    body = f"""
+<main class="site-wrap">
+  <section class="site-hero">
+    <h1>纯指数基金组合研究 · 自我进化（RSI）</h1>
+    <p>本地优先、纯 Python 3.10 标准库、离线可复现的指数基金资产配置、指数基金池筛选与可审计自我进化研究工具。</p>
+    <div class="badge-row">
+      <span class="badge">数据截至 2026-12-31（2027 视角）</span>
+      <span class="badge">仅被动指数基金 / ETF / 指数联接 / QDII 指数 / 债券指数 / 货币指数</span>
+      <span class="badge">合成演示数据</span>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <h3>📊 纯指数基金仪表盘</h3>
+        <p>内联最新示例数据的静态交互页：组合配置、7 套指数模型、净值走势、持仓、相关性、再平衡与指数基金池筛选结果。</p>
+        <a class="btn" href="dashboard.html">打开静态仪表盘 →</a>
+      </div>
+      <div class="card">
+        <h3>🧬 RSI 自我进化调研</h3>
+        <p>Recursive Self-Improvement 文献与项目调研：EvoStock、ATLAS、Evolver、ARSI 等，以及基金组合场景的升级方案。</p>
+        <a class="btn" href="rsi-research.html">阅读 RSI 调研 →</a>
+      </div>
+      <div class="card">
+        <h3>📚 竞品与项目调研</h3>
+        <p>GitHub 上基金组合、基金筛选、资产配置与再平衡相关项目的调研与差异化分析。</p>
+        <a class="btn ghost" href="research.html">阅读调研报告 →</a>
+      </div>
+      <div class="card">
+        <h3>💻 GitHub 仓库</h3>
+        <p>源码、CLI、单元测试、设计文档与演示账本；全部使用 Python 标准库，无需安装第三方依赖。</p>
+        <a class="btn ghost" href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">访问 GitHub ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><span>示例组合</span><strong>{html.escape(str(meta.get("name", "-")))}</strong><span>截至 {html.escape(str(meta.get("as_of", "-")))}</span></div>
+    <div class="stat"><span>示例组合当前总市值</span><strong>{float(total_value):,.2f} CNY</strong></div>
+    <div class="stat"><span>纯指数模型组合</span><strong>{len(models)} 套</strong><span>6% / 8% / 10%</span></div>
+    <div class="stat"><span>指数基金池</span><strong>{len(bundle["screen_result"].get("pass", []))} 通过 / {len(rejected)} 被拒</strong><span>共 {len(bundle["screen_result"].get("pass", [])) + len(rejected)} 只合成指数基金</span></div>
+    <div class="stat"><span>RSI 当前生产版本</span><strong>{html.escape(str(rsi_version))}</strong><span>{rsi_events_count} 条审计事件</span></div>
+  </div>
+
+  <div class="note">数据说明与免责声明：{html.escape(DATA_AS_OF_NOTE)} 页面为静态演示，实时交互（再平衡刷新、筛选切换、报告下载）请在本地运行 <code>python3 -m fund_portfolio serve</code>。</div>
+
+  <h2 class="section-title">纯指数基金模型组合（6% / 8% / 10%）</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>名称</th><th>风险</th><th>目标年化</th><th>预期波动</th><th>预期最大回撤</th><th>建议持有</th><th>子类参考</th></tr></thead>
+      <tbody>{''.join(models_rows)}</tbody>
+    </table>
+  </div>
+  <p class="doc-footer">全部模型只使用被动指数基金/ETF/指数联接/QDII 指数/债券指数/货币或同业存单指数，不配置主动管理型基金；预期收益、波动与最大回撤均为长期假设区间，不保证未来表现，不构成投资建议。</p>
+
+  <h2 class="section-title">指数基金池（{html.escape(str(bundle["fund_pool"].get("rule", "index_strict")))}，截至 {html.escape(str(bundle["fund_pool"].get("as_of", "-")))}）</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>指数类别</th><th>通过示例（合成）</th><th class="num">通过数</th><th class="num">被拒数</th></tr></thead>
+      <tbody>{''.join(pool_rows)}</tbody>
+    </table>
+  </div>
+  <p class="doc-footer">指数基金池只筛选被动指数基金；被拒原因（成立不足、规模、费率、跟踪误差、折溢价等）可在静态仪表盘的「选基 / 指数基金池」区块查看。合成示例数据非真实净值，不构成投资建议。</p>
+
+  <h2 class="section-title">本地运行</h2>
+  <div class="card">
+    <p>本地交互服务与静态站点构建：</p>
+    <pre><code>python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --host 127.0.0.1 --port 8765
+python3 scripts/build_pages.py --out site_dist
+python3 -m unittest discover -s tests -v</code></pre>
+    <p>真实行情数据仍需接入同花顺 MCP key（当前未配置）；本页面及仓库内容仅用于研究学习，不构成投资建议。</p>
+  </div>
+</main>
+"""
+    return _html_page("基金投资研究 · 纯指数基金组合与 RSI 自我进化", body, "index.html")
+
+
+def build_doc_page(markdown_path: Path, title: str, active: str, extra_note: str = "") -> str:
+    markdown_text = markdown_path.read_text(encoding="utf-8")
+    body_html = markdown_to_html(markdown_text)
+    note_html = f'<div class="note">{html.escape(extra_note)}</div>' if extra_note else ""
+    body = f"""
+<main class="site-wrap">
+  <div class="note">数据说明与免责声明：{html.escape(DATA_AS_OF_NOTE)}</div>
+  {note_html}
+  <article class="doc">{body_html}</article>
+  <p class="doc-footer">来源：{html.escape(str(markdown_path.relative_to(ROOT)))} · 静态站点由 scripts/build_pages.py 从仓库文档生成；仅用于研究学习，不构成投资建议。</p>
+</main>
+"""
+    return _html_page(title, body, active)
+
+
+def build_static_site(out_dir: Path) -> dict[str, Any]:
+    out_path = out_dir.resolve()
+    if out_path.exists():
+        if out_path == ROOT or out_path == Path("/"):
+            raise ValueError(f"拒绝清空危险输出目录: {out_path}")
+        shutil.rmtree(out_path)
+    out_path.mkdir(parents=True, exist_ok=True)
+    bundle = build_site_data()
+
+    dashboard_html = render_dashboard_html(
+        bundle["static_data"],
+        static_mode=True,
+        model_dashboards=bundle["model_dashboards"],
+    )
+    # 为静态仪表盘注入统一站点导航
+    dashboard_html = dashboard_html.replace(
+        "</head>", f"<style>{SITE_NAV_CSS}</style>\n</head>", 1
+    )
+    dashboard_html = dashboard_html.replace(
+        '<div class="page">', site_nav("dashboard.html") + '\n<div class="page">', 1
+    )
+    (out_path / "dashboard.html").write_text(dashboard_html, encoding="utf-8")
+    (out_path / "index.html").write_text(build_index_html(bundle), encoding="utf-8")
+    (out_path / "research.html").write_text(
+        build_doc_page(
+            ROOT / "docs" / "research.md",
+            "基金组合相关项目调研 · fund-investment",
+            "research.html",
+        ),
+        encoding="utf-8",
+    )
+    (out_path / "rsi-research.html").write_text(
+        build_doc_page(
+            ROOT / "docs" / "rsi-research.md",
+            "自我进化（RSI）基金投资系统调研 · fund-investment",
+            "rsi-research.html",
+            extra_note="本页为 RSI（Recursive Self-Improvement）调研文档，非技术指标 RSI；示例数据与实现详见仓库 evolution/evolution_demo。",
+        ),
+        encoding="utf-8",
+    )
+    (out_path / ".nojekyll").write_text("", encoding="utf-8")
+    files = {
+        name: (out_path / name).stat().st_size
+        for name in ("index.html", "dashboard.html", "research.html", "rsi-research.html", ".nojekyll")
+    }
+    return {
+        "out_dir": str(out_path),
+        "files": files,
+        "data_as_of": bundle["base_data"]["portfolio"].get("as_of"),
+        "models": len(bundle["library"].get("models", [])),
+        "screening_pass": len(bundle["screen_result"].get("pass", [])),
+        "screening_rejected": len(bundle["screen_result"].get("rejected", [])),
+    }
+
+
+def main(argv: Iterable[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="构建基金投资研究 GitHub Pages 静态站点")
+    parser.add_argument(
+        "--out",
+        default="site_dist",
+        help="输出目录，默认 site_dist（可用 absolute 或相对仓库路径）",
+    )
+    args = parser.parse_args(list(argv) if argv is not None else None)
+    out_dir = Path(args.out)
+    if not out_dir.is_absolute():
+        out_dir = ROOT / out_dir
+    summary = build_static_site(out_dir)
+    print(f"静态站点已构建: {summary['out_dir']}")
+    print(
+        f"数据截至: {summary['data_as_of']} | 模型: {summary['models']} 套 | "
+        f"指数基金池通过/被拒: {summary['screening_pass']}/{summary['screening_rejected']}"
+    )
+    for name, size in summary["files"].items():
+        print(f"  - {name}: {size:,} bytes")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

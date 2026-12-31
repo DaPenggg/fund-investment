@@ -4,6 +4,21 @@
 
 > 定位：轻量、本地优先、零外部服务依赖（Python 标准库即可运行），数据和计算逻辑可审计。当前示例数据为**合成演示数据（截至 2026-12-31，2027 视角）**；真实行情数据仍需接入同花顺 MCP key（当前未配置）。
 
+## 在线演示（GitHub Pages）
+
+- 首页：<https://dapenggg.github.io/fund-investment/>
+- 静态交互仪表盘：<https://dapenggg.github.io/fund-investment/dashboard.html>（内联最新示例数据，纯指数基金组合/7 套指数模型/持仓/走势/相关性/再平衡/指数基金池筛选结果）
+- 竞品调研：<https://dapenggg.github.io/fund-investment/research.html>
+- RSI 自我进化调研：<https://dapenggg.github.io/fund-investment/rsi-research.html>
+
+本地从仓库数据重新构建静态站点：
+
+```bash
+python3 scripts/build_pages.py --out site_dist
+```
+
+静态站点由 `scripts/build_pages.py` 纯标准库生成（`index.html`、`dashboard.html`、`research.html`、`rsi-research.html`、`.nojekyll`），所有页面均标注：示例数据为合成/演示用途（截至 2026-12-31，真实行情数据待接入同花顺 MCP key），仅研究学习，不构成投资建议。
+
 ## 调研
 
 动手前先调研了 GitHub 上同类优秀项目，详见 [docs/research.md](docs/research.md)；自我进化（RSI, Recursive Self-Improvement）方向的调研见 [docs/rsi-research.md](docs/rsi-research.md)，架构与算法说明见 [docs/rsi-architecture.md](docs/rsi-architecture.md)。核心结论：
@@ -525,7 +540,8 @@ fund-investment/
 │   └── evolution_report.md
 ├── scripts/
 │   ├── generate_sample_data.py      # 确定性示例净值生成脚本
-│   └── generate_fund_universe.py    # 确定性合成指数基金池数据生成脚本
+│   ├── generate_fund_universe.py    # 确定性合成指数基金池数据生成脚本
+│   └── build_pages.py               # GitHub Pages 静态站点构建脚本（指数基金组合 2027）
 ├── fund_portfolio/
 │   ├── __init__.py                  # 包导出
 │   ├── __main__.py                  # python3 -m fund_portfolio 入口
@@ -585,6 +601,7 @@ fund-investment/
 
 纯指数基金组合研究系统已实现并提交（2027 视角，示例数据截至 **2026-12-31**）：支持组合配置校验、组合分析、再平衡、Markdown 投研报告、`--json` 输出、`serve` 本地 Web 仪表盘、7 套**仅使用被动指数基金**的模型组合 `models`（含 6a/6b/8a/10a/10b/10c/10d）、只筛选指数基金的 `screen` / `fund_pool.json`（硬门槛、可选 4433 同类排名、综合打分、相关性去重）、以及 `evolve` 可审计自我进化引擎；纯 Python 3.10 标准库实现，无第三方依赖。
 
+- 在线演示：<https://dapenggg.github.io/fund-investment/>（`dashboard.html` / `research.html` / `rsi-research.html` 由 `scripts/build_pages.py` 从仓库内容生成）
 - 示例数据：`data/sample_portfolio.json`、`data/sample_nav.csv`（确定性合成，2024-01-02 ~ 2026-12-31，783 个交易日）；`data/fund_metadata.csv` + `data/fund_universe_nav.csv`（20 只合成指数基金，2022-01-04 ~ 2026-12-31，约 5 年日频）。**真实行情数据仍需同花顺 MCP key（当前未配置）。**
 - RSI 演示产物：`evolution_demo/`（34 条决策、102 条 outcomes、10 条候选 lesson、v0 生产版本、`evolution_report.md`）
 - 文档：[docs/research.md](docs/research.md)、[docs/fund-selection.md](docs/fund-selection.md)、[docs/rsi-research.md](docs/rsi-research.md)、[docs/rsi-architecture.md](docs/rsi-architecture.md)
