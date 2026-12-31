@@ -1,4 +1,4 @@
-"""模型组合库：目标年化收益驱动的资产配置模板与导出。"""
+"""指数基金模型组合库：目标年化收益驱动的纯被动指数基金资产配置模板与导出。"""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from .categories import EQUITY_INDEX_CATEGORIES, INDEX_CATEGORIES
 from .data import load_nav_csv, load_portfolio
 from .models import NavSeries, Portfolio
 from .screening import load_fund_pool
@@ -17,12 +18,14 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_LIBRARY_PATH = ROOT / "data" / "model_portfolios.json"
 DEFAULT_SAMPLE_PORTFOLIO = ROOT / "data" / "sample_portfolio.json"
 DEFAULT_SAMPLE_NAV = ROOT / "data" / "sample_nav.csv"
-CATEGORIES = ("股票型", "混合型", "债券型", "货币型")
+CATEGORIES = INDEX_CATEGORIES
 RISK_LEVELS = ("保守", "稳健", "平衡", "进取")
 REQUIRED_TARGETS = (6, 8, 10)
 DEFAULT_EXPORT_TARGETS = (6, 10)
 TOTAL_ASSETS_DEFAULT = 100000.0
 MAX_SINGLE_FUND_WEIGHT = 0.35
+
+ALLOWED_SUB_KEYS = set(INDEX_CATEGORIES) | {"纳斯达克100", "标普500", "红利低波", "红利"}
 
 # 风险等级与目标年化收益的合理映射约束（用于校验模型库）
 ALLOWED_RISK_BY_TARGET: dict[int, tuple[str, ...]] = {
@@ -31,9 +34,17 @@ ALLOWED_RISK_BY_TARGET: dict[int, tuple[str, ...]] = {
     10: ("平衡", "进取"),
 }
 
+# 具体子类到指数类别与匹配关键词（用于基金池子类映射）
+SPECIFIC_SUB_TARGETS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "纳斯达克100": ("海外指数", ("纳斯达克100", "纳指100", "纳斯达克", "纳指")),
+    "标普500": ("海外指数", ("标普500", "标普")),
+    "红利低波": ("红利指数", ("红利低波",)),
+    "红利": ("红利指数", ("红利低波", "红利")),
+}
+
 
 class ModelLibraryError(ValueError):
-    """模型组合库或导出参数不合法。"""
+    """指数模型组合库或导出参数不合法。"""
 
 
 def _resolve_path(path: str | Path) -> Path:
@@ -75,7 +86,7 @@ def _check_range(model_id: str, model: Mapping[str, Any], field: str, range_fiel
 
 
 def validate_model_library(library: Mapping[str, Any]) -> None:
-    """校验模型库结构、类别权重、风险映射与目标收益覆盖。"""
+    """校验指数模型库结构、指数类别权重、风险映射与目标收益覆盖。"""
     if not isinstance(library, Mapping):
         raise ModelLibraryError("模型组合库顶层必须是对象")
     if not isinstance(library.get("disclaimer"), str) or not library["disclaimer"].strip():
@@ -92,15 +103,17 @@ def validate_model_library(library: Mapping[str, Any]) -> None:
         "name",
         "target_annual_return",
         "risk_level",
-        "category_weights",
+        "index_category_weights",
         "sub_allocation",
         "expected_annual_return",
         "expected_volatility",
         "expected_max_drawdown",
         "horizon",
         "description",
-        "fund_type_hints",
+        "fund_types",
+        "risks",
     )
+    forbidden_terms = ("股票型", "混合型")
     for index, model in enumerate(models):
         if not isinstance(model, Mapping):
             raise ModelLibraryError(f"第 {index + 1} 个模型必须是对象")
@@ -115,6 +128,12 @@ def validate_model_library(library: Mapping[str, Any]) -> None:
         seen_ids.add(model_id)
         if not isinstance(model.get("name"), str) or not model["name"].strip():
             raise ModelLibraryError(f"模型 {model_id}: name 必须是非空字符串")
+        raw_text = json.dumps(model, ensure_ascii=False)
+        for term in forbidden_terms:
+            if term in raw_text:
+                raise ModelLibraryError(
+                    f"模型 {model_id}: 含禁用旧基金类别字眼「{term}」，模型只允许指数基金类别"
+                )
         target = model.get("target_annual_return")
         if isinstance(target, bool) or not isinstance(target, (int, float)):
             raise ModelLibraryError(f"模型 {model_id}: target_annual_return 必须是数字")
@@ -133,15 +152,15 @@ def validate_model_library(library: Mapping[str, Any]) -> None:
             raise ModelLibraryError(
                 f"模型 {model_id}: 目标年化 {target_value}% 的风险等级 {risk} 不合理"
             )
-        category_weights = model.get("category_weights")
+        category_weights = model.get("index_category_weights")
         if not isinstance(category_weights, Mapping):
-            raise ModelLibraryError(f"模型 {model_id}: category_weights 必须是对象")
-        if set(category_weights.keys()) - set(CATEGORIES):
-            bad = sorted(set(category_weights.keys()) - set(CATEGORIES))
-            raise ModelLibraryError(f"模型 {model_id}: 出现非法基金类别 {bad}")
-        if not set(category_weights.keys()) == set(CATEGORIES):
-            missing = sorted(set(CATEGORIES) - set(category_weights.keys()))
-            raise ModelLibraryError(f"模型 {model_id}: 缺少类别权重 {missing}")
+            raise ModelLibraryError(f"模型 {model_id}: index_category_weights 必须是对象")
+        if set(category_weights.keys()) - set(INDEX_CATEGORIES):
+            bad = sorted(set(category_weights.keys()) - set(INDEX_CATEGORIES))
+            raise ModelLibraryError(f"模型 {model_id}: 出现非法指数类别 {bad}")
+        if set(category_weights.keys()) != set(INDEX_CATEGORIES):
+            missing = sorted(set(INDEX_CATEGORIES) - set(category_weights.keys()))
+            raise ModelLibraryError(f"模型 {model_id}: 缺少指数类别权重 {missing}")
         total_weight = 0.0
         for category, weight in category_weights.items():
             if isinstance(weight, bool) or not isinstance(weight, (int, float)):
@@ -152,13 +171,15 @@ def validate_model_library(library: Mapping[str, Any]) -> None:
             total_weight += value
         if abs(total_weight - 1.0) > 1e-6:
             raise ModelLibraryError(
-                f"模型 {model_id}: 类别权重合计必须为 100%，当前为 {total_weight:.6f}"
+                f"模型 {model_id}: 指数类别权重合计必须为 100%，当前为 {total_weight:.6f}"
             )
         sub = model.get("sub_allocation")
         if not isinstance(sub, Mapping) or not sub:
             raise ModelLibraryError(f"模型 {model_id}: sub_allocation 必须是非空对象")
         sub_total = 0.0
         for key, value in sub.items():
+            if key not in ALLOWED_SUB_KEYS:
+                raise ModelLibraryError(f"模型 {model_id}: 非法子类 {key!r}")
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ModelLibraryError(f"模型 {model_id}: 子类 {key} 权重必须是数字")
             num = float(value)
@@ -176,12 +197,21 @@ def validate_model_library(library: Mapping[str, Any]) -> None:
             raise ModelLibraryError(f"模型 {model_id}: horizon 必须是非空字符串")
         if not isinstance(model.get("description"), str) or not model["description"].strip():
             raise ModelLibraryError(f"模型 {model_id}: description 必须是非空字符串")
-        hints = model.get("fund_type_hints")
-        if not isinstance(hints, Mapping) or not hints:
-            raise ModelLibraryError(f"模型 {model_id}: fund_type_hints 必须是非空对象")
-        for category in CATEGORIES:
-            if not isinstance(hints.get(category), str) or not hints[category].strip():
-                raise ModelLibraryError(f"模型 {model_id}: 缺少 {category} 的基金类型建议")
+        fund_types = model.get("fund_types")
+        if not isinstance(fund_types, Mapping):
+            raise ModelLibraryError(f"模型 {model_id}: fund_types 必须是对象")
+        missing_types = sorted(set(INDEX_CATEGORIES) - set(fund_types.keys()))
+        if missing_types:
+            raise ModelLibraryError(f"模型 {model_id}: fund_types 缺少指数类别 {missing_types}")
+        for category in INDEX_CATEGORIES:
+            if not isinstance(fund_types.get(category), str) or not fund_types[category].strip():
+                raise ModelLibraryError(f"模型 {model_id}: fund_types.{category} 必须是非空字符串")
+        risks = model.get("risks")
+        if not isinstance(risks, list) or not risks:
+            raise ModelLibraryError(f"模型 {model_id}: risks 必须是非空数组")
+        for risk_item in risks:
+            if not isinstance(risk_item, str) or not risk_item.strip():
+                raise ModelLibraryError(f"模型 {model_id}: risks 每项必须是非空字符串")
     missing_targets = [target for target in REQUIRED_TARGETS if target not in targets_seen]
     if missing_targets:
         raise ModelLibraryError(f"模型库缺少目标年化档位: {missing_targets}")
@@ -234,10 +264,10 @@ def format_model_card(model: Mapping[str, Any]) -> str:
         f"风险 {model['risk_level']} | 建议持有 {model['horizon']}"
     )
     weights = " / ".join(
-        f"{category} {_format_weight(model['category_weights'][category])}"
-        for category in CATEGORIES
+        f"{category} {_format_weight(model['index_category_weights'][category])}"
+        for category in INDEX_CATEGORIES
     )
-    lines.append(f"  类别权重: {weights}")
+    lines.append(f"  指数类别权重: {weights}")
     lines.append(
         f"  预期年化: {model['expected_annual_return']} | "
         f"预期波动: {model['expected_volatility']} | "
@@ -248,10 +278,11 @@ def format_model_card(model: Mapping[str, Any]) -> str:
     )
     lines.append(f"  子类参考: {sub}")
     lines.append(f"  说明: {model['description']}")
-    hints = "；".join(
-        f"{category}: {model['fund_type_hints'][category]}" for category in CATEGORIES
+    types = "；".join(
+        f"{category}: {model['fund_types'][category]}" for category in INDEX_CATEGORIES
     )
-    lines.append(f"  基金类型提示: {hints}")
+    lines.append(f"  指数基金类型: {types}")
+    lines.append(f"  风险提示: {'；'.join(str(item) for item in model.get('risks', []))}")
     return "\n".join(lines)
 
 
@@ -260,108 +291,6 @@ def _catalog_from_portfolio(portfolio: Portfolio) -> list[dict[str, str]]:
         {"code": fund.code, "name": fund.name, "category": fund.category}
         for fund in portfolio.funds
     ]
-
-
-def build_model_portfolio(
-    model: Mapping[str, Any],
-    nav_data: Mapping[str, NavSeries],
-    catalog: Sequence[Mapping[str, Any]],
-    *,
-    total_assets: float = TOTAL_ASSETS_DEFAULT,
-    disclaimer: str = "",
-    placeholder_note: str = "",
-) -> dict[str, Any]:
-    """按类别将模型权重要求映射到基金池（同类别等权），生成可被 analyze 使用的组合配置。"""
-    if not math.isfinite(total_assets) or total_assets <= 0:
-        raise ModelLibraryError("总资产必须为正数")
-    model_id = str(model["id"])
-    category_weights = {str(key): float(value) for key, value in model["category_weights"].items()}
-    funds: list[dict[str, Any]] = []
-    missing_categories: list[str] = []
-    for category in CATEGORIES:
-        category_weight = category_weights.get(category, 0.0)
-        if category_weight <= 1e-12:
-            continue
-        candidates = []
-        seen_codes: set[str] = set()
-        for item in catalog:
-            code = str(item.get("code", ""))
-            if str(item.get("category", "")) != category:
-                continue
-            if code in seen_codes or code not in nav_data:
-                continue
-            series = nav_data[code]
-            if not series.navs:
-                continue
-            seen_codes.add(code)
-            candidates.append(
-                {
-                    "code": code,
-                    "name": str(item.get("name", code)),
-                    "category": category,
-                    "latest_nav": float(series.navs[-1]),
-                }
-            )
-        if not candidates:
-            missing_categories.append(category)
-            continue
-        per_weight = category_weight / len(candidates)
-        for candidate in candidates:
-            target_weight = round(per_weight, 8)
-            shares = round(total_assets * target_weight / candidate["latest_nav"], 6)
-            funds.append(
-                {
-                    "code": candidate["code"],
-                    "name": candidate["name"],
-                    "category": category,
-                    "target_weight": target_weight,
-                    "shares": shares,
-                }
-            )
-    if missing_categories:
-        raise ModelLibraryError(
-            f"NAV 数据缺少类别 {'、'.join(missing_categories)} 的可用基金，无法生成模型组合 {model_id}；"
-            "请检查 NAV 基金池或提供包含这些类别的元数据/基金池"
-        )
-    # 修正浮点舍入误差，确保 target_weight 合计精确为 1.0
-    if funds:
-        total = sum(float(item["target_weight"]) for item in funds)
-        residual = round(1.0 - total, 8)
-        if abs(residual) > 1e-10:
-            funds[-1]["target_weight"] = round(
-                float(funds[-1]["target_weight"]) + residual, 8
-            )
-    if abs(sum(float(item["target_weight"]) for item in funds) - 1.0) > 1e-6:
-        raise ModelLibraryError("生成的模型组合目标权重合计不等于 100%")
-    warnings: list[str] = []
-    if any(
-        str(key) in SUB_ALLOCATION_ALIASES
-        for key in (model.get("sub_allocation") or {})
-    ):
-        warnings.append(
-            "未提供基金池：按类别等权映射，未区分纳斯达克100/标普500/红利低波等子类；"
-            "建议使用 --pool 传入基金池以按 sub_allocation 子类匹配"
-        )
-        for item in funds:
-            if float(item["target_weight"]) > MAX_SINGLE_FUND_WEIGHT + 1e-9:
-                warnings.append(
-                    f"{item['code']} 目标权重 {float(item['target_weight']):.2%} 超过 "
-                    f"{MAX_SINGLE_FUND_WEIGHT:.0%} 单一基金建议上限（同类别可用基金不足）"
-                )
-    return {
-        "name": f"模型组合 {model_id} · {model['name']}",
-        "base_currency": "CNY",
-        "model_id": model_id,
-        "target_annual_return": model["target_annual_return"],
-        "risk_level": model["risk_level"],
-        "description": model["description"],
-        "placeholder_note": placeholder_note,
-        "disclaimer": disclaimer,
-        "sub_allocation": dict(model.get("sub_allocation") or {}),
-        "allocation_rule": "同一类别内等权分配；每只基金目标权重 = 类别权重 / 该类别基金数；按最新净值与总资产计算份额",
-        "warnings": warnings,
-        "funds": funds,
-    }
 
 
 def _allocate_category_weights(
@@ -382,6 +311,10 @@ def _allocate_category_weights(
             score = 0.0
         scores.append(score)
     if count == 1:
+        if category_weight > cap + 1e-12:
+            warnings.append(
+                f"类别可用基金仅 1 只，单只基金权重 {category_weight:.2%} 超过 {cap:.0%} 建议上限"
+            )
         return [category_weight], warnings
     if category_weight > count * cap + 1e-12:
         equal = category_weight / count
@@ -397,9 +330,7 @@ def _allocate_category_weights(
     active = set(range(count))
     while active:
         total_score = sum(max(scores[i], 1e-12) for i in active)
-        raw = {
-            i: remaining * max(scores[i], 1e-12) / total_score for i in active
-        }
+        raw = {i: remaining * max(scores[i], 1e-12) / total_score for i in active}
         over = [i for i in active if raw[i] > cap + 1e-12]
         if not over:
             for i in active:
@@ -415,19 +346,6 @@ def _allocate_category_weights(
     if total > 0:
         weights = [value * category_weight / total for value in weights]
     return weights, warnings
-
-
-SUB_ALLOCATION_ALIASES: dict[str, tuple[str, ...]] = {
-    "纳斯达克100": ("纳斯达克100", "纳指100", "纳斯达克", "纳指"),
-    "标普500": ("标普500", "标普"),
-    "红利低波": ("红利低波", "红利"),
-}
-SUB_ALLOCATION_CATEGORY_BUCKETS: dict[str, str] = {
-    "债券": "债券型",
-    "纯债": "债券型",
-    "中短债": "债券型",
-    "货币": "货币型",
-}
 
 
 def _pool_category_candidates(
@@ -470,21 +388,20 @@ def _candidate_latest_nav(
     return float(latest_nav)
 
 
-def _matches_sub_allocation(candidate: Mapping[str, Any], sub_key: str) -> bool:
-    aliases = SUB_ALLOCATION_ALIASES.get(sub_key)
-    if not aliases:
-        return False
+def _matches_specific_sub(candidate: Mapping[str, Any], aliases: Sequence[str]) -> bool:
     text = (
         str(candidate.get("sub_type") or "")
         + " "
         + str(candidate.get("name") or "")
         + " "
         + str(candidate.get("tracking_index") or "")
+        + " "
+        + str(candidate.get("index_name") or "")
     ).lower()
     return any(alias.lower() in text for alias in aliases)
 
 
-def _build_sub_allocation_portfolio_from_pool(
+def _build_index_portfolio_from_pool(
     model: Mapping[str, Any],
     pool: Mapping[str, Any],
     *,
@@ -493,24 +410,33 @@ def _build_sub_allocation_portfolio_from_pool(
     disclaimer: str = "",
     placeholder_note: str = "",
     max_single_fund_weight: float = MAX_SINGLE_FUND_WEIGHT,
+    from_pool: bool = True,
 ) -> dict[str, Any]:
-    """支持带明确子类目标（纳指100/标普500/红利低波等）的模型从基金池生成组合。"""
     model_id = str(model["id"])
+    categories_pool = {
+        category: _pool_category_candidates(pool, category)
+        for category in INDEX_CATEGORIES
+    }
     sub_allocation = {
-        str(key): float(value) for key, value in (model.get("sub_allocation") or {}).items()
+        str(key): float(value)
+        for key, value in (model.get("sub_allocation") or {}).items()
+        if float(value) > 1e-12
     }
-    stock_candidates = _pool_category_candidates(pool, "股票型")
-    bond_candidates = _pool_category_candidates(pool, "债券型")
-    money_candidates = _pool_category_candidates(pool, "货币型")
-    bucket_candidates = {
-        "债券型": bond_candidates,
-        "货币型": money_candidates,
-    }
+    if not sub_allocation:
+        sub_allocation = {
+            str(key): float(value)
+            for key, value in (model.get("index_category_weights") or {}).items()
+            if float(value) > 1e-12
+        }
+
     warnings: list[str] = []
     accumulation: dict[str, dict[str, Any]] = {}
     mapping_records: list[dict[str, Any]] = []
-    unmatched_stock_weight = 0.0
-    unmatched_stock_keys: list[str] = []
+    if not from_pool:
+        warnings.append(
+            "未提供基金池：按 NAV 数据中的指数基金类别映射（同类别等权），未做指数子类优选；"
+            "建议使用 --pool 传入指数基金池以按指数类别/子类匹配"
+        )
 
     def add_weight(candidate: Mapping[str, Any], weight: float) -> None:
         code = str(candidate.get("fund_code") or candidate.get("code"))
@@ -518,129 +444,100 @@ def _build_sub_allocation_portfolio_from_pool(
             accumulation[code] = {"candidate": dict(candidate), "weight": 0.0}
         accumulation[code]["weight"] += float(weight)
 
+    def fallback_candidates() -> list[dict[str, Any]]:
+        for cat in EQUITY_INDEX_CATEGORIES:
+            if categories_pool.get(cat):
+                return categories_pool[cat]
+        for cat in INDEX_CATEGORIES:
+            if categories_pool.get(cat):
+                return categories_pool[cat]
+        return []
+
     for sub_key, sub_weight in sub_allocation.items():
-        if sub_weight <= 1e-12:
-            continue
-        if sub_key in SUB_ALLOCATION_CATEGORY_BUCKETS:
-            category = SUB_ALLOCATION_CATEGORY_BUCKETS[sub_key]
-            candidates = bucket_candidates.get(category, [])
-            if not candidates:
-                raise ModelLibraryError(
-                    f"基金池缺少类别「{category}」的通过基金，无法生成模型组合 {model_id} 的子类「{sub_key}」"
-                )
-            weights, bucket_warnings = _allocate_category_weights(
-                sub_weight,
-                candidates,
-                max(max_single_fund_weight, sub_weight),
-            )
-            warnings.extend(bucket_warnings)
-            for candidate, weight in zip(candidates, weights):
-                add_weight(candidate, weight)
-            mapping_records.append(
-                {
-                    "sub_key": sub_key,
-                    "target_weight": sub_weight,
-                    "funds": [
-                        str(c.get("fund_code") or c.get("code")) for c in candidates
-                    ],
-                    "fallback": False,
-                }
-            )
-            continue
-
-        if sub_key in SUB_ALLOCATION_ALIASES:
-            matched = [
+        chosen: list[dict[str, Any]] = []
+        fallback = False
+        target_desc = sub_key
+        if sub_key in INDEX_CATEGORIES:
+            chosen = categories_pool.get(sub_key, [])
+            target_desc = sub_key
+            if not chosen:
+                fallback = True
+                chosen = fallback_candidates()
+                if chosen:
+                    warnings.append(
+                        f"基金池/NAV 数据缺少指数类别「{sub_key}」，已按可用权益指数类别回退分配该 {sub_weight:.2%} 权重"
+                    )
+        elif sub_key in SPECIFIC_SUB_TARGETS:
+            target_category, aliases = SPECIFIC_SUB_TARGETS[sub_key]
+            maybe_category = categories_pool.get(target_category, [])
+            chosen = [
                 candidate
-                for candidate in stock_candidates
-                if _matches_sub_allocation(candidate, sub_key)
+                for candidate in maybe_category
+                if _matches_specific_sub(candidate, aliases)
             ]
-            if matched:
-                weights, matched_warnings = _allocate_category_weights(
-                    sub_weight,
-                    matched,
-                    max(max_single_fund_weight, sub_weight),
+            if not chosen and maybe_category:
+                fallback = True
+                chosen = maybe_category
+                warnings.append(
+                    f"基金池未包含子类「{sub_key}」对应基金，已按指数类别「{target_category}」回退分配"
                 )
-                warnings.extend(matched_warnings)
-                for candidate, weight in zip(matched, weights):
-                    add_weight(candidate, weight)
-                mapping_records.append(
-                    {
-                        "sub_key": sub_key,
-                        "target_weight": sub_weight,
-                        "funds": [
-                            str(c.get("fund_code") or c.get("code")) for c in matched
-                        ],
-                        "fallback": False,
-                    }
+            elif not chosen:
+                fallback = True
+                chosen = fallback_candidates()
+                if chosen:
+                    warnings.append(
+                        f"基金池/NAV 数据缺少指数类别「{target_category}」或子类「{sub_key}」，已按可用权益指数类别回退分配"
+                    )
+        else:
+            # 未知子类按指数类别或权益回退
+            fallback = True
+            chosen = categories_pool.get(sub_key) or fallback_candidates()
+            if chosen:
+                warnings.append(
+                    f"未识别的子类「{sub_key}」，已按可用指数类别回退分配"
                 )
-            else:
-                unmatched_stock_weight += sub_weight
-                unmatched_stock_keys.append(sub_key)
-                mapping_records.append(
-                    {
-                        "sub_key": sub_key,
-                        "target_weight": sub_weight,
-                        "funds": [],
-                        "fallback": True,
-                    }
-                )
-            continue
-
-        # 其他未知子类保守回退到股票型类别池
-        unmatched_stock_weight += sub_weight
-        unmatched_stock_keys.append(sub_key)
+        if not chosen:
+            raise ModelLibraryError(
+                f"基金池/NAV 数据中没有可用的指数基金，无法生成模型组合 {model_id} 的子类「{sub_key}」"
+            )
+        if sub_key in SPECIFIC_SUB_TARGETS:
+            cap = max(max_single_fund_weight, sub_weight)
+        else:
+            cap = max_single_fund_weight
+        weights, alloc_warnings = _allocate_category_weights(sub_weight, chosen, cap)
+        warnings.extend(alloc_warnings)
+        for candidate, weight in zip(chosen, weights):
+            add_weight(candidate, weight)
         mapping_records.append(
             {
                 "sub_key": sub_key,
-                "target_weight": sub_weight,
-                "funds": [],
-                "fallback": True,
+                "target_weight": round(sub_weight, 8),
+                "funds": [
+                    str(candidate.get("fund_code") or candidate.get("code"))
+                    for candidate in chosen
+                ],
+                "fallback": fallback,
             }
         )
 
-    if unmatched_stock_weight > 1e-12:
-        if not stock_candidates:
-            raise ModelLibraryError(
-                f"基金池缺少股票型通过基金，无法生成模型组合 {model_id} 的未匹配子类 {unmatched_stock_keys}"
-            )
-        weights, stock_warnings = _allocate_category_weights(
-            unmatched_stock_weight, stock_candidates, max_single_fund_weight
-        )
-        warnings.extend(stock_warnings)
-        for candidate, weight in zip(stock_candidates, weights):
-            add_weight(candidate, weight)
-        for key in unmatched_stock_keys:
-            stock_codes = ", ".join(
-                str(c.get("fund_code") or c.get("code")) for c in stock_candidates
-            )
-            warnings.append(
-                f"基金池未包含子类「{key}」对应基金，已按股票型类别回退分配到 {stock_codes}"
-            )
-            for record in mapping_records:
-                if record["sub_key"] == key and record["fallback"]:
-                    record["funds"] = [
-                        str(c.get("fund_code") or c.get("code")) for c in stock_candidates
-                    ]
-
     if not accumulation:
-        raise ModelLibraryError(f"基金池未能为模型组合 {model_id} 分配任何基金")
-
-    ordered_codes = list(accumulation.keys())
-    total_weight = sum(accumulation[code]["weight"] for code in ordered_codes)
+        raise ModelLibraryError(f"未能为模型组合 {model_id} 分配任何指数基金")
+    codes = list(accumulation.keys())
+    total_weight = sum(accumulation[code]["weight"] for code in codes)
     if total_weight <= 0:
         raise ModelLibraryError(f"模型组合 {model_id} 的目标权重合计必须大于 0")
     funds: list[dict[str, Any]] = []
-    for index, code in enumerate(ordered_codes):
+    for index, code in enumerate(codes):
         candidate = accumulation[code]["candidate"]
         weight = accumulation[code]["weight"] / total_weight
-        if index == len(ordered_codes) - 1:
+        if index == len(codes) - 1:
             weight = round(1.0 - sum(f["target_weight"] for f in funds), 8)
         else:
             weight = round(weight, 8)
         latest_nav = _candidate_latest_nav(candidate, code, nav_data)
         if latest_nav is None:
             raise ModelLibraryError(
-                f"基金池中的 {code} 缺少最新净值（latest_nav），无法计算份额；请提供 --nav 或重新生成基金池"
+                f"指数基金 {code} 缺少最新净值（latest_nav），无法计算份额；请提供 --nav 或重新生成基金池"
             )
         shares = round(total_assets * weight / latest_nav, 6)
         funds.append(
@@ -655,7 +552,7 @@ def _build_sub_allocation_portfolio_from_pool(
             }
         )
     if abs(sum(float(item["target_weight"]) for item in funds) - 1.0) > 1e-6:
-        raise ModelLibraryError("由基金池生成的模型组合目标权重合计不等于 100%")
+        raise ModelLibraryError("由指数基金池生成的模型组合目标权重合计不等于 100%")
     return {
         "name": f"模型组合 {model_id} · {model['name']}",
         "base_currency": "CNY",
@@ -665,15 +562,65 @@ def _build_sub_allocation_portfolio_from_pool(
         "description": model["description"],
         "placeholder_note": placeholder_note,
         "disclaimer": disclaimer,
+        "index_category_weights": dict(model.get("index_category_weights") or {}),
+        "sub_allocation": dict(model.get("sub_allocation") or {}),
         "pool_rule": pool.get("rule"),
         "allocation_rule": (
-            "按模型 sub_allocation 子类目标匹配基金池（纳指100/标普500/红利低波等），"
-            "未匹配子类按类别回退；同子类多只基金按综合得分加权；按最新净值与总资产计算份额"
+            "仅使用被动指数基金：按模型 index_category_weights / sub_allocation 的指数类别与子类"
+            "匹配基金池，同类别/同子类内按综合得分加权（一般单一基金建议上限 35%，模型明确指定的"
+            "子类权重如 10d 标普500 40% 除外）；按最新净值与总资产计算份额"
         ),
         "sub_allocation_mapping": mapping_records,
         "warnings": warnings,
         "funds": funds,
     }
+
+
+def build_model_portfolio(
+    model: Mapping[str, Any],
+    nav_data: Mapping[str, NavSeries],
+    catalog: Sequence[Mapping[str, Any]],
+    *,
+    total_assets: float = TOTAL_ASSETS_DEFAULT,
+    disclaimer: str = "",
+    placeholder_note: str = "",
+) -> dict[str, Any]:
+    """无基金池时按 NAV 数据中的指数类别（同类别等权）生成可分析组合。"""
+    if not math.isfinite(total_assets) or total_assets <= 0:
+        raise ModelLibraryError("总资产必须为正数")
+    categories: dict[str, list[dict[str, Any]]] = {cat: [] for cat in INDEX_CATEGORIES}
+    for item in catalog:
+        code = str(item.get("code") or item.get("fund_code") or "")
+        category = str(item.get("category") or "")
+        if not code or category not in INDEX_CATEGORIES or code not in nav_data:
+            continue
+        series = nav_data[code]
+        if not series.navs:
+            continue
+        categories[category].append(
+            {
+                "fund_code": code,
+                "code": code,
+                "name": str(item.get("name", code)),
+                "category": category,
+                "sub_type": item.get("sub_type") or item.get("tracking_index") or item.get("index_name"),
+                "tracking_index": item.get("tracking_index") or item.get("index_name"),
+                "index_name": item.get("index_name") or item.get("tracking_index"),
+                "metrics": {"latest_nav": float(series.navs[-1])},
+                "score": 1.0,
+                "status": "pass",
+            }
+        )
+    pseudo_pool = {"categories": categories, "rule": None}
+    return _build_index_portfolio_from_pool(
+        model,
+        pseudo_pool,
+        nav_data=nav_data,
+        total_assets=total_assets,
+        disclaimer=disclaimer,
+        placeholder_note=placeholder_note,
+        from_pool=False,
+    )
 
 
 def build_model_portfolio_from_pool(
@@ -686,112 +633,21 @@ def build_model_portfolio_from_pool(
     placeholder_note: str = "",
     max_single_fund_weight: float = MAX_SINGLE_FUND_WEIGHT,
 ) -> dict[str, Any]:
-    """从筛选后的基金池生成模型组合：类别内按综合得分加权，单一基金上限 35%。"""
+    """从指数基金池生成模型组合：按指数类别/子类匹配并评分加权。"""
     if not math.isfinite(total_assets) or total_assets <= 0:
         raise ModelLibraryError("总资产必须为正数")
-    model_id = str(model["id"])
-    category_weights = {str(key): float(value) for key, value in model["category_weights"].items()}
-    pool_categories = pool.get("categories")
-    if not isinstance(pool_categories, Mapping):
+    if not isinstance(pool.get("categories"), Mapping):
         raise ModelLibraryError("基金池缺少 categories 对象")
-    if any(
-        str(key) in SUB_ALLOCATION_ALIASES for key in (model.get("sub_allocation") or {})
-    ):
-        return _build_sub_allocation_portfolio_from_pool(
-            model,
-            pool,
-            nav_data=nav_data,
-            total_assets=total_assets,
-            disclaimer=disclaimer,
-            placeholder_note=placeholder_note,
-            max_single_fund_weight=max_single_fund_weight,
-        )
-    funds: list[dict[str, Any]] = []
-    warnings: list[str] = []
-    missing_categories: list[str] = []
-    for category in CATEGORIES:
-        category_weight = category_weights.get(category, 0.0)
-        if category_weight <= 1e-12:
-            continue
-        raw_candidates = pool_categories.get(category) or []
-        candidates: list[dict[str, Any]] = []
-        seen_codes: set[str] = set()
-        if isinstance(raw_candidates, Mapping):
-            raw_candidates = raw_candidates.get("selected", [])
-        for item in raw_candidates:
-            if not isinstance(item, Mapping):
-                continue
-            if item.get("status") and item.get("status") != "pass":
-                continue
-            code = str(item.get("fund_code") or item.get("code") or "")
-            if not code or code in seen_codes:
-                continue
-            seen_codes.add(code)
-            candidates.append(dict(item))
-        if not candidates:
-            missing_categories.append(category)
-            continue
-        weights, category_warnings = _allocate_category_weights(
-            category_weight, candidates, max_single_fund_weight
-        )
-        warnings.extend(category_warnings)
-        for candidate, weight in zip(candidates, weights):
-            code = str(candidate.get("fund_code") or candidate.get("code"))
-            metrics = candidate.get("metrics") or {}
-            latest_nav = candidate.get("latest_nav")
-            if latest_nav is None:
-                latest_nav = metrics.get("latest_nav")
-            if latest_nav is None and nav_data is not None and code in nav_data:
-                latest_nav = nav_data[code].navs[-1]
-            if latest_nav is None or float(latest_nav) <= 0:
-                raise ModelLibraryError(
-                    f"基金池中的 {code} 缺少最新净值（latest_nav），无法计算份额；请提供 --nav 或重新生成基金池"
-                )
-            if weight > max_single_fund_weight + 1e-9:
-                warnings.append(
-                    f"类别「{category}」中的 {code} 目标权重 {weight:.2%} 超过 {max_single_fund_weight:.0%} 上限"
-                )
-            shares = round(total_assets * weight / float(latest_nav), 6)
-            funds.append(
-                {
-                    "code": code,
-                    "name": str(candidate.get("name", code)),
-                    "category": category,
-                    "sub_type": candidate.get("sub_type"),
-                    "score": candidate.get("score"),
-                    "target_weight": round(weight, 8),
-                    "shares": shares,
-                }
-            )
-    if missing_categories:
-        raise ModelLibraryError(
-            f"基金池缺少类别 {'、'.join(missing_categories)} 的通过基金，无法生成模型组合 {model_id}；"
-            "请先运行 screen 生成包含四类基金的基金池"
-        )
-    if funds:
-        total = sum(float(item["target_weight"]) for item in funds)
-        residual = round(1.0 - total, 8)
-        if abs(residual) > 1e-10:
-            funds[-1]["target_weight"] = round(float(funds[-1]["target_weight"]) + residual, 8)
-    if abs(sum(float(item["target_weight"]) for item in funds) - 1.0) > 1e-6:
-        raise ModelLibraryError("由基金池生成的模型组合目标权重合计不等于 100%")
-    return {
-        "name": f"模型组合 {model_id} · {model['name']}",
-        "base_currency": "CNY",
-        "model_id": model_id,
-        "target_annual_return": model["target_annual_return"],
-        "risk_level": model["risk_level"],
-        "description": model["description"],
-        "placeholder_note": placeholder_note,
-        "disclaimer": disclaimer,
-        "pool_rule": pool.get("rule"),
-        "allocation_rule": (
-            "从基金池各类别通过筛选中按综合得分加权分配，单一基金权重上限 "
-            f"{max_single_fund_weight:.0%}；按最新净值与总资产计算份额"
-        ),
-        "warnings": warnings,
-        "funds": funds,
-    }
+    return _build_index_portfolio_from_pool(
+        model,
+        pool,
+        nav_data=nav_data,
+        total_assets=total_assets,
+        disclaimer=disclaimer,
+        placeholder_note=placeholder_note,
+        max_single_fund_weight=max_single_fund_weight,
+        from_pool=True,
+    )
 
 
 def export_model_portfolio(
@@ -806,7 +662,7 @@ def export_model_portfolio(
     total_assets: float = TOTAL_ASSETS_DEFAULT,
     library: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """导出模型组合 JSON；可传入已有 nav_data / catalog_portfolio / pool_data 供 Web 复用。"""
+    """导出指数模型组合 JSON；可传入已有 nav_data / catalog_portfolio / pool_data 供 Web 复用。"""
     library_data = library if library is not None else load_model_library()
     model = get_model(model_id, library_data)
     if pool_data is not None:
@@ -834,7 +690,7 @@ def export_model_portfolio(
                 catalog_portfolio = load_portfolio(catalog_file)
             else:
                 raise ModelLibraryError(
-                    f"找不到基金类别映射文件: {catalog_file}；请提供包含类别信息的组合配置或基金池"
+                    f"找不到基金类别映射文件: {catalog_file}；请提供包含指数类别信息的组合配置或基金池"
                 )
         portfolio_dict = build_model_portfolio(
             model,
@@ -858,8 +714,8 @@ def export_model_portfolio(
 def add_models_parser(subparsers: Any) -> None:
     parser = subparsers.add_parser(
         "models",
-        help="查看模型组合推荐并导出为可分析/再平衡的组合配置",
-        description="按目标年化收益与风险等级查看模型组合；支持导出为 portfolio JSON",
+        help="查看纯指数基金模型组合推荐并导出为可分析/再平衡的组合配置",
+        description="按目标年化收益与风险等级查看只配置被动指数基金的模型组合；支持导出",
     )
     parser.add_argument("--target", type=float, default=None, help="按目标年化收益筛选，如 6 / 8 / 10")
     parser.add_argument("--risk", default=None, help="按风险等级筛选：保守/稳健/平衡/进取")
@@ -873,7 +729,7 @@ def add_models_parser(subparsers: Any) -> None:
     parser.add_argument(
         "--pool",
         default=None,
-        help="可选：基金池 JSON（由 screen --out 生成）；提供后按基金池各类别优选基金生成组合",
+        help="可选：指数基金池 JSON（由 screen --out 生成）；提供后按指数类别/子类优选基金生成组合",
     )
     parser.add_argument("--total-assets", type=float, default=TOTAL_ASSETS_DEFAULT, help="导出时总资产，默认 100000")
     parser.add_argument("--library", default=None, help="模型库 JSON 路径，默认 data/model_portfolios.json")
@@ -884,7 +740,6 @@ def handle_models_command(args: argparse.Namespace) -> int:
         library = load_model_library(args.library)
         if args.export:
             out_path = args.out or str(Path("data") / "models" / f"{args.export}.json")
-            pool_data = None
             if args.pool:
                 pool_data = load_fund_pool(args.pool)
                 portfolio_dict = export_model_portfolio(
@@ -907,7 +762,7 @@ def handle_models_command(args: argparse.Namespace) -> int:
             else:
                 print(f"已导出模型组合 {args.export} -> {out_path}")
                 if args.pool:
-                    print(f"基金池来源: {args.pool}（{portfolio_dict.get('allocation_rule', '')}）")
+                    print(f"指数基金池来源: {args.pool}（{portfolio_dict.get('allocation_rule', '')}）")
                 print(
                     f"组合名称: {portfolio_dict['name']} | 基金数: {len(portfolio_dict['funds'])} | "
                     f"目标权重合计: {sum(f['target_weight'] for f in portfolio_dict['funds']) * 100:.2f}%"
@@ -950,7 +805,7 @@ def handle_models_command(args: argparse.Namespace) -> int:
                 "未找到匹配的模型组合，请尝试 --target 6/8/10 或 --risk 保守/稳健/平衡/进取。"
             )
             return 0
-        print("=== 模型组合推荐 ===")
+        print("=== 纯指数基金模型组合推荐 ===")
         if args.target is None and args.risk is None and not include_all:
             print("默认展示目标年化 6% 与 10% 模型；8% 平衡档可用 `--target 8` 查看，`--all` 查看全部。")
         for model in models:

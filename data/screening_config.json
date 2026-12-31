@@ -7,46 +7,31 @@
   "scale_billion": {
     "min": 2.0,
     "max": 50.0,
-    "money_min": 20.0,
-    "money_max": 500.0
+    "by_category": {
+      "A股宽基指数": {"min": 2.0, "max": 50.0},
+      "红利指数": {"min": 2.0, "max": 50.0},
+      "海外指数": {"min": 2.0, "max": 50.0},
+      "债券指数": {"min": 2.0, "max": 50.0},
+      "货币指数": {"min": 20.0, "max": 500.0},
+      "黄金指数": {"min": 2.0, "max": 50.0}
+    }
   },
   "fees_max_pct": {
-    "股票型": 1.5,
-    "混合型": 1.5,
-    "债券型": 0.8,
-    "货币型": 0.5,
-    "指数基金": 0.8
+    "A股宽基指数": 0.6,
+    "红利指数": 0.6,
+    "海外指数": 0.8,
+    "债券指数": 0.5,
+    "货币指数": 0.5,
+    "黄金指数": 0.6
   },
   "index": {
     "max_tracking_error_pct": 2.0,
-    "require_tracking_index": false,
-    "max_abs_premium_discount_pct": 0.5
+    "qdii_max_tracking_error_pct": 3.0,
+    "max_abs_premium_discount_pct": 3.0,
+    "require_tracking_error": true
   },
-  "active": {
-    "min_manager_tenure_years": 5.0,
-    "max_manager_fund_count": 10,
-    "max_drawdown_threshold": {
-      "股票型": 0.45,
-      "混合型": 0.30
-    },
-    "min_sharpe_threshold": {
-      "股票型": -0.2,
-      "混合型": -0.2
-    }
-  },
-  "bond": {
-    "preferred_sub_types": ["纯债", "中短债"],
-    "require_preferred_sub_type": false,
-    "preferred_sub_type_bonus": 4.0,
-    "max_drawdown_max": 0.08,
-    "max_institutional_holding_pct": 80.0,
-    "max_fee_pct": 0.8
-  },
-  "money": {
-    "min_scale_billion": 20.0,
-    "max_scale_billion": 500.0,
-    "max_fee_pct": 0.5,
-    "max_drawdown_max": 0.01
+  "liquidity": {
+    "min_turnover_pct": null
   },
   "ranking": {
     "quarter_fraction": 0.25,
@@ -62,21 +47,35 @@
       "5y": 1260
     },
     "strict": {
-      "min_manager_tenure_years": 5.0,
+      "min_inception_years": 3.0,
+      "min_history_days": 750,
+      "max_tracking_error_pct": 1.5,
+      "qdii_max_tracking_error_pct": 2.5,
+      "max_abs_premium_discount_pct": 2.0,
       "min_scale_billion": 2.0,
-      "max_scale_billion": 50.0
+      "max_scale_billion": 50.0,
+      "scale_money_min": 20.0,
+      "fee_max_pct": {
+        "A股宽基指数": 0.5,
+        "红利指数": 0.55,
+        "海外指数": 0.75,
+        "债券指数": 0.4,
+        "货币指数": 0.4,
+        "黄金指数": 0.55
+      }
     }
   },
   "score_weights": {
-    "sharpe": 0.25,
+    "sharpe": 0.20,
     "calmar": 0.15,
-    "return_1y": 0.15,
+    "return_1y": 0.10,
     "max_drawdown": 0.15,
-    "stability": 0.10,
-    "fee_rate_pct": 0.05,
-    "manager_tenure_years": 0.05,
-    "scale_billion": 0.05,
-    "tracking_error_pct": 0.05
+    "stability": 0.05,
+    "tracking_error_pct": 0.15,
+    "fee_rate_pct": 0.08,
+    "premium_discount_pct": 0.04,
+    "scale_billion": 0.04,
+    "turnover_pct": 0.04
   },
   "correlation": {
     "enabled": true,

@@ -414,6 +414,8 @@ td.num { font-variant-numeric: tabular-nums; }
 .model-hints summary { cursor: pointer; color: var(--accent); }
 .model-hints ul { margin: 6px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
 .model-card .btn { margin-top: auto; width: 100%; }
+.model-risks { font-size: 11px; color: var(--warn); background: var(--warn-bg); border-radius: 8px; padding: 7px 9px; line-height: 1.5; }
+.model-risks ul { margin: 3px 0 0; padding-left: 15px; }
 .model-disclaimer { color: var(--muted); font-size: 11px; margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px; }
 .model-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .pool-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
@@ -538,8 +540,8 @@ td.num { font-variant-numeric: tabular-nums; }
   <section class="card" aria-labelledby="models-title">
     <div class="section-head">
       <div>
-        <h2 id="models-title">模型组合推荐</h2>
-        <p>按目标年化收益与风险等级给出的资产配置参考模板；点击卡片按钮可载入分析</p>
+        <h2 id="models-title">模型组合推荐（纯指数基金）</h2>
+        <p>只使用被动指数基金/ETF/指数联接/QDII指数/债券指数/货币或同业存单指数；点击卡片按钮可载入分析</p>
       </div>
       <div class="model-controls">
         <div class="chip-row" id="model-filter" role="group" aria-label="模型目标收益筛选">
@@ -548,7 +550,7 @@ td.num { font-variant-numeric: tabular-nums; }
           <button type="button" class="chip" data-model-filter="8">8%</button>
           <button type="button" class="chip" data-model-filter="10">10%</button>
         </div>
-        <label class="pool-toggle"><input type="checkbox" id="model-use-pool"> 使用基金池优选（类别内按得分加权，单一基金≤35%）</label>
+        <label class="pool-toggle"><input type="checkbox" id="model-use-pool"> 使用指数基金池优选（类别/子类内按得分加权，单一基金一般≤35%）</label>
       </div>
     </div>
     <div id="model-status" class="inline-note hidden" role="status"></div>
@@ -559,22 +561,25 @@ td.num { font-variant-numeric: tabular-nums; }
   <section class="card" aria-labelledby="screening-title">
     <div class="section-head">
       <div>
-        <h2 id="screening-title">选基 / 基金池</h2>
-        <p>先硬性门槛，再 4433 / 4433 严选同类排名、综合打分与组合层相关性去重（合成示例数据）</p>
+        <h2 id="screening-title">选基 / 指数基金池</h2>
+        <p>仅被动指数基金/ETF/联接/QDII指数/债券指数/货币或同业存单指数：硬性门槛 + 指数类别相对排名 / 综合打分 + 相关性去重（合成示例数据）</p>
       </div>
       <div class="chip-row" id="screen-rule-filter" role="group" aria-label="筛选规则">
-        <button type="button" class="chip" data-screen-rule="4433">4433 法则</button>
-        <button type="button" class="chip active" data-screen-rule="4433_strict">4433 严选</button>
+        <button type="button" class="chip" data-screen-rule="index">指数筛选</button>
+        <button type="button" class="chip active" data-screen-rule="index_strict">指数严选</button>
+        <button type="button" class="chip" data-screen-rule="4433">4433 排名</button>
         <button type="button" class="chip" data-screen-rule="all">仅硬门槛</button>
       </div>
     </div>
     <div class="screen-toolbar">
-      <div class="chip-row" id="screen-category-filter" role="group" aria-label="基金类别筛选">
-        <button type="button" class="chip active" data-screen-category="all">全部类别</button>
-        <button type="button" class="chip" data-screen-category="股票型">股票型</button>
-        <button type="button" class="chip" data-screen-category="混合型">混合型</button>
-        <button type="button" class="chip" data-screen-category="债券型">债券型</button>
-        <button type="button" class="chip" data-screen-category="货币型">货币型</button>
+      <div class="chip-row" id="screen-category-filter" role="group" aria-label="指数类别筛选">
+        <button type="button" class="chip active" data-screen-category="all">全部指数类别</button>
+        <button type="button" class="chip" data-screen-category="A股宽基指数">A股宽基指数</button>
+        <button type="button" class="chip" data-screen-category="红利指数">红利指数</button>
+        <button type="button" class="chip" data-screen-category="海外指数">海外指数</button>
+        <button type="button" class="chip" data-screen-category="债券指数">债券指数</button>
+        <button type="button" class="chip" data-screen-category="货币指数">货币指数</button>
+        <button type="button" class="chip" data-screen-category="黄金指数">黄金指数</button>
       </div>
     </div>
     <div id="screen-status" class="inline-note hidden" role="status"></div>
@@ -688,8 +693,15 @@ td.num { font-variant-numeric: tabular-nums; }
   'use strict';
 
   var CATEGORY_COLORS = ['#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#0ea5e9', '#8b5cf6', '#ef4444', '#84cc16', '#06b6d4', '#f97316'];
-  var MODEL_CATEGORY_COLORS = { '股票型': '#6366f1', '混合型': '#14b8a6', '债券型': '#f59e0b', '货币型': '#0ea5e9' };
-  var MODEL_CATEGORIES = ['股票型', '混合型', '债券型', '货币型'];
+  var MODEL_CATEGORY_COLORS = {
+    'A股宽基指数': '#6366f1',
+    '红利指数': '#f59e0b',
+    '海外指数': '#0ea5e9',
+    '债券指数': '#14b8a6',
+    '货币指数': '#64748b',
+    '黄金指数': '#f97316'
+  };
+  var MODEL_CATEGORIES = ['A股宽基指数', '红利指数', '海外指数', '债券指数', '货币指数', '黄金指数'];
   var FUND_COLORS = ['#0ea5e9', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6', '#f97316'];
   var PORTFOLIO_COLOR = '#6366f1';
   var ACTION_LABELS = { buy: '买入', sell: '卖出', hold: '持有' };
@@ -703,7 +715,7 @@ td.num { font-variant-numeric: tabular-nums; }
     modelFilter: 'all',
     screening: null,
     screenCategory: 'all',
-    screenRule: '4433_strict',
+    screenRule: 'index_strict',
     screenSeq: 0,
     activeModelId: null,
     activeModelUsePool: false
@@ -1262,7 +1274,7 @@ td.num { font-variant-numeric: tabular-nums; }
         grid.innerHTML = '<div class="empty">该目标收益下暂无模型组合</div>';
       } else {
         grid.innerHTML = visible.map(function (model) {
-          var weights = model.category_weights || {};
+          var weights = model.index_category_weights || model.asset_weights || {};
           var stack = MODEL_CATEGORIES.map(function (category) {
             var weight = Math.max(0, Math.min(1, Number(weights[category]) || 0));
             return '<div class="model-stack-seg" style="width:' + (weight * 100).toFixed(2) +
@@ -1278,16 +1290,19 @@ td.num { font-variant-numeric: tabular-nums; }
           var subTags = Object.keys(sub).map(function (key) {
             return '<span class="model-tag">' + esc(key) + ' ' + fmtPct(sub[key]) + '</span>';
           }).join('');
-          var hints = model.fund_type_hints || {};
+          var hints = model.fund_types || model.fund_type_hints || {};
           var hintItems = MODEL_CATEGORIES.map(function (category) {
             if (!hints[category]) return '';
             return '<li><strong>' + esc(category) + '：</strong>' + esc(hints[category]) + '</li>';
+          }).join('');
+          var riskItems = (model.risks || []).map(function (risk) {
+            return '<li>' + esc(risk) + '</li>';
           }).join('');
           return '<article class="model-card">' +
             '<div class="model-head"><div><span class="model-id">' + esc(model.id) + '</span>' +
             '<h3>' + esc(model.name) + '</h3></div>' +
             '<span class="risk-badge ' + riskClass(model.risk_level) + '">' + esc(model.risk_level) + '</span></div>' +
-            '<div class="model-meta">目标年化 ' + esc(model.target_annual_return) + '% · 建议持有 ' + esc(model.horizon) + '</div>' +
+            '<div class="model-meta">目标年化 ' + esc(model.target_annual_return) + '% · 建议持有 ' + esc(model.horizon) + ' · 纯指数基金</div>' +
             '<p class="model-desc">' + esc(model.description) + '</p>' +
             '<div class="model-stack">' + stack + '</div>' +
             '<div class="model-cat-list">' + catList + '</div>' +
@@ -1297,7 +1312,8 @@ td.num { font-variant-numeric: tabular-nums; }
               '<div class="model-metric"><span>预期最大回撤</span><strong>' + esc(model.expected_max_drawdown) + '</strong></div>' +
             '</div>' +
             '<div class="model-sub"><span class="model-sub-label">子类参考</span>' + subTags + '</div>' +
-            '<details class="model-hints"><summary>基金类型提示（非具体基金推荐）</summary><ul>' + hintItems + '</ul></details>' +
+            (riskItems ? '<div class="model-risks"><strong>风险提示</strong><ul>' + riskItems + '</ul></div>' : '') +
+            '<details class="model-hints"><summary>指数基金类型（非具体基金推荐）</summary><ul>' + hintItems + '</ul></details>' +
             '<button type="button" class="btn primary model-load-btn" data-model-id="' + esc(model.id) + '">载入此组合</button>' +
           '</article>';
         }).join('');
@@ -1352,7 +1368,13 @@ td.num { font-variant-numeric: tabular-nums; }
   }
 
   function screenRuleLabel(rule) {
-    return { '4433': '4433 法则', '4433_strict': '4433 严选', 'all': '仅硬门槛' }[rule] || rule;
+    return {
+      'index': '指数筛选',
+      'index_strict': '指数严选',
+      '4433': '4433 排名',
+      '4433_strict': '4433 严选',
+      'all': '仅硬门槛'
+    }[rule] || rule;
   }
 
   function screenCandidateRow(item) {
@@ -1371,8 +1393,9 @@ td.num { font-variant-numeric: tabular-nums; }
       '<td class="num">' + esc(fmtNum(metrics.sharpe, 2)) + '</td>' +
       '<td class="num">' + esc(fmtNum(metrics.calmar, 2)) + '</td>' +
       '<td class="num">' + esc(fmtNum(item.scale_billion, 2)) + '</td>' +
-      '<td class="num">' + esc(fmtNum(item.manager_tenure_years, 2)) + '</td>' +
       '<td class="num">' + esc(fmtNum(item.tracking_error_pct, 2)) + '</td>' +
+      '<td class="num">' + esc(fmtNum(item.premium_discount_pct, 2)) + '</td>' +
+      '<td class="num">' + esc(fmtNum(item.fee_rate_pct, 2)) + '</td>' +
       '<td class="reasons-cell">' + (reasons || '-') + '</td>' +
     '</tr>';
   }
@@ -1402,11 +1425,11 @@ td.num { font-variant-numeric: tabular-nums; }
           table = '<div class="table-wrap"><table class="screen-table">' +
             '<thead><tr><th>代码</th><th>名称</th><th>子类型</th><th class="right">综合得分</th>' +
             '<th class="right">近1年</th><th class="right">最大回撤</th><th class="right">夏普</th>' +
-            '<th class="right">Calmar</th><th class="right">规模(亿)</th><th class="right">经理年限</th>' +
-            '<th class="right">跟踪误差%</th><th>通过原因</th></tr></thead>' +
+            '<th class="right">Calmar</th><th class="right">规模(亿)</th><th class="right">跟踪误差%</th>' +
+            '<th class="right">折溢价%</th><th class="right">费率%</th><th>通过原因</th></tr></thead>' +
             '<tbody>' + selected.map(screenCandidateRow).join('') + '</tbody></table></div>';
         } else {
-          table = '<div class="empty">该类别暂无通过筛选的基金</div>';
+          table = '<div class="empty">该指数类别暂无通过筛选的基金</div>';
         }
         var rejectedHtml = '';
         if (rejected.length) {
@@ -1480,7 +1503,7 @@ td.num { font-variant-numeric: tabular-nums; }
     if (ruleContainer) {
       ruleContainer.querySelectorAll('button[data-screen-rule]').forEach(function (button) {
         button.addEventListener('click', function () {
-          state.screenRule = button.getAttribute('data-screen-rule') || '4433_strict';
+          state.screenRule = button.getAttribute('data-screen-rule') || 'index_strict';
           ruleContainer.querySelectorAll('button[data-screen-rule]').forEach(function (item) {
             item.classList.toggle('active', item === button);
           });

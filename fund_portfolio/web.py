@@ -290,7 +290,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     }
                 try:
                     initial_data["screening"] = run_default_screening(
-                        rule="4433_strict"
+                        rule="index_strict"
                     )
                 except (ValueError, OSError) as exc:
                     initial_data["screening"] = {"error": str(exc)}
@@ -308,7 +308,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         "use_pool", params.get("pool", ["0"])
                     )[-1].strip().lower()
                     use_pool = use_pool_raw in ("1", "true", "yes", "pool", "use")
-                    pool_rule = params.get("pool_rule", ["4433_strict"])[-1].strip()
+                    pool_rule = params.get("pool_rule", ["index_strict"])[-1].strip()
                     try:
                         exported, model, dashboard_nav = _model_export_context(
                             model_id,
@@ -357,7 +357,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     raise ValueError(
                         f"未知基金类别: {category}（支持 {SCREEN_CATEGORIES}）"
                     )
-                rule = params.get("rule", ["4433_strict"])[-1].strip()
+                rule = params.get("rule", ["index_strict"])[-1].strip()
                 if rule not in SCREEN_RULES:
                     raise ValueError(f"未知筛选规则: {rule}（支持 {SCREEN_RULES}）")
                 result = run_default_screening(category=category, rule=rule)
@@ -370,7 +370,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     raise ValueError("缺少参数 id（模型组合 id，如 6a）")
                 use_pool_raw = params.get("pool", ["0"])[-1].strip().lower()
                 use_pool = use_pool_raw in ("1", "true", "yes", "pool", "use")
-                pool_rule = params.get("pool_rule", ["4433_strict"])[-1].strip()
+                pool_rule = params.get("pool_rule", ["index_strict"])[-1].strip()
                 try:
                     exported, model, dashboard_nav = _model_export_context(
                         model_id,

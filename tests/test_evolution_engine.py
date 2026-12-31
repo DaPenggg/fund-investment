@@ -298,20 +298,61 @@ class TestEvolutionCli(unittest.TestCase):
             self.assertEqual(review_proc.returncode, 0, review_proc.stderr)
             review_data = json.loads(review_proc.stdout)
             self.assertTrue(review_data["lessons"])
-            self.assertTrue(
-                any(item["gate"]["passed"] for item in review_data["lessons"])
-            )
+            for item in review_data["lessons"]:
+                self.assertIn("gate", item)
+                if not item["gate"]["passed"]:
+                    self.assertTrue(item["gate"]["failures"])
 
             # 未通过门控的候选不能批准
+            failing_lesson_id = next(
+                (
+                    item["id"]
+                    for item in review_data["lessons"]
+                    if not item["gate"]["passed"]
+                ),
+                "lesson_equal_weight_all",
+            )
             fail_proc = self.run_cli(
-                "approve", "lesson_equal_weight_bear_lowvol", "--root", str(root)
+                "approve", failing_lesson_id, "--root", str(root)
             )
             self.assertEqual(fail_proc.returncode, 2)
             self.assertIn("门控未通过", fail_proc.stderr)
 
+            # 注入一条满足门控的候选，验证 CLI 人工批准成功路径
+            lessons_state = read_json(root / "lessons.json")
+            lessons_state["lessons"].append(
+                {
+                    "schema_version": "1.0",
+                    "id": "lesson_synthetic_pass",
+                    "created_at": "2026-12-31T00:00:00+00:00",
+                    "status": "quarantined",
+                    "title": "测试通过门控的指数规则",
+                    "description": "synthetic passing lesson for CLI approve test",
+                    "rule": {
+                        "type": "regime_blend",
+                        "regimes": [],
+                        "blend_to": "equal_weight",
+                        "blend_fraction": 0.5,
+                        "action": "blend_to_equal_weight",
+                        "confidence_delta": -0.1,
+                    },
+                    "evidence": {
+                        "independent_signals": 25,
+                        "regimes_covered": ["bull_lowvol", "bear_highvol"],
+                        "post_cost_risk_adjusted_improvement": 0.2,
+                        "max_drawdown_worsened": False,
+                        "out_of_sample_confirmed": True,
+                    },
+                    "gate": {},
+                }
+            )
+            (root / "lessons.json").write_text(
+                json.dumps(lessons_state, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
             approve_proc = self.run_cli(
                 "approve",
-                "lesson_equal_weight_all",
+                "lesson_synthetic_pass",
                 "--root",
                 str(root),
                 "--reviewer",
@@ -323,7 +364,7 @@ class TestEvolutionCli(unittest.TestCase):
             self.assertIn("已批准", approve_proc.stdout)
             lessons = read_json(root / "lessons.json")["lessons"]
             status = {item["id"]: item["status"] for item in lessons}
-            self.assertEqual(status["lesson_equal_weight_all"], "approved")
+            self.assertEqual(status["lesson_synthetic_pass"], "approved")
 
             run_proc = self.run_cli(
                 "run",

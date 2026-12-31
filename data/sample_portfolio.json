@@ -4,36 +4,36 @@
   "funds": [
     {
       "code": "110020",
-      "name": "易方达沪深300ETF联接A",
-      "category": "股票型",
+      "name": "示例沪深300ETF联接A",
+      "category": "A股宽基指数",
       "target_weight": 0.35,
       "shares": 20000
     },
     {
       "code": "161725",
-      "name": "招商中证白酒指数A",
-      "category": "股票型",
+      "name": "示例红利低波ETF",
+      "category": "红利指数",
       "target_weight": 0.20,
       "shares": 8000
     },
     {
       "code": "000171",
-      "name": "易方达裕丰回报债券",
-      "category": "债券型",
+      "name": "示例国债ETF",
+      "category": "债券指数",
       "target_weight": 0.25,
       "shares": 30000
     },
     {
       "code": "000198",
-      "name": "天弘余额宝货币",
-      "category": "货币型",
+      "name": "示例货币ETF",
+      "category": "货币指数",
       "target_weight": 0.10,
       "shares": 10000
     },
     {
       "code": "163402",
-      "name": "兴全趋势投资混合",
-      "category": "混合型",
+      "name": "示例中证A500ETF",
+      "category": "A股宽基指数",
       "target_weight": 0.10,
       "shares": 6000
     }

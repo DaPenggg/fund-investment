@@ -104,11 +104,11 @@ class TestDashboardWeb(unittest.TestCase):
         self.assertEqual(len(data["correlation"]["matrix"]), 5)
         self.assertTrue(data["diversification"]["hints"])
         nav = data["nav_series"]
-        self.assertEqual(len(nav["dates"]), 522)
-        self.assertEqual(len(nav["portfolio"]), 522)
+        self.assertEqual(len(nav["dates"]), 783)
+        self.assertEqual(len(nav["portfolio"]), 783)
         self.assertAlmostEqual(nav["portfolio"][0], 1.0)
         for code in data["correlation"]["codes"]:
-            self.assertEqual(len(nav["funds"][code]), 522)
+            self.assertEqual(len(nav["funds"][code]), 783)
         self.assertEqual(data["rebalance"]["mode"], "rebalance")
 
     def test_dashboard_api_cash_rebalance(self) -> None:
@@ -178,7 +178,7 @@ class TestDashboardWeb(unittest.TestCase):
         data = build_dashboard_data(self.portfolio, self.nav_data, 0.01, 0.0)
         self.assertEqual(data["portfolio"]["risk_free_rate"], 0.01)
         self.assertEqual(data["query"], {"risk_free_rate": 0.01, "cash": 0.0})
-        self.assertEqual(len(data["nav_series"]["dates"]), 522)
+        self.assertEqual(len(data["nav_series"]["dates"]), 783)
         # 数据可直接 JSON 序列化
         json.dumps(data, ensure_ascii=False)
 
