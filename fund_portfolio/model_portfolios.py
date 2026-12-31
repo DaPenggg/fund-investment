@@ -9,10 +9,11 @@ import sys
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from .categories import EQUITY_INDEX_CATEGORIES, INDEX_CATEGORIES
+from .categories import CONDITIONAL_INDEX_CATEGORIES, EQUITY_INDEX_CATEGORIES, INDEX_CATEGORIES
 from .data import load_nav_csv, load_portfolio
 from .models import NavSeries, Portfolio
 from .screening import load_fund_pool
+from .valuation import CONDITIONAL_INDEX, apply_valuation_to_model
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_LIBRARY_PATH = ROOT / "data" / "model_portfolios.json"
@@ -25,7 +26,7 @@ DEFAULT_EXPORT_TARGETS = (6, 10)
 TOTAL_ASSETS_DEFAULT = 100000.0
 MAX_SINGLE_FUND_WEIGHT = 0.35
 
-ALLOWED_SUB_KEYS = set(INDEX_CATEGORIES) | {"纳斯达克100", "标普500", "红利低波", "红利"}
+ALLOWED_SUB_KEYS = set(INDEX_CATEGORIES) | {"纳斯达克100", "标普500", "红利低波", "红利", "创业板指", "科创50"}
 
 # 风险等级与目标年化收益的合理映射约束（用于校验模型库）
 ALLOWED_RISK_BY_TARGET: dict[int, tuple[str, ...]] = {
@@ -40,6 +41,8 @@ SPECIFIC_SUB_TARGETS: dict[str, tuple[str, tuple[str, ...]]] = {
     "标普500": ("海外指数", ("标普500", "标普")),
     "红利低波": ("红利指数", ("红利低波",)),
     "红利": ("红利指数", ("红利低波", "红利")),
+    "创业板指": ("创业板指数", ("创业板", "创业板指")),
+    "科创50": ("科创板指数", ("科创50", "科创板50", "科创板")),
 }
 
 
@@ -68,7 +71,19 @@ def load_model_library(path: str | Path | None = None) -> dict[str, Any]:
     except json.JSONDecodeError as exc:
         raise ModelLibraryError(f"模型组合库不是合法 JSON ({library_path}): {exc}") from exc
     validate_model_library(data)
-    return data
+    return _enrich_library(data)
+
+
+def _enrich_library(library: Mapping[str, Any]) -> dict[str, Any]:
+    result = dict(library)
+    result["models"] = [apply_valuation_to_model(model) for model in library.get("models", [])]
+    return result
+
+
+def _ensure_enriched(model: Mapping[str, Any]) -> dict[str, Any]:
+    if "effective_sub_allocation" in model and "valuation_conditions" in model:
+        return dict(model)
+    return apply_valuation_to_model(model)
 
 
 def _check_range(model_id: str, model: Mapping[str, Any], field: str, range_field: str) -> None:
@@ -212,6 +227,35 @@ def validate_model_library(library: Mapping[str, Any]) -> None:
         for risk_item in risks:
             if not isinstance(risk_item, str) or not risk_item.strip():
                 raise ModelLibraryError(f"模型 {model_id}: risks 每项必须是非空字符串")
+    for model in models:
+        model_id = str(model.get("id", "")).strip()
+        conds = model.get("conditional_satellites")
+        if conds is None:
+            continue
+        if not isinstance(conds, list):
+            raise ModelLibraryError(f"模型 {model_id}: conditional_satellites 必须是数组")
+        for item in conds:
+            if not isinstance(item, Mapping):
+                raise ModelLibraryError(f"模型 {model_id}: conditional_satellites 每项必须是对象")
+            category = item.get("category")
+            if category not in CONDITIONAL_INDEX:
+                raise ModelLibraryError(
+                    f"模型 {model_id}: 条件卫星类别非法 {category!r}（仅支持 {tuple(CONDITIONAL_INDEX)}）"
+                )
+            expected_code = CONDITIONAL_INDEX[category]["index_code"]
+            if item.get("valuation_index") not in (None, expected_code):
+                raise ModelLibraryError(
+                    f"模型 {model_id}: 条件卫星 {category} 的 valuation_index 应为 {expected_code}"
+                )
+            sub_key = item.get("sub_key")
+            if sub_key is not None and sub_key not in ALLOWED_SUB_KEYS:
+                raise ModelLibraryError(f"模型 {model_id}: 条件卫星子类非法 {sub_key!r}")
+            max_weight = item.get("max_weight")
+            if max_weight is not None:
+                if isinstance(max_weight, bool) or not isinstance(max_weight, (int, float)):
+                    raise ModelLibraryError(f"模型 {model_id}: 条件卫星 max_weight 必须是数字")
+                if float(max_weight) < 0 or float(max_weight) > 1:
+                    raise ModelLibraryError(f"模型 {model_id}: 条件卫星 max_weight 必须在 [0,1]")
     missing_targets = [target for target in REQUIRED_TARGETS if target not in targets_seen]
     if missing_targets:
         raise ModelLibraryError(f"模型库缺少目标年化档位: {missing_targets}")
@@ -221,7 +265,7 @@ def get_model(model_id: str, library: Mapping[str, Any] | None = None) -> dict[s
     data = library if library is not None else load_model_library()
     for model in data["models"]:
         if str(model.get("id")) == str(model_id):
-            return dict(model)
+            return _ensure_enriched(model)
     raise ModelLibraryError(f"找不到模型组合: {model_id}")
 
 
@@ -250,7 +294,7 @@ def filter_models(
         ]
     if risk is not None:
         models = [model for model in models if model.get("risk_level") == risk]
-    return models
+    return [_ensure_enriched(model) for model in models]
 
 
 def _format_weight(value: Any) -> str:
@@ -258,6 +302,7 @@ def _format_weight(value: Any) -> str:
 
 
 def format_model_card(model: Mapping[str, Any]) -> str:
+    model = _ensure_enriched(model)
     lines: list[str] = []
     lines.append(
         f"[{model['id']}] {model['name']} | 目标年化 {float(model['target_annual_return']):g}% | "
@@ -267,16 +312,28 @@ def format_model_card(model: Mapping[str, Any]) -> str:
         f"{category} {_format_weight(model['index_category_weights'][category])}"
         for category in INDEX_CATEGORIES
     )
-    lines.append(f"  指数类别权重: {weights}")
+    lines.append(f"  指数类别权重（名义）: {weights}")
+    effective = model.get("effective_index_category_weights") or model["index_category_weights"]
+    eff_text = " / ".join(
+        f"{category} {_format_weight(effective.get(category, 0))}" for category in INDEX_CATEGORIES
+    )
+    lines.append(f"  有效指数类别权重: {eff_text}")
+    conditions = model.get("conditional_display") or []
+    for line in conditions:
+        lines.append(f"  条件仓位: {line}")
+    if not conditions:
+        lines.append("  条件仓位: 无（本模型不配置创业板/科创50条件卫星）")
     lines.append(
         f"  预期年化: {model['expected_annual_return']} | "
         f"预期波动: {model['expected_volatility']} | "
         f"预期最大回撤: {model['expected_max_drawdown']}"
     )
     sub = " / ".join(
-        f"{key} {_format_weight(value)}" for key, value in model["sub_allocation"].items()
+        f"{key} {_format_weight(value)}"
+        for key, value in (model.get("effective_sub_allocation") or model["sub_allocation"]).items()
+        if float(value) > 1e-12
     )
-    lines.append(f"  子类参考: {sub}")
+    lines.append(f"  有效子类权重: {sub}")
     lines.append(f"  说明: {model['description']}")
     types = "；".join(
         f"{category}: {model['fund_types'][category]}" for category in INDEX_CATEGORIES
@@ -419,13 +476,13 @@ def _build_index_portfolio_from_pool(
     }
     sub_allocation = {
         str(key): float(value)
-        for key, value in (model.get("sub_allocation") or {}).items()
+        for key, value in (model.get("effective_sub_allocation") or model.get("sub_allocation") or {}).items()
         if float(value) > 1e-12
     }
     if not sub_allocation:
         sub_allocation = {
             str(key): float(value)
-            for key, value in (model.get("index_category_weights") or {}).items()
+            for key, value in (model.get("effective_index_category_weights") or model.get("index_category_weights") or {}).items()
             if float(value) > 1e-12
         }
 
@@ -563,7 +620,12 @@ def _build_index_portfolio_from_pool(
         "placeholder_note": placeholder_note,
         "disclaimer": disclaimer,
         "index_category_weights": dict(model.get("index_category_weights") or {}),
+        "effective_index_category_weights": dict(model.get("effective_index_category_weights") or model.get("index_category_weights") or {}),
         "sub_allocation": dict(model.get("sub_allocation") or {}),
+        "effective_sub_allocation": dict(model.get("effective_sub_allocation") or model.get("sub_allocation") or {}),
+        "valuation_conditions": list(model.get("valuation_conditions") or []),
+        "conditional_display": list(model.get("conditional_display") or []),
+        "valuation_meta": model.get("valuation_meta"),
         "pool_rule": pool.get("rule"),
         "allocation_rule": (
             "仅使用被动指数基金：按模型 index_category_weights / sub_allocation 的指数类别与子类"

@@ -19,6 +19,14 @@ from typing import Any, Mapping, Sequence
 
 from .forecast import DISCLAIMER, build_forecast, load_forward_assumptions
 from .model_portfolios import load_model_library
+from .preference import (
+    CONDITIONAL_NOTE,
+    PREFERENCE_NOTE,
+    REAL_DATA_CONCLUSION,
+    REAL_DATA_NOTE,
+    REAL_DATA_ROWS,
+)
+from .valuation import evaluate_valuation
 
 SCENARIO_LABELS = {"bull": "乐观 bull", "base": "基准 base", "bear": "保守 bear"}
 
@@ -74,6 +82,14 @@ def build_forecast_payload(
         "runs": runs,
         "seed": seed,
         "models": results,
+        "valuation": evaluate_valuation(),
+        "preference_note": PREFERENCE_NOTE,
+        "conditional_note": CONDITIONAL_NOTE,
+        "real_data_reference": {
+            "note": REAL_DATA_NOTE,
+            "conclusion": REAL_DATA_CONCLUSION,
+            "rows": list(REAL_DATA_ROWS),
+        },
         "risk_notes": list(assumptions.get("risk_notes", [])),
         "methodology": assumptions.get("methodology"),
         "disclaimer": f"{assumptions.get('disclaimer', '')} {DISCLAIMER}".strip(),
@@ -101,6 +117,25 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
         '<div class="note">概率推演基于假设，不是对未来收益的预测或承诺，不构成投资建议；'
         "历史 NAV 表现与前瞻假设分开表述，不混淆。实际收益可能大幅偏离甚至为负。</div>"
     )
+    parts.append(f'<p class="muted small">{_esc(payload.get("preference_note") or PREFERENCE_NOTE)}</p>')
+    valuation = payload.get("valuation") or {}
+    if isinstance(valuation, Mapping) and valuation.get("indices"):
+        parts.append(
+            '<div class="note"><strong>条件卫星状态：</strong>'
+            + _esc(payload.get("conditional_note") or CONDITIONAL_NOTE)
+            + '<ul>'
+        )
+        for code, info in valuation["indices"].items():
+            percentile = info.get("percentile")
+            pct_text = _fmt_pct(percentile, 0) if percentile is not None else "待接入/未知"
+            parts.append(
+                "<li>"
+                + _esc(info.get("index_name"))
+                + f"（{_esc(code)}）：{_esc(info.get('label'))}；历史估值分位 {pct_text}，"
+                + f"阈值 ≤{_fmt_pct(info.get('threshold'), 0)}；未触发时转入{_esc(info.get('fallback_category') or '货币指数')}"
+                + "</li>"
+            )
+        parts.append("</ul></div>")
     for year in horizon_years:
         year_key = str(year)
         parts.append(f'<h3 class="subsection-title">持有 {year} 年预测对比（含 6%/10% 目标达标概率）</h3>')
@@ -123,7 +158,12 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
                 "<tr>"
                 f"<td><strong>{_esc(model.get('id'))}</strong> {_esc(model.get('name'))}"
                 f"<div class=\"muted small\">目标年化 {_esc(model.get('target_annual_return'))}% · "
-                f"{_esc(model.get('risk_level'))}</div></td>"
+                f"{_esc(model.get('risk_level'))}"
+                + "".join(
+                    f"<div class=\"muted small\">{_esc(line)}</div>"
+                    for line in result.get("conditional_display", [])
+                )
+                + "</div></td>"
                 f"<td>{_fmt_pct(er.get('min'))} ~ {_fmt_pct(er.get('max'))}</td>"
                 f"<td class=\"num\">{_fmt_pct(result.get('expected_volatility'))}</td>"
                 f"<td class=\"num\">{_fmt_pct(ann.get('p5'))}</td>"
@@ -168,6 +208,29 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
             )
     parts.append("</tbody></table></div>")
 
+    real_ref = payload.get("real_data_reference") or {}
+    if real_ref:
+        parts.append('<h3 class="subsection-title">真实数据结论与风险提示（历史不代表未来）</h3>')
+        parts.append(f'<div class="note">{_esc(real_ref.get("conclusion"))}</div>')
+        parts.append(f'<p class="muted small">{_esc(real_ref.get("note"))}</p>')
+        parts.append(
+            '<div class="table-wrap"><table><thead><tr>'
+            "<th>标的</th><th class=\"num\">年化收益</th><th class=\"num\">年化波动</th>"
+            "<th class=\"num\">最大回撤</th><th class=\"num\">2026 年</th><th class=\"num\">夏普</th>"
+            "</tr></thead><tbody>"
+        )
+        for row in real_ref.get("rows", []):
+            parts.append(
+                "<tr>"
+                f"<td><strong>{_esc(row.get('asset'))}</strong></td>"
+                f"<td class=\"num\">{_esc(row.get('annualized_return'))}</td>"
+                f"<td class=\"num\">{_esc(row.get('annualized_volatility'))}</td>"
+                f"<td class=\"num\">{_esc(row.get('max_drawdown'))}</td>"
+                f"<td class=\"num\">{_esc(row.get('return_2026'))}</td>"
+                f"<td class=\"num\">{_esc(row.get('sharpe'))}</td>"
+                "</tr>"
+            )
+        parts.append("</tbody></table></div>")
     parts.append('<h3 class="subsection-title">前瞻收益假设与来源（2027-01-01）</h3>')
     first = results[0]
     parts.append('<div class="table-wrap"><table><thead><tr>'

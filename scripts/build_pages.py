@@ -1,8 +1,9 @@
 """构建 GitHub Pages 静态站点（纯标准库，从仓库当前数据重新生成）。
 
 生成文件：
-- index.html          项目首页/导航（纯指数基金组合、RSI、调研报告、GitHub）
-- dashboard.html      内联最新示例数据的静态交互仪表盘（无需后端）
+- index.html          项目首页/导航（偏好范围、5 套模型、条件卫星、真实数据结论、RSI、调研）
+- dashboard.html      内联真实数据的静态交互仪表盘（无需后端，含条件仓位/预测/筛选/RSI）
+- forecast.html/json  2027-01-01 前瞻预测/情景/目标规划静态页与数据
 - research.html       docs/research.md 转 HTML
 - rsi-research.html   docs/rsi-research.md 转 HTML
 - .nojekyll
@@ -29,6 +30,7 @@ if str(ROOT) not in sys.path:
 from fund_portfolio.categories import INDEX_CATEGORIES
 from fund_portfolio.data import load_nav_csv, load_portfolio
 from fund_portfolio.evolution_dashboard import build_evolution_summary
+from fund_portfolio.forecast_pages import write_forecast_pages
 from fund_portfolio.model_portfolios import export_model_portfolio, load_model_library
 from fund_portfolio.models import Fund, Portfolio
 from fund_portfolio.screening import (
@@ -36,7 +38,15 @@ from fund_portfolio.screening import (
     load_fund_pool,
     run_default_screening,
 )
+from fund_portfolio.preference import (
+    CONDITIONAL_NOTE,
+    PREFERENCE_NOTE,
+    REAL_DATA_CONCLUSION,
+    REAL_DATA_NOTE,
+    REAL_DATA_ROWS,
+)
 from fund_portfolio.templates import render_dashboard_html
+from fund_portfolio.valuation import evaluate_valuation
 from fund_portfolio.web import build_dashboard_data
 
 DATA_AS_OF_NOTE = (
@@ -381,6 +391,9 @@ def build_site_data() -> dict[str, Any]:
     }
     static_data["screening"] = screen_result
     static_data["evolution"] = evolution
+    static_data["valuation"] = evaluate_valuation()
+    static_data["preference_note"] = PREFERENCE_NOTE
+    static_data["conditional_note"] = CONDITIONAL_NOTE
 
     model_dashboards: dict[str, Any] = {}
     for model in library.get("models", []):
@@ -462,8 +475,11 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     current_validation = ((current_evo_version.get("metrics") or {}).get("validation") or {})
     models_rows = []
     for model in models:
-        weights = model.get("index_category_weights", {})
-        weight_text = " / ".join(f"{cat[:5]} {_format_pct(weights.get(cat, 0))}" for cat in INDEX_CATEGORIES)
+        weights = model.get("effective_index_category_weights") or model.get("index_category_weights", {})
+        cat_items = [f"{cat} {_format_pct(weights.get(cat, 0))}" for cat in INDEX_CATEGORIES if float(weights.get(cat, 0) or 0) > 0]
+        cond_lines = model.get("conditional_display") or []
+        cond_text = "；".join(cond_lines) if cond_lines else "无（不配置创业板/科创50条件卫星）"
+        sub = model.get("effective_sub_allocation") or model.get("sub_allocation") or {}
         models_rows.append(
             "<tr>"
             f"<td><strong>{html.escape(str(model.get('id')))}</strong></td>"
@@ -473,7 +489,9 @@ def build_index_html(bundle: dict[str, Any]) -> str:
             f"<td>{html.escape(str(model.get('expected_volatility')))}</td>"
             f"<td>{html.escape(str(model.get('expected_max_drawdown')))}</td>"
             f"<td>{html.escape(str(model.get('horizon')))}</td>"
-            f"<td>{html.escape(str(model.get('sub_allocation') and ' / '.join(f'{k} {_format_pct(v)}' for k, v in model['sub_allocation'].items())))}</td>"
+            f"<td>{html.escape(' / '.join(cat_items))}</td>"
+            f"<td>{html.escape(' / '.join(f'{k} {_format_pct(v)}' for k, v in sub.items() if float(v) > 1e-12))}</td>"
+            f"<td>{html.escape(cond_text)}</td>"
             "</tr>"
         )
     pool_rows = []
@@ -492,6 +510,28 @@ def build_index_html(bundle: dict[str, Any]) -> str:
             f"<td class=\"num\">{len(rejected_group)}</td>"
             "</tr>"
         )
+    valuation_meta = evaluate_valuation()
+    valuation_rows = "".join(
+        "<tr>"
+        f"<td>{html.escape(str(info.get('index_name')))}（{html.escape(str(code))}）</td>"
+        f"<td>{html.escape(str(info.get('label')))}</td>"
+        f"<td class=\"num\">{html.escape(_format_pct(info.get('percentile')) if info.get('percentile') is not None else 'N/A')}</td>"
+        f"<td class=\"num\">{html.escape(_format_pct(info.get('threshold')))}</td>"
+        f"<td>{html.escape(str(info.get('fallback_category') or '货币指数'))}</td>"
+        "</tr>"
+        for code, info in (valuation_meta.get("indices") or {}).items()
+    )
+    real_rows = "".join(
+        "<tr>"
+        f"<td><strong>{html.escape(str(row.get('asset')))}</strong></td>"
+        f"<td class=\"num\">{html.escape(str(row.get('annualized_return')))}</td>"
+        f"<td class=\"num\">{html.escape(str(row.get('annualized_volatility')))}</td>"
+        f"<td class=\"num\">{html.escape(str(row.get('max_drawdown')))}</td>"
+        f"<td class=\"num\">{html.escape(str(row.get('return_2026')))}</td>"
+        f"<td class=\"num\">{html.escape(str(row.get('sharpe')))}</td>"
+        "</tr>"
+        for row in REAL_DATA_ROWS
+    )
     body = f"""
 <main class="site-wrap">
   <section class="site-hero">
@@ -505,7 +545,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     <div class="cards">
       <div class="card">
         <h3>📊 纯指数基金仪表盘</h3>
-        <p>内联真实指数基金数据的静态交互页：组合配置、7 套指数模型、净值走势、持仓、相关性、再平衡与指数基金池筛选结果。</p>
+        <p>内联真实指数基金数据的静态交互页：组合配置、5 套指数模型、净值走势、持仓、相关性、再平衡与指数基金池筛选结果。</p>
         <a class="btn" href="dashboard.html">打开静态仪表盘 →</a>
       </div>
       <div class="card">
@@ -549,11 +589,33 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   <h2 class="section-title">纯指数基金模型组合（6% / 8% / 10%）</h2>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>ID</th><th>名称</th><th>风险</th><th>目标年化</th><th>预期波动</th><th>预期最大回撤</th><th>建议持有</th><th>子类参考</th></tr></thead>
+      <thead><tr><th>ID</th><th>名称</th><th>风险</th><th>目标年化</th><th>预期波动</th><th>预期最大回撤</th><th>建议持有</th><th>有效类别权重</th><th>有效子类参考</th><th>条件仓位状态</th></tr></thead>
       <tbody>{''.join(models_rows)}</tbody>
     </table>
   </div>
   <p class="doc-footer">全部模型只使用被动指数基金/ETF/指数联接/QDII 指数/债券指数/货币或同业存单指数，不配置主动管理型基金；预期收益、波动与最大回撤均为长期假设区间，不保证未来表现，不构成投资建议。</p>
+
+  <h2 class="section-title">用户偏好、条件卫星与真实数据结论</h2>
+  <div class="card">
+    <p>{html.escape(PREFERENCE_NOTE)}</p>
+    <p>{html.escape(CONDITIONAL_NOTE)}</p>
+    <p class="doc-footer">当前估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(str(valuation_meta.get("source") or "-"))}</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>指数</th><th>状态</th><th class="num">历史估值分位</th><th class="num">阈值</th><th>未触发 fallback</th></tr></thead>
+        <tbody>{valuation_rows}</tbody>
+      </table>
+    </div>
+    <h3 style="margin-top:18px">真实数据回测结论（历史不代表未来）</h3>
+    <p>{html.escape(REAL_DATA_CONCLUSION)}</p>
+    <p class="doc-footer">{html.escape(REAL_DATA_NOTE)}</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>标的</th><th class="num">年化收益</th><th class="num">年化波动</th><th class="num">最大回撤</th><th class="num">2026 年</th><th class="num">夏普</th></tr></thead>
+        <tbody>{real_rows}</tbody>
+      </table>
+    </div>
+  </div>
 
   <h2 class="section-title">指数基金池（{html.escape(str(bundle["fund_pool"].get("rule", "index_strict")))}，截至 {html.escape(str(bundle["fund_pool"].get("as_of", "-")))}）</h2>
   <div class="table-wrap">
@@ -574,7 +636,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
       <div class="stat"><span>经验门控</span><strong>approved {html.escape(str(evo_lessons.get("approved_count", 0)))} / quarantined {html.escape(str(evo_lessons.get("quarantined_count", 0)))}</strong><span>共 {html.escape(str(evo_lessons.get("total", 0)))} 条 lesson 候选</span></div>
       <div class="stat"><span>留出集夏普</span><strong>{html.escape(str(current_holdout.get("sharpe", "-")))}</strong><span>验证集夏普 {html.escape(str(current_validation.get("sharpe", "-")))} · 被拒候选 {html.escape(str(rsi_rejected))} 条</span></div>
     </div>
-    <p>变更摘要：<code>{html.escape(str(evo_overview.get("change_summary", "-")))}</code>。如实说明：验证集提升但严格样本外（留出集）夏普仍为负，回测/模拟推演不代表未来收益，不构成投资建议，这也正是证据门控与不夸大预测的体现。</p>
+    <p>变更摘要：<code>{html.escape(str(evo_overview.get("change_summary", "-")))}</code>。如实说明：本次真实数据运行生产版本为 {html.escape(str(rsi_version))}，gates 对被拒候选保持拒绝；当前验证集夏普 {html.escape(str(current_validation.get("sharpe", "-")))}、留出集夏普 {html.escape(str(current_holdout.get("sharpe", "-")))}。回测/模拟推演不代表未来收益，不构成投资建议，这也正是证据门控与不夸大预测的体现。</p>
     <p><a class="btn" href="dashboard.html#evolution-section">打开仪表盘自我进化面板 →</a> <a class="btn ghost" href="https://github.com/DaPenggg/fund-investment/blob/main/evolution_demo/evolution_report.md" target="_blank" rel="noopener">查看完整进化报告 ↗</a></p>
   </div>
 
@@ -595,6 +657,28 @@ def build_doc_page(markdown_path: Path, title: str, active: str, extra_note: str
     markdown_text = markdown_path.read_text(encoding="utf-8")
     body_html = markdown_to_html(markdown_text)
     note_html = f'<div class="note">{html.escape(extra_note)}</div>' if extra_note else ""
+    valuation_meta = evaluate_valuation()
+    valuation_rows = "".join(
+        "<tr>"
+        f"<td>{html.escape(str(info.get('index_name')))}（{html.escape(str(code))}）</td>"
+        f"<td>{html.escape(str(info.get('label')))}</td>"
+        f"<td class=\"num\">{html.escape(_format_pct(info.get('percentile')) if info.get('percentile') is not None else 'N/A')}</td>"
+        f"<td class=\"num\">{html.escape(_format_pct(info.get('threshold')))}</td>"
+        f"<td>{html.escape(str(info.get('fallback_category') or '货币指数'))}</td>"
+        "</tr>"
+        for code, info in (valuation_meta.get("indices") or {}).items()
+    )
+    real_rows = "".join(
+        "<tr>"
+        f"<td><strong>{html.escape(str(row.get('asset')))}</strong></td>"
+        f"<td class=\"num\">{html.escape(str(row.get('annualized_return')))}</td>"
+        f"<td class=\"num\">{html.escape(str(row.get('annualized_volatility')))}</td>"
+        f"<td class=\"num\">{html.escape(str(row.get('max_drawdown')))}</td>"
+        f"<td class=\"num\">{html.escape(str(row.get('return_2026')))}</td>"
+        f"<td class=\"num\">{html.escape(str(row.get('sharpe')))}</td>"
+        "</tr>"
+        for row in REAL_DATA_ROWS
+    )
     body = f"""
 <main class="site-wrap">
   <div class="note">数据说明与免责声明：{html.escape(DATA_AS_OF_NOTE)}</div>
@@ -629,6 +713,9 @@ def build_static_site(out_dir: Path) -> dict[str, Any]:
     )
     (out_path / "dashboard.html").write_text(dashboard_html, encoding="utf-8")
     (out_path / "index.html").write_text(build_index_html(bundle), encoding="utf-8")
+    forecast_html, forecast_json = write_forecast_pages(
+        out_path, years=[1, 3, 5], runs=2000, seed=42
+    )
     (out_path / "research.html").write_text(
         build_doc_page(
             ROOT / "docs" / "research.md",
@@ -649,7 +736,10 @@ def build_static_site(out_dir: Path) -> dict[str, Any]:
     (out_path / ".nojekyll").write_text("", encoding="utf-8")
     files = {
         name: (out_path / name).stat().st_size
-        for name in ("index.html", "dashboard.html", "research.html", "rsi-research.html", ".nojekyll")
+        for name in (
+            "index.html", "dashboard.html", "forecast.html", "forecast.json",
+            "research.html", "rsi-research.html", ".nojekyll",
+        )
     }
     return {
         "out_dir": str(out_path),

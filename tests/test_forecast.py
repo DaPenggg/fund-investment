@@ -64,7 +64,7 @@ def _write_small_market_data(directory: Path, days: int) -> tuple[Path, Path]:
     nav_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     meta_path.write_text(
         "fund_code,name,category,sub_type\n"
-        "A0001,测试宽基,A股宽基指数,沪深300\n"
+        "A0001,测试红利,红利指数,上证红利\n"
         "B0002,测试债券,债券指数,国债\n",
         encoding="utf-8",
     )
@@ -80,17 +80,19 @@ class TestForwardAssumptions(unittest.TestCase):
         self.assertEqual(self.assumptions["as_of"], "2027-01-01")
         assets = self.assumptions["assets"]
         for key in (
-            "A股宽基指数",
             "红利指数",
             "红利低波",
+            "创业板指",
+            "科创50",
             "标普500",
             "纳斯达克100",
             "海外指数",
             "债券指数",
             "货币指数",
-            "黄金指数",
         ):
             self.assertIn(key, assets)
+        self.assertNotIn("A股宽基指数", assets)
+        self.assertNotIn("黄金指数", assets)
         for key, asset in assets.items():
             blocks = asset["building_blocks"]
             for field in (
@@ -110,13 +112,14 @@ class TestForwardAssumptions(unittest.TestCase):
             self.assertEqual(asset["as_of"], "2027-01-01")
         # 示例基准区间与基准点（小数）
         assets_expect = {
-            "A股宽基指数": (0.055, 0.080, 0.068),
             "红利指数": (0.065, 0.090, 0.075),
+            "红利低波": (0.067, 0.085, 0.076),
+            "创业板指": (0.037, 0.088, 0.055),
+            "科创50": (0.040, 0.091, 0.058),
             "标普500": (0.050, 0.075, 0.058),
             "纳斯达克100": (0.060, 0.090, 0.071),
             "债券指数": (0.025, 0.035, 0.030),
             "货币指数": (0.015, 0.020, 0.0175),
-            "黄金指数": (0.040, 0.060, 0.050),
         }
         for key, (low, high, base) in assets_expect.items():
             rng = assets[key]["expected_return_range"]
@@ -125,11 +128,14 @@ class TestForwardAssumptions(unittest.TestCase):
             self.assertAlmostEqual(assets[key]["scenarios"]["base"]["expected_return"], base, places=6)
         # 情景权重合计 1
         self.assertAlmostEqual(sum(self.assumptions["scenario_weights"].values()), 1.0)
-        # 债券/黄金等填了 YTM / 实际收益+通胀，股票未填的字段留空
-        self.assertIsNone(assets["A股宽基指数"]["building_blocks"]["yield_to_maturity"])
+        # 债券填了 YTM，股票指数未填 YTM；条件成长资产含高波动来源说明
+        self.assertIsNone(assets["红利指数"]["building_blocks"]["yield_to_maturity"])
         self.assertAlmostEqual(assets["债券指数"]["building_blocks"]["yield_to_maturity"], 0.03)
-        self.assertIn("inflation", assets["黄金指数"]["building_blocks"])
-        self.assertIsNotNone(assets["黄金指数"]["building_blocks"]["real_return"])
+        self.assertIsNone(assets["创业板指"]["building_blocks"]["yield_to_maturity"])
+        self.assertIn("历史", assets["创业板指"]["notes"])
+        self.assertIn("0.85", assets["科创50"]["notes"])
+        self.assertAlmostEqual(assets["创业板指"]["volatility"], 0.32)
+        self.assertAlmostEqual(assets["科创50"]["volatility"], 0.34)
 
     def test_validation_rejects_bad_assumptions(self) -> None:
         bad = copy.deepcopy(self.assumptions)
@@ -138,17 +144,17 @@ class TestForwardAssumptions(unittest.TestCase):
             validate_forward_assumptions(bad)
 
         bad = copy.deepcopy(self.assumptions)
-        bad["assets"]["A股宽基指数"]["volatility"] = -0.1
+        bad["assets"]["红利指数"]["volatility"] = -0.1
         with self.assertRaises(ForecastError):
             validate_forward_assumptions(bad)
 
         bad = copy.deepcopy(self.assumptions)
-        bad["assets"]["A股宽基指数"]["asset_class"] = "crypto"
+        bad["assets"]["红利指数"]["asset_class"] = "crypto"
         with self.assertRaises(ForecastError):
             validate_forward_assumptions(bad)
 
         bad = copy.deepcopy(self.assumptions)
-        del bad["assets"]["A股宽基指数"]["building_blocks"]["dividend_yield"]
+        del bad["assets"]["红利指数"]["building_blocks"]["dividend_yield"]
         with self.assertRaises(ForecastError):
             validate_forward_assumptions(bad)
 
@@ -186,7 +192,9 @@ class TestForwardAssumptions(unittest.TestCase):
             self.assertAlmostEqual(
                 loaded["assets"]["标普500"]["scenarios"]["bear"]["expected_return"], 0.050
             )
-            self.assertIn("A股宽基指数", loaded["assets"])
+            self.assertIn("红利指数", loaded["assets"])
+            self.assertIn("创业板指", loaded["assets"])
+            self.assertNotIn("A股宽基指数", loaded["assets"])
 
         overridden = apply_assumption_overrides(
             self.assumptions,
@@ -223,8 +231,8 @@ class TestForecastEngine(unittest.TestCase):
         }
         normalized = normalize_allocation(raw, self.assumptions)
         self.assertAlmostEqual(sum(normalized.values()), 1.0)
-        self.assertIn("A股宽基指数", normalized)
         self.assertIn("红利指数", normalized)
+        self.assertIn("海外指数", normalized)
         self.assertIn("债券指数", normalized)
         self.assertIn("货币指数", normalized)
         # 未归一权重自动归一
@@ -294,7 +302,7 @@ class TestForecastEngine(unittest.TestCase):
             dir_path = Path(tmp)
             long_nav, long_meta = _write_small_market_data(dir_path, days=70)
             result = build_forecast(
-                allocation={"A股宽基指数": 0.5, "债券指数": 0.5},
+                allocation={"红利指数": 0.5, "债券指数": 0.5},
                 years=1,
                 runs=100,
                 seed=1,
@@ -304,14 +312,14 @@ class TestForecastEngine(unittest.TestCase):
             )
             self.assertTrue(result["method"]["historical_nav_used"])
             sources = result["volatility_sources"]
-            self.assertEqual(sources["A股宽基指数"]["volatility_source"], "historical")
+            self.assertEqual(sources["红利指数"]["volatility_source"], "historical")
             self.assertEqual(sources["债券指数"]["volatility_source"], "historical")
-            self.assertGreater(sources["A股宽基指数"]["observations"], 0)
+            self.assertGreater(sources["红利指数"]["observations"], 0)
             self.assertGreater(result["expected_volatility"], 0)
 
             short_nav, short_meta = _write_small_market_data(dir_path, days=5)
             fallback = build_forecast(
-                allocation={"A股宽基指数": 0.5, "债券指数": 0.5},
+                allocation={"红利指数": 0.5, "债券指数": 0.5},
                 years=1,
                 runs=100,
                 seed=1,
@@ -321,17 +329,39 @@ class TestForecastEngine(unittest.TestCase):
             )
             self.assertFalse(fallback["method"]["historical_nav_used"])
             self.assertEqual(
-                fallback["volatility_sources"]["A股宽基指数"]["volatility_source"], "assumption"
+                fallback["volatility_sources"]["红利指数"]["volatility_source"], "assumption"
             )
             expected_cov = compute_assumption_covariance(
-                ["A股宽基指数", "债券指数"], self.assumptions
+                ["红利指数", "债券指数"], self.assumptions
             )
             expected_vol = portfolio_volatility(
-                {"A股宽基指数": 0.5, "债券指数": 0.5},
-                ["A股宽基指数", "债券指数"],
+                {"红利指数": 0.5, "债券指数": 0.5},
+                ["红利指数", "债券指数"],
                 expected_cov,
             )
             self.assertAlmostEqual(fallback["expected_volatility"], expected_vol, places=9)
+
+    def test_conditional_satellite_uses_effective_weights(self) -> None:
+        result = build_forecast(model_id="10a", years=[5], runs=60, seed=7)
+        alloc = result["allocation"]
+        # 估值快照 pending_data -> 创业板指/科创50 未触发，权重转入货币指数
+        self.assertNotIn("创业板指", alloc)
+        self.assertNotIn("科创50", alloc)
+        self.assertAlmostEqual(alloc["红利指数"], 0.25, places=6)
+        self.assertAlmostEqual(alloc["纳斯达克100"], 0.15, places=6)
+        self.assertAlmostEqual(alloc["标普500"], 0.20, places=6)
+        self.assertAlmostEqual(alloc["债券指数"], 0.15, places=6)
+        self.assertAlmostEqual(alloc["货币指数"], 0.25, places=6)
+        self.assertAlmostEqual(sum(alloc.values()), 1.0, places=6)
+        self.assertTrue(result["valuation_conditions"])
+        self.assertTrue(all(not item["triggered"] for item in result["valuation_conditions"]))
+        self.assertTrue(result["conditional_display"])
+        self.assertIn("待估值数据→未触发", result["conditional_display"][0])
+        self.assertIn("转入货币", result["conditional_display"][0])
+        # 无条件的 6a 不应出现条件状态
+        plain = build_forecast(model_id="6a", years=[5], runs=20, seed=7)
+        self.assertEqual(plain["valuation_conditions"], [])
+        self.assertEqual(plain["conditional_display"], [])
 
     def test_assumption_override_and_custom_allocation(self) -> None:
         base = build_forecast(
@@ -487,7 +517,7 @@ class TestForecastCli(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
         ids = [item["model"]["id"] for item in payload["results"]]
-        self.assertEqual(ids, ["6a", "6b", "8a", "10a", "10b", "10c", "10d"])
+        self.assertEqual(ids, ["6a", "8a", "10a", "10c", "10d"])
         self.assertIn("不构成投资建议", payload["disclaimer"] or "")
         text_proc = run_cli("forecast", "--all", "--years", "5", "--runs", "60")
         self.assertEqual(text_proc.returncode, 0, text_proc.stderr)
@@ -592,10 +622,30 @@ class TestForecastWebAndStatic(unittest.TestCase):
         self.assertIn("6%", data["horizons"]["5"]["target_probabilities"])
         self.assertIn("scenarios", data)
         self.assertIn("disclaimer", data)
+        # 10a 使用有效权重：条件卫星未触发 -> 货币 25%，并返回条件状态
+        status_10a, _, body_10a = self.get(
+            "/api/forecast?model=10a&years=5&target=0.10&runs=60&seed=42"
+        )
+        self.assertEqual(status_10a, 200)
+        data_10a = json.loads(body_10a)
+        alloc = data_10a["allocation"]
+        self.assertNotIn("创业板指", alloc)
+        self.assertNotIn("科创50", alloc)
+        self.assertAlmostEqual(alloc["货币指数"], 0.25, places=6)
+        self.assertEqual(len(data_10a["valuation_conditions"]), 2)
+        self.assertTrue(data_10a["conditional_display"])
+        # 估值状态接口
+        status_val, _, body_val = self.get("/api/valuation")
+        self.assertEqual(status_val, 200)
+        val = json.loads(body_val)
+        self.assertIn("399006", val["indices"])
+        self.assertIn("000688", val["indices"])
+        self.assertFalse(val["indices"]["399006"]["triggered"])
+        self.assertAlmostEqual(val["threshold"], 0.30)
         # 其他原有接口仍正常
         status2, _, body2 = self.get("/api/models")
         self.assertEqual(status2, 200)
-        self.assertEqual(len(json.loads(body2)["models"]), 7)
+        self.assertEqual(len(json.loads(body2)["models"]), 5)
 
     def test_web_api_forecast_errors(self) -> None:
         status, _, body = self.get("/api/forecast?model=nope&years=5")
@@ -623,6 +673,11 @@ class TestForecastWebAndStatic(unittest.TestCase):
             "不构成投资建议",
             "6a",
             "10c",
+            "条件卫星状态",
+            "待估值数据→未触发",
+            "真实数据结论",
+            "科创50",
+            "创业板指",
         ):
             self.assertIn(expected, page)
         self.assertNotIn("<script src=", page)

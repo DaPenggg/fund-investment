@@ -46,7 +46,7 @@ class TestPortfolioValidation(unittest.TestCase):
 
     def test_load_sample_portfolio(self) -> None:
         portfolio = load_portfolio(ROOT / "data" / "sample_portfolio.json")
-        self.assertEqual(len(portfolio.funds), 5)
+        self.assertEqual(len(portfolio.funds), 6)
         self.assertAlmostEqual(sum(f.target_weight for f in portfolio.funds), 1.0)
         self.assertGreaterEqual(len({f.category for f in portfolio.funds}), 3)
 
@@ -120,7 +120,7 @@ class TestNavLoading(unittest.TestCase):
 
     def test_load_sample_nav(self) -> None:
         nav = load_nav_csv(ROOT / "data" / "sample_nav.csv")
-        self.assertEqual(set(nav.keys()), {"510300", "510500", "512890", "511010", "511880"})
+        self.assertEqual(set(nav.keys()), {"512890", "510880", "513100", "513500", "511010", "511880"})
         for series in nav.values():
             self.assertGreater(len(series.dates), 400)
             self.assertEqual(series.dates, sorted(series.dates))

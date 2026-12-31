@@ -402,7 +402,7 @@ def evaluate_hard_filters(
             reasons.append(
                 f"跟踪误差 {te_value:.2f}% 超过上限 {te_limit:g}%{qdii_note}"
             )
-    # 跟踪误差缺失（如 QDII/债券/货币/黄金/部分红利）时标注 N/A，不因空值误杀
+    # 跟踪误差缺失（如海外/债券/货币/部分红利）时标注 N/A，不因空值误杀
 
     premium = candidate.get("premium_discount_pct")
     if premium is not None:
@@ -1094,7 +1094,7 @@ def add_screen_parser(subparsers: Any) -> None:
     parser.add_argument(
         "--category",
         default=None,
-        help="只筛选指定指数类别：A股宽基指数/红利指数/海外指数/债券指数/货币指数/黄金指数",
+        help="只筛选指定指数类别：红利指数/创业板指数/科创板指数/海外指数/债券指数/货币指数",
     )
     parser.add_argument(
         "--rule",

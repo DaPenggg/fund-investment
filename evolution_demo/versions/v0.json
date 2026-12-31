@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "version": "v0",
   "parent": null,
-  "created_at": "2026-12-31T16:47:57+00:00",
+  "created_at": "2026-12-31T17:28:57+00:00",
   "source": "baseline",
   "run_id": null,
   "generation": 0,
@@ -14,10 +14,11 @@
     "version": "v0",
     "parent": null,
     "target_weights": {
-      "510300": 0.3,
-      "510500": 0.15,
-      "512890": 0.2,
-      "511010": 0.25,
+      "512890": 0.25,
+      "510880": 0.15,
+      "513100": 0.15,
+      "513500": 0.2,
+      "511010": 0.15,
       "511880": 0.1
     },
     "rebalance_threshold": 0.05,
@@ -39,17 +40,17 @@
   },
   "metrics": {
     "train": {
-      "start_date": "2022-04-07",
-      "end_date": "2024-07-03",
-      "days": 546,
+      "start_date": "2022-04-11",
+      "end_date": "2024-07-04",
+      "days": 544,
       "metrics": {
-        "period_return": 0.008735,
-        "annualized_return": 0.004022,
-        "annualized_volatility": 0.085461,
-        "max_drawdown": 0.099354,
-        "sharpe_ratio": -0.186961,
-        "risk_adjusted_return": -0.186961,
-        "observations": 547
+        "period_return": 0.264247,
+        "annualized_return": 0.114736,
+        "annualized_volatility": 0.086943,
+        "max_drawdown": 0.067277,
+        "sharpe_ratio": 1.089635,
+        "risk_adjusted_return": 1.089635,
+        "observations": 545
       },
       "turnover": 0.0,
       "total_turnover": 0.0,
@@ -57,35 +58,72 @@
       "trading_cost": 0.0,
       "baseline": {
         "metrics": {
-          "period_return": 0.005414,
-          "annualized_return": 0.002495,
-          "annualized_volatility": 0.087113,
-          "max_drawdown": 0.103466,
-          "sharpe_ratio": -0.200945,
-          "risk_adjusted_return": -0.200945,
-          "observations": 547
+          "period_return": 0.26633,
+          "annualized_return": 0.115587,
+          "annualized_volatility": 0.087483,
+          "max_drawdown": 0.067207,
+          "sharpe_ratio": 1.092624,
+          "risk_adjusted_return": 1.092624,
+          "observations": 545
         },
-        "turnover": 0.125161,
-        "total_turnover": 0.271181,
+        "turnover": 0.154131,
+        "total_turnover": 0.332728,
         "trades": 27,
-        "trading_cost": 0.000542
+        "trading_cost": 0.000665
       },
-      "excess_return": 0.001527,
-      "excess_sharpe": 0.013984,
-      "excess_max_drawdown": -0.004112,
-      "fitness": -0.186961
+      "excess_return": -0.000851,
+      "excess_sharpe": -0.002989,
+      "excess_max_drawdown": 7e-05,
+      "fitness": 1.089635
     },
     "validation": {
-      "start_date": "2024-07-11",
+      "start_date": "2024-07-12",
       "end_date": "2025-09-26",
+      "days": 296,
+      "metrics": {
+        "period_return": 0.098255,
+        "annualized_return": 0.083061,
+        "annualized_volatility": 0.097732,
+        "max_drawdown": 0.085474,
+        "sharpe_ratio": 0.645241,
+        "risk_adjusted_return": 0.645241,
+        "observations": 297
+      },
+      "turnover": 0.0,
+      "total_turnover": 0.0,
+      "trades": 0,
+      "trading_cost": 0.0,
+      "baseline": {
+        "metrics": {
+          "period_return": 0.101695,
+          "annualized_return": 0.085948,
+          "annualized_volatility": 0.098478,
+          "max_drawdown": 0.085278,
+          "sharpe_ratio": 0.669674,
+          "risk_adjusted_return": 0.669674,
+          "observations": 297
+        },
+        "turnover": 0.121898,
+        "total_turnover": 0.143182,
+        "trades": 14,
+        "trading_cost": 0.000286
+      },
+      "excess_return": -0.002887,
+      "excess_sharpe": -0.024433,
+      "excess_max_drawdown": 0.000196,
+      "fitness": 0.645241
+    },
+    "holdout": {
+      "start_date": "2025-10-14",
+      "end_date": "2026-12-30",
       "days": 297,
       "metrics": {
-        "period_return": 0.187889,
-        "annualized_return": 0.1573,
-        "annualized_volatility": 0.116661,
-        "max_drawdown": 0.072722,
-        "sharpe_ratio": 1.176915,
-        "risk_adjusted_return": 1.176915,
+        "period_return": 0.057522,
+        "annualized_return": 0.048599,
+        "annualized_volatility": 0.072066,
+        "max_drawdown": 0.047169,
+        "sharpe_ratio": 0.396839,
+        "risk_adjusted_return": 0.396839,
         "observations": 298
       },
       "turnover": 0.0,
@@ -94,60 +132,23 @@
       "trading_cost": 0.0,
       "baseline": {
         "metrics": {
-          "period_return": 0.185901,
-          "annualized_return": 0.155657,
-          "annualized_volatility": 0.115224,
-          "max_drawdown": 0.070094,
-          "sharpe_ratio": 1.177332,
-          "risk_adjusted_return": 1.177332,
+          "period_return": 0.062903,
+          "annualized_return": 0.053124,
+          "annualized_volatility": 0.07117,
+          "max_drawdown": 0.046492,
+          "sharpe_ratio": 0.465425,
+          "risk_adjusted_return": 0.465425,
           "observations": 298
         },
-        "turnover": 0.151612,
-        "total_turnover": 0.178685,
+        "turnover": 0.124593,
+        "total_turnover": 0.146841,
         "trades": 14,
-        "trading_cost": 0.000357
+        "trading_cost": 0.000294
       },
-      "excess_return": 0.001643,
-      "excess_sharpe": -0.000417,
-      "excess_max_drawdown": 0.002628,
-      "fitness": 1.176915
-    },
-    "holdout": {
-      "start_date": "2025-10-14",
-      "end_date": "2026-12-31",
-      "days": 298,
-      "metrics": {
-        "period_return": -0.01443,
-        "annualized_return": -0.012216,
-        "annualized_volatility": 0.082817,
-        "max_drawdown": 0.093818,
-        "sharpe_ratio": -0.389006,
-        "risk_adjusted_return": -0.389006,
-        "observations": 299
-      },
-      "turnover": 0.0,
-      "total_turnover": 0.0,
-      "trades": 0,
-      "trading_cost": 0.0,
-      "baseline": {
-        "metrics": {
-          "period_return": -0.010988,
-          "annualized_return": -0.0093,
-          "annualized_volatility": 0.080402,
-          "max_drawdown": 0.09074,
-          "sharpe_ratio": -0.36442,
-          "risk_adjusted_return": -0.36442,
-          "observations": 299
-        },
-        "turnover": 0.130187,
-        "total_turnover": 0.153951,
-        "trades": 14,
-        "trading_cost": 0.000308
-      },
-      "excess_return": -0.002916,
-      "excess_sharpe": -0.024586,
-      "excess_max_drawdown": 0.003078,
-      "fitness": -0.389006
+      "excess_return": -0.004525,
+      "excess_sharpe": -0.068586,
+      "excess_max_drawdown": 0.000677,
+      "fitness": 0.396839
     }
   },
   "lineage": {

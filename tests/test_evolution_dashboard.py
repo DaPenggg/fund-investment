@@ -27,23 +27,24 @@ class TestEvolutionSummary(unittest.TestCase):
         summary = build_evolution_summary()
         self.assertEqual(summary["root"], "evolution_demo")
         overview = summary["overview"]
-        self.assertEqual(overview["production_version"], "v1")
-        self.assertEqual(overview["parent_version"], "v0")
-        self.assertEqual(overview["source"], "evolution")
-        self.assertIn("rsi_window", overview["change_summary"])
-        self.assertEqual(overview["events"], 277)
+        self.assertEqual(overview["production_version"], "v0")
+        self.assertIsNone(overview["parent_version"])
+        self.assertEqual(overview["source"], "baseline")
+        self.assertIn("基线策略", overview["change_summary"])
+        self.assertEqual(overview["events"], 273)
         self.assertEqual(overview["decisions"], 55)
         self.assertEqual(overview["outcomes"], 165)
-        self.assertEqual(overview["lessons"], 14)
-        self.assertEqual(overview["lessons_total"], 14)
+        self.assertEqual(overview["lessons"], 10)
+        self.assertEqual(overview["lessons_total"], 10)
         self.assertEqual(overview["lessons_approved"], 1)
-        self.assertEqual(overview["lessons_quarantined"], 13)
-        self.assertEqual(overview["candidates_rejected"], 19)
+        self.assertEqual(overview["lessons_quarantined"], 9)
+        self.assertEqual(overview["candidates_rejected"], 20)
+        self.assertEqual(overview["promotions"], 0)
         self.assertTrue(overview["hash_chain_valid"])
-        self.assertEqual(overview["hash_chain"]["count"], 277)
+        self.assertEqual(overview["hash_chain"]["count"], 273)
         self.assertEqual(overview["hash_chain"]["errors"], [])
         self.assertEqual(overview["data_range"]["start"], "2022-01-04")
-        self.assertEqual(overview["data_range"]["end"], "2026-12-31")
+        self.assertEqual(overview["data_range"]["end"], "2026-12-30")
         self.assertIn("天天基金/东方财富", overview["data_source"])
         self.assertIn("回测/模拟推演", overview["disclaimer"])
 
@@ -57,43 +58,39 @@ class TestEvolutionSummary(unittest.TestCase):
         self.assertEqual(run["data_split"]["ratios"]["holdout"], 0.25)
         self.assertEqual(run["data_split"]["purge"], 5)
         self.assertAlmostEqual(run["cost_rate"], 0.001)
-        self.assertAlmostEqual(run["initial_best_fitness"], -0.176306, places=6)
-        self.assertAlmostEqual(run["final_best_fitness"], 0.385503, places=6)
+        self.assertAlmostEqual(run["initial_best_fitness"], 1.095383, places=6)
+        self.assertAlmostEqual(run["final_best_fitness"], 1.904273, places=6)
 
         generations = summary["generations"]
         self.assertEqual(len(generations), 20)
         self.assertEqual([g["generation"] for g in generations], list(range(1, 21)))
-        self.assertAlmostEqual(generations[0]["best_fitness"], -0.176306, places=6)
-        self.assertAlmostEqual(generations[-1]["best_fitness"], 0.385503, places=6)
+        self.assertAlmostEqual(generations[0]["best_fitness"], 1.095383, places=6)
+        self.assertAlmostEqual(generations[-1]["best_fitness"], 1.904273, places=6)
         self.assertIn("meta_genome", generations[0])
-        self.assertAlmostEqual(generations[0]["meta_genome"]["mutation_scale"], 0.15)
+        self.assertAlmostEqual(generations[0]["meta_genome"]["mutation_scale"], 0.1532)
 
         versions = {item["version"]: item for item in summary["versions"]}
-        self.assertEqual(set(versions), {"v0", "v1"})
-        self.assertFalse(versions["v0"]["is_current"])
-        self.assertTrue(versions["v1"]["is_current"])
-        self.assertEqual(versions["v1"]["parent"], "v0")
-        self.assertAlmostEqual(versions["v0"]["metrics"]["validation"]["sharpe"], 1.176915, places=6)
-        self.assertAlmostEqual(versions["v1"]["metrics"]["validation"]["sharpe"], 1.209261, places=6)
-        self.assertLess(versions["v0"]["metrics"]["holdout"]["sharpe"], 0.0)
-        self.assertLess(versions["v1"]["metrics"]["holdout"]["sharpe"], 0.0)
-        self.assertAlmostEqual(versions["v0"]["metrics"]["holdout"]["sharpe"], -0.389006, places=6)
-        self.assertAlmostEqual(versions["v1"]["metrics"]["holdout"]["sharpe"], -0.327034, places=6)
+        self.assertEqual(set(versions), {"v0"})
+        self.assertTrue(versions["v0"]["is_current"])
+        self.assertAlmostEqual(versions["v0"]["metrics"]["train"]["sharpe"], 1.089635, places=6)
+        self.assertAlmostEqual(versions["v0"]["metrics"]["validation"]["sharpe"], 0.645241, places=6)
+        self.assertAlmostEqual(versions["v0"]["metrics"]["holdout"]["sharpe"], 0.396839, places=6)
+        self.assertGreater(versions["v0"]["metrics"]["holdout"]["sharpe"], 0.0)
 
         lessons = summary["lessons"]
-        self.assertEqual(lessons["total"], 14)
+        self.assertEqual(lessons["total"], 10)
         self.assertEqual(lessons["approved_count"], 1)
-        self.assertEqual(lessons["quarantined_count"], 13)
+        self.assertEqual(lessons["quarantined_count"], 9)
         approved = lessons["approved"][0]
         self.assertEqual(approved["id"], "lesson_equal_weight_all")
         self.assertEqual(approved["status"], "approved")
         evidence = approved["evidence"]
         self.assertEqual(evidence["independent_signals"], 55)
         self.assertEqual(len(evidence["regimes_covered"]), 6)
-        self.assertAlmostEqual(evidence["post_cost_risk_adjusted_improvement"], 0.040885, places=6)
+        self.assertAlmostEqual(evidence["post_cost_risk_adjusted_improvement"], 0.004292, places=6)
         self.assertIs(evidence["max_drawdown_worsened"], False)
         self.assertIs(evidence["out_of_sample_confirmed"], True)
-        self.assertAlmostEqual(evidence["out_of_sample_improvement"], 0.151102, places=6)
+        self.assertAlmostEqual(evidence["out_of_sample_improvement"], 0.062534, places=6)
         self.assertEqual(evidence["out_of_sample_signals"], 17)
         self.assertEqual(approved["failure_reasons"], [])
         for item in lessons["quarantined"]:
@@ -101,13 +98,13 @@ class TestEvolutionSummary(unittest.TestCase):
             self.assertTrue(item["failure_reasons"])
 
         rejected = summary["rejected_candidates"]
-        self.assertEqual(len(rejected), 19)
+        self.assertEqual(len(rejected), 20)
         self.assertTrue(all(item["reasons"] for item in rejected))
 
         meta_evolution = summary["meta_evolution"]
         self.assertEqual(len(meta_evolution["series"]), 20)
-        self.assertAlmostEqual(meta_evolution["initial"]["mutation_scale"], 0.15)
-        self.assertAlmostEqual(meta_evolution["final"]["mutation_scale"], 0.1625)
+        self.assertAlmostEqual(meta_evolution["initial"]["mutation_scale"], 0.1532)
+        self.assertAlmostEqual(meta_evolution["final"]["mutation_scale"], 0.1322)
         self.assertIn("递归", meta_evolution["description"])
         self.assertTrue(summary["commands"])
         self.assertTrue(any("evolve review" in cmd for cmd in summary["commands"]))
@@ -158,20 +155,20 @@ class TestEvolutionWeb(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("application/json", content_type)
         payload = json.loads(body)
-        self.assertEqual(payload["overview"]["production_version"], "v1")
-        self.assertEqual(payload["overview"]["events"], 277)
+        self.assertEqual(payload["overview"]["production_version"], "v0")
+        self.assertEqual(payload["overview"]["events"], 273)
         self.assertEqual(payload["overview"]["decisions"], 55)
         self.assertEqual(payload["overview"]["outcomes"], 165)
         self.assertEqual(payload["overview"]["lessons_approved"], 1)
         self.assertEqual(len(payload["generations"]), 20)
-        self.assertEqual(len(payload["versions"]), 2)
+        self.assertEqual(len(payload["versions"]), 1)
         self.assertEqual(payload["lessons"]["approved"][0]["id"], "lesson_equal_weight_all")
-        self.assertEqual(len(payload["rejected_candidates"]), 19)
+        self.assertEqual(len(payload["rejected_candidates"]), 20)
         self.assertTrue(payload["overview"]["hash_chain_valid"])
 
         status, _, body = self.get("/api/evolution?root=evolution_demo")
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(body)["overview"]["events"], 277)
+        self.assertEqual(json.loads(body)["overview"]["events"], 273)
 
         query = urllib.parse.urlencode({"root": "no-such-root"})
         status, _, body = self.get("/api/evolution?" + query)
@@ -187,14 +184,14 @@ class TestEvolutionWeb(unittest.TestCase):
             "evolution-content",
             "window.__EVOLUTION_DATA__",
             "lesson_equal_weight_all",
-            "lesson_equal_weight_bear_highvol",
-            "277",
-            "v1",
+            "lesson_equal_weight_bear_lowvol",
+            "273",
+            "v0",
         ):
             self.assertIn(expected, body)
         # 初始数据中内联了进化摘要
         self.assertIn('"evolution":', body)
-        self.assertIn('"events":277', body)
+        self.assertIn('"events":273', body)
 
 
 class TestStaticEvolutionDashboard(unittest.TestCase):
@@ -213,13 +210,48 @@ class TestStaticEvolutionDashboard(unittest.TestCase):
             self.assertIn("window.__EVOLUTION_DATA__", dashboard)
             self.assertIn('id="evolution-section"', dashboard)
             self.assertIn("lesson_equal_weight_all", dashboard)
-            self.assertIn('"events":277', dashboard)
+            self.assertIn('"events":273', dashboard)
             self.assertIn("回测/模拟推演，不代表未来收益，不构成投资建议", dashboard)
             self.assertIn("evolve review --root evolution_demo", dashboard)
+            for expected in (
+                "红利+低估成长+美股",
+                "条件仓位",
+                "创业板指（仅低估时）",
+                "待估值数据→未触发",
+                "preference-section",
+                "真实数据结论",
+                "科创50",
+                "588000",
+            ):
+                self.assertIn(expected, dashboard)
+
+            forecast_html = (out / "forecast.html").read_text(encoding="utf-8")
+            self.assertIn("前瞻预测 / 情景与概率", forecast_html)
+            for expected in (
+                "红利+低估成长+美股",
+                "红利+美股平衡",
+                "6a",
+                "8a",
+                "10a",
+                "10c",
+                "10d",
+                "条件卫星状态",
+                "待估值数据→未触发",
+                "真实数据结论",
+                "588000",
+            ):
+                self.assertIn(expected, forecast_html)
+            self.assertTrue((out / "forecast.json").exists())
+            loaded_forecast = json.loads((out / "forecast.json").read_text(encoding="utf-8"))
+            self.assertEqual(
+                [item["model"]["id"] for item in loaded_forecast["models"]],
+                ["6a", "8a", "10a", "10c", "10d"],
+            )
             index = (out / "index.html").read_text(encoding="utf-8")
             self.assertIn("自我进化（RSI）真实产物摘要", index)
             self.assertIn("dashboard.html#evolution-section", index)
-            self.assertIn("277", index)
+            self.assertIn("用户偏好、条件卫星与真实数据结论", index)
+            self.assertIn("273", index)
 
 
 if __name__ == "__main__":

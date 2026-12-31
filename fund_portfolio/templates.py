@@ -415,6 +415,10 @@ td.num { font-variant-numeric: tabular-nums; }
 .model-hints ul { margin: 6px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
 .model-card .btn { margin-top: auto; width: 100%; }
 .model-risks { font-size: 11px; color: var(--warn); background: var(--warn-bg); border-radius: 8px; padding: 7px 9px; line-height: 1.5; }
+.model-condition { font-size: 11.5px; color: var(--info); background: var(--info-bg); border-radius: 8px; padding: 7px 9px; line-height: 1.5; }
+.model-condition ul { margin: 3px 0 0; padding-left: 15px; }
+.pref-table { min-width: 720px; }
+.pref-table td.wrap { white-space: normal; line-height: 1.5; }
 .model-risks ul { margin: 3px 0 0; padding-left: 15px; }
 .model-disclaimer { color: var(--muted); font-size: 11px; margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px; }
 .forecast-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
@@ -631,7 +635,7 @@ td.num { font-variant-numeric: tabular-nums; }
     <div class="section-head">
       <div>
         <h2 id="models-title">模型组合推荐（纯指数基金）</h2>
-        <p>只使用被动指数基金/ETF/指数联接/QDII指数/债券指数/货币或同业存单指数；点击卡片按钮可载入分析</p>
+        <p>仅使用红利、海外（纳指100/标普500）、债券、货币指数基金，以及仅在低估时配置的创业板/科创50条件卫星；不配置A股宽基与黄金</p>
       </div>
       <div class="model-controls">
         <div class="chip-row" id="model-filter" role="group" aria-label="模型目标收益筛选">
@@ -658,11 +662,9 @@ td.num { font-variant-numeric: tabular-nums; }
         <label class="field" for="forecast-model">
           <span>模型组合</span>
           <select id="forecast-model">
-            <option value="6a">6a 稳健固收+</option>
-            <option value="6b">6b 偏债防守</option>
-            <option value="8a">8a 平衡配置</option>
-            <option value="10a">10a 核心卫星</option>
-            <option value="10b">10b 全球指数分散</option>
+            <option value="6a">6a 稳健红利固收+</option>
+            <option value="8a">8a 红利+美股平衡</option>
+            <option value="10a">10a 红利+低估成长+美股</option>
             <option value="10c" selected>10c 美股红利·压舱石</option>
             <option value="10d">10d 纯三指数进取</option>
           </select>
@@ -688,6 +690,36 @@ td.num { font-variant-numeric: tabular-nums; }
     <div id="forecast-disclaimer" class="model-disclaimer"></div>
   </section>
 
+  <section class="card" id="preference-section" aria-labelledby="preference-title">
+    <div class="section-head">
+      <div>
+        <h2 id="preference-title">投资偏好、条件卫星与真实数据结论</h2>
+        <p>用户偏好范围：A股只认可红利指数与「低估时的创业板/科创50」；美股认可纳指100/标普500；不配置沪深300等A股宽基、不配置黄金与主动基金</p>
+      </div>
+    </div>
+    <div class="inline-note" role="note">
+      条件卫星：创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 30% 时配置；当前状态：创业板指 待估值数据→未触发（实际 0%，转入货币）；科创50 待估值数据→未触发（实际 0%，转入货币）。估值数据待接入同花顺 MCP/天天基金真实源，当前不编造数值。
+    </div>
+    <div class="inline-note" role="note">
+      数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；两者相关性约 0.85，不互为分散。红利+美股（+债券/货币压舱石）是数据支持的核心。以下为真实复权净值统计（2021-12~2026-12，历史不代表未来）。
+    </div>
+    <div class="table-wrap">
+      <table class="pref-table">
+        <thead><tr><th>标的</th><th class="right">年化收益</th><th class="right">年化波动</th><th class="right">最大回撤</th><th class="right">2026 年</th><th class="right">夏普</th></tr></thead>
+        <tbody>
+          <tr><td>科创50（588000/588080/588090）</td><td class="num">约 -2.9% ~ -3.4%</td><td class="num">34.1%</td><td class="num">约 55.5%</td><td class="num">约 -11.3%</td><td class="num">约 -0.14</td></tr>
+          <tr><td>创业板指（159915）</td><td class="num">-7.9%</td><td class="num">31.6%</td><td class="num">55.7%</td><td class="num">-31.6%</td><td class="num">-0.31</td></tr>
+          <tr><td>红利低波（512890）</td><td class="num">+10.8%</td><td class="num">15.6%</td><td class="num">14.0%</td><td class="num">+7.2%</td><td class="num">0.57</td></tr>
+          <tr><td>红利ETF（510880）</td><td class="num">+6.4%</td><td class="num">11.4%</td><td class="num">10.0%</td><td class="num">+10.4%</td><td class="num">-</td></tr>
+          <tr><td>纳指100（513100）</td><td class="num">+12.4%</td><td class="num">23.8%</td><td class="num">29.8%</td><td class="num">+3.1%</td><td class="num">-</td></tr>
+          <tr><td>标普500（513500）</td><td class="num">+11.6%</td><td class="num">17.5%</td><td class="num">19.5%</td><td class="num">+1.3%</td><td class="num">-</td></tr>
+          <tr><td>国债ETF（511010）</td><td class="num">+3.1%</td><td class="num">1.3%</td><td class="num">1.5%</td><td class="num">-</td><td class="num">-</td></tr>
+          <tr><td>货币（511880）</td><td class="num">+1.2%</td><td class="num">0.1%</td><td class="num">-</td><td class="num">-</td><td class="num">-</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <section class="card" aria-labelledby="screening-title">
     <div class="section-head">
       <div>
@@ -704,12 +736,12 @@ td.num { font-variant-numeric: tabular-nums; }
     <div class="screen-toolbar">
       <div class="chip-row" id="screen-category-filter" role="group" aria-label="指数类别筛选">
         <button type="button" class="chip active" data-screen-category="all">全部指数类别</button>
-        <button type="button" class="chip" data-screen-category="A股宽基指数">A股宽基指数</button>
         <button type="button" class="chip" data-screen-category="红利指数">红利指数</button>
+        <button type="button" class="chip" data-screen-category="创业板指数">创业板指数（条件）</button>
+        <button type="button" class="chip" data-screen-category="科创板指数">科创板指数（条件）</button>
         <button type="button" class="chip" data-screen-category="海外指数">海外指数</button>
         <button type="button" class="chip" data-screen-category="债券指数">债券指数</button>
         <button type="button" class="chip" data-screen-category="货币指数">货币指数</button>
-        <button type="button" class="chip" data-screen-category="黄金指数">黄金指数</button>
       </div>
     </div>
     <div id="screen-status" class="inline-note hidden" role="status"></div>
@@ -839,14 +871,14 @@ __STATIC_BOOTSTRAP__
 
   var CATEGORY_COLORS = ['#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#0ea5e9', '#8b5cf6', '#ef4444', '#84cc16', '#06b6d4', '#f97316'];
   var MODEL_CATEGORY_COLORS = {
-    'A股宽基指数': '#6366f1',
     '红利指数': '#f59e0b',
+    '创业板指数': '#ec4899',
+    '科创板指数': '#8b5cf6',
     '海外指数': '#0ea5e9',
     '债券指数': '#14b8a6',
-    '货币指数': '#64748b',
-    '黄金指数': '#f97316'
+    '货币指数': '#64748b'
   };
-  var MODEL_CATEGORIES = ['A股宽基指数', '红利指数', '海外指数', '债券指数', '货币指数', '黄金指数'];
+  var MODEL_CATEGORIES = ['红利指数', '创业板指数', '科创板指数', '海外指数', '债券指数', '货币指数'];
   var FUND_COLORS = ['#0ea5e9', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6', '#f97316'];
   var PORTFOLIO_COLOR = '#6366f1';
   var ACTION_LABELS = { buy: '买入', sell: '卖出', hold: '持有' };
@@ -1419,7 +1451,7 @@ __STATIC_BOOTSTRAP__
         grid.innerHTML = '<div class="empty">该目标收益下暂无模型组合</div>';
       } else {
         grid.innerHTML = visible.map(function (model) {
-          var weights = model.index_category_weights || model.asset_weights || {};
+          var weights = model.effective_index_category_weights || model.index_category_weights || model.asset_weights || {};
           var stack = MODEL_CATEGORIES.map(function (category) {
             var weight = Math.max(0, Math.min(1, Number(weights[category]) || 0));
             return '<div class="model-stack-seg" style="width:' + (weight * 100).toFixed(2) +
@@ -1431,10 +1463,16 @@ __STATIC_BOOTSTRAP__
               MODEL_CATEGORY_COLORS[category] + '"></i>' + esc(category) + ' ' +
               fmtPct(weights[category]) + '</span>';
           }).join('');
-          var sub = model.sub_allocation || {};
-          var subTags = Object.keys(sub).map(function (key) {
+          var sub = model.effective_sub_allocation || model.sub_allocation || {};
+          var subTags = Object.keys(sub).filter(function (key) { return Number(sub[key]) > 1e-12; }).map(function (key) {
             return '<span class="model-tag">' + esc(key) + ' ' + fmtPct(sub[key]) + '</span>';
           }).join('');
+          var condLines = (model.conditional_display || []).map(function (line) {
+            return '<li>' + esc(line) + '</li>';
+          }).join('');
+          var condHtml = condLines
+            ? '<div class="model-condition"><strong>条件仓位（有效权重）</strong><ul>' + condLines + '</ul></div>'
+            : '';
           var hints = model.fund_types || model.fund_type_hints || {};
           var hintItems = MODEL_CATEGORIES.map(function (category) {
             if (!hints[category]) return '';
@@ -1456,7 +1494,8 @@ __STATIC_BOOTSTRAP__
               '<div class="model-metric"><span>预期波动</span><strong>' + esc(model.expected_volatility) + '</strong></div>' +
               '<div class="model-metric"><span>预期最大回撤</span><strong>' + esc(model.expected_max_drawdown) + '</strong></div>' +
             '</div>' +
-            '<div class="model-sub"><span class="model-sub-label">子类参考</span>' + subTags + '</div>' +
+            condHtml +
+            '<div class="model-sub"><span class="model-sub-label">有效子类权重</span>' + subTags + '</div>' +
             (riskItems ? '<div class="model-risks"><strong>风险提示</strong><ul>' + riskItems + '</ul></div>' : '') +
             '<details class="model-hints"><summary>指数基金类型（非具体基金推荐）</summary><ul>' + hintItems + '</ul></details>' +
             '<button type="button" class="btn primary model-load-btn" data-model-id="' + esc(model.id) + '">载入此组合</button>' +
@@ -1825,7 +1864,7 @@ __STATIC_BOOTSTRAP__
     parts.push('<div class="evolution-chart">' + buildEvolutionSvg(fitSeries, { ariaLabel: '逐代最优训练适应度曲线', yFormat: function (v) { return fmtNum(v, 3); }, area: true }) + '</div>');
     parts.push('</div>');
 
-    parts.push('<div class="evolution-block"><h3>版本演进表（v0 → v1）</h3>');
+    parts.push('<div class="evolution-block"><h3>版本演进表（当前版本 / 历史版本）</h3>');
     parts.push('<div class="table-wrap"><table class="evolution-table"><thead><tr><th>版本</th><th>父版本</th><th>来源</th><th class="right">训练夏普</th><th class="right">验证夏普</th><th class="right">验证回撤</th><th class="right">留出夏普</th><th class="right">留出回撤</th><th>变更摘要</th><th>当前</th></tr></thead><tbody>');
     versions.forEach(function (v) {
       var m = v.metrics || {};
@@ -1854,13 +1893,18 @@ __STATIC_BOOTSTRAP__
       if (v.version === 'v0') v0 = v;
       if (v.is_current) vCurrent = v;
     });
-    if (v0 && vCurrent) {
+    if (v0 && vCurrent && vCurrent.version !== v0.version) {
       var v0Val = (v0.metrics || {}).validation || {};
       var v0Ho = (v0.metrics || {}).holdout || {};
       var curVal = (vCurrent.metrics || {}).validation || {};
       var curHo = (vCurrent.metrics || {}).holdout || {};
       var curTr = (vCurrent.metrics || {}).train || {};
-      parts.push('<div class="evolution-warning">如实解读：验证集夏普由 ' + fmtNum(v0Val.sharpe, 3) + ' 提升至 ' + fmtNum(curVal.sharpe, 3) + '，验证集最大回撤由 ' + fmtPct(v0Val.max_drawdown) + ' 变为 ' + fmtPct(curVal.max_drawdown) + '；但严格样本外（留出集）夏普仍为负（' + fmtNum(v0Ho.sharpe, 3) + ' → ' + fmtNum(curHo.sharpe, 3) + '），训练集夏普也为负（' + fmtNum(curTr.sharpe, 3) + '）。验证集提升但严格样本外仍未证明盈利，这正是证据门控与不夸大预测的体现。</div>');
+      parts.push('<div class="evolution-warning">如实解读：验证集夏普由 ' + fmtNum(v0Val.sharpe, 3) + ' 提升至 ' + fmtNum(curVal.sharpe, 3) + '，验证集最大回撤由 ' + fmtPct(v0Val.max_drawdown) + ' 变为 ' + fmtPct(curVal.max_drawdown) + '；留出集夏普由 ' + fmtNum(v0Ho.sharpe, 3) + ' 变为 ' + fmtNum(curHo.sharpe, 3) + '，训练集夏普 ' + fmtNum(curTr.sharpe, 3) + '。历史回测/模拟推演不代表未来收益，验证集或训练集提升不等于样本外稳定盈利，这正是证据门控与不夸大预测的体现。</div>');
+    } else if (v0) {
+      var val = (v0.metrics || {}).validation || {};
+      var ho = (v0.metrics || {}).holdout || {};
+      var tr = (v0.metrics || {}).train || {};
+      parts.push('<div class="evolution-warning">如实解读：本次真实数据运行没有候选被晋升，生产版本保持 ' + esc(v0.version) + '（' + esc(v0.source || 'baseline') + '）。训练集夏普 ' + fmtNum(tr.sharpe, 3) + '、验证集夏普 ' + fmtNum(val.sharpe, 3) + '、留出集夏普 ' + fmtNum(ho.sharpe, 3) + '；20 代训练 fitness 从 ' + fmtNum(initialFit, 4) + ' 提升至 ' + fmtNum(finalFit, 4) + '，但候选未同时通过验证集/回撤/留出集门槛，因此全部被拒绝——这正是证据门控与不夸大预测的体现。</div>');
     }
     parts.push('</div>');
 
@@ -2283,6 +2327,10 @@ __STATIC_BOOTSTRAP__
           '，区间 ' + pct(rng.min, 2) + '~' + pct(rng.max, 2) + '，假设波动 ' + pct(item.volatility, 1) +
           '；来源：' + esc(item.source || '-') + '；' + esc(item.notes || '') + '</li>';
       }).join('') + '</ul>';
+    if (result.conditional_display && result.conditional_display.length) {
+      html += '<div class="inline-note" style="margin-top:10px;"><strong>条件仓位（有效权重）：</strong><ul style="margin:6px 0 0;padding-left:18px;">' +
+        result.conditional_display.map(function (line) { return '<li>' + esc(line) + '</li>'; }).join('') + '</ul></div>';
+    }
     if (result.assumptions_meta && result.assumptions_meta.methodology) {
       html += '<div class="muted" style="font-size:11.5px;margin-top:8px;">方法：' + esc(result.assumptions_meta.methodology) + '</div>';
     }

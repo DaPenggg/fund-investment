@@ -108,11 +108,11 @@ class TestIndexHardFilters(unittest.TestCase):
             "fund_code": "T",
             "code": "T",
             "name": "示例指数基金",
-            "category": "A股宽基指数",
-            "sub_type": "沪深300",
+            "category": "红利指数",
+            "sub_type": "上证红利",
             "is_index": True,
-            "tracking_index": "沪深300",
-            "index_name": "沪深300",
+            "tracking_index": "上证红利指数",
+            "index_name": "上证红利指数",
             "inception_date": "2015-01-01",
             "scale_billion": 20.0,
             "fee_rate_pct": 0.20,
@@ -161,15 +161,26 @@ class TestIndexHardFilters(unittest.TestCase):
         self.assertEqual(self.reasons(money_ok), [])
         fee_high = self.reasons(self.base_candidate(fee_rate_pct=0.90))
         self.assertTrue(any("费率" in r for r in fee_high))
-        # 严格规则使用更低的费率上限（A股宽基 0.50 vs 0.60）
-        mid_fee = self.base_candidate(fee_rate_pct=0.55)
+        # 严格规则使用更低的费率上限（债券 0.40 vs 0.50）
+        mid_fee = self.base_candidate(
+            category="债券指数", sub_type="国债", tracking_index="上证5年期国债指数",
+            index_name="上证5年期国债指数", fee_rate_pct=0.45,
+        )
         self.assertEqual(self.reasons(mid_fee), [])
         self.assertTrue(any("费率" in r for r in self.reasons(mid_fee, strict=True)))
 
     def test_tracking_error_qdii_and_premium_constraints(self) -> None:
-        # A股宽基跟踪误差上限 3.0%，超过则拒
-        self.assertTrue(any("跟踪误差" in r for r in self.reasons(self.base_candidate(tracking_error_pct=3.5))))
-        # 真实数据中 QDII/债券/货币/黄金及部分红利无跟踪误差，空值不误杀（标注 N/A）
+        # 红利跟踪误差上限 5.5%、创业板/科创板 3.0%，超过则拒
+        self.assertTrue(any("跟踪误差" in r for r in self.reasons(self.base_candidate(tracking_error_pct=6.0))))
+        self.assertTrue(any("跟踪误差" in r for r in self.reasons(self.base_candidate(
+            category="创业板指数", sub_type="创业板指", tracking_index="创业板指数(价格)",
+            index_name="创业板指数(价格)", tracking_error_pct=3.5,
+        ))))
+        self.assertEqual(self.reasons(self.base_candidate(
+            category="科创板指数", sub_type="科创50", tracking_index="上证科创板50成份指数",
+            index_name="上证科创板50成份指数", tracking_error_pct=0.7,
+        )), [])
+        # 海外/债券/货币暂无跟踪误差，空值不误杀（标注 N/A）
         self.assertEqual(self.reasons(self.base_candidate(tracking_error_pct=None)), [])
         overseas = self.base_candidate(
             category="海外指数", sub_type="标普500", tracking_error_pct=5.0,
@@ -202,7 +213,11 @@ class TestIndexHardFilters(unittest.TestCase):
 class TestScreenResultsAndScoring(unittest.TestCase):
     def test_data_dates_and_metadata_are_index_only(self) -> None:
         metadata = load_fund_metadata(UNIVERSE_META)
-        self.assertEqual(len(metadata), 21)
+        self.assertEqual(len(metadata), 18)
+        codes = {item["fund_code"] for item in metadata}
+        for expected in ("512890", "510880", "515080", "159915", "588000", "588080", "588090", "513100", "513500", "511010", "511880"):
+            self.assertIn(expected, codes)
+        self.assertTrue(all(item["category"] in INDEX_CATEGORIES for item in metadata))
         self.assertTrue(all(item["is_index"] for item in metadata))
         self.assertTrue(all(item["category"] in INDEX_CATEGORIES for item in metadata))
         self.assertFalse(any(item["category"] in ("股票型", "混合型") for item in metadata))
@@ -217,8 +232,8 @@ class TestScreenResultsAndScoring(unittest.TestCase):
         self.assertEqual(universe_dates[0], date(2022, 1, 4))
         self.assertEqual(universe_dates[-1], date(2026, 12, 31))
         self.assertEqual(sample_dates[0], date(2022, 1, 4))
-        self.assertEqual(sample_dates[-1], date(2026, 12, 31))
-        self.assertEqual(len(sample_dates), 1214)
+        self.assertEqual(sample_dates[-1], date(2026, 12, 30))
+        self.assertEqual(len(sample_dates), 1210)
 
     def test_default_index_screening_results(self) -> None:
         config = load_screening_config()
@@ -241,14 +256,15 @@ class TestScreenResultsAndScoring(unittest.TestCase):
             for cat, group in first["categories"].items()
         }
         self.assertEqual(
-            selected_by_category["A股宽基指数"],
-            ["510500", "510300", "512100", "159915"],
+            set(selected_by_category),
+            {"红利指数", "创业板指数", "科创板指数", "海外指数", "债券指数", "货币指数"},
         )
         self.assertEqual(selected_by_category["红利指数"], ["512890", "510880", "515080"])
+        self.assertEqual(selected_by_category["创业板指数"], ["159915"])
+        self.assertEqual(selected_by_category["科创板指数"], ["588000"])
         self.assertEqual(selected_by_category["海外指数"], ["513500", "513100"])
         self.assertEqual(selected_by_category["债券指数"], ["511010", "511260", "511360", "511220"])
         self.assertEqual(selected_by_category["货币指数"], ["511990", "511880"])
-        self.assertEqual(selected_by_category["黄金指数"], ["518880"])
         self.assertTrue(all(item["is_index"] for item in first["pass"] + first["rejected"]))
         self.assertEqual(set(first["categories"]), set(INDEX_CATEGORIES))
         # 被拒样本覆盖：成立时间/历史不足、跟踪误差、费率、规模、折溢价
@@ -257,11 +273,10 @@ class TestScreenResultsAndScoring(unittest.TestCase):
         }
         self.assertEqual(
             set(rejected_reasons),
-            {"563360", "510050", "159941", "513300", "511660"},
+            {"588080", "588090", "159941", "513300", "511660"},
         )
-        self.assertIn("成立时间不足", rejected_reasons["563360"])
-        self.assertIn("历史净值数据不足", rejected_reasons["563360"])
-        self.assertIn("跟踪误差", rejected_reasons["510050"])
+        self.assertIn("相关性", rejected_reasons["588080"])
+        self.assertIn("相关性", rejected_reasons["588090"])
         self.assertIn("费率", rejected_reasons["159941"])
         self.assertIn("相关性", rejected_reasons["513300"])
         self.assertIn("费率", rejected_reasons["511660"])
@@ -272,8 +287,8 @@ class TestScreenResultsAndScoring(unittest.TestCase):
             self.assertNotIn("manager_tenure_years", components)
             self.assertTrue(0.0 <= item["score"] <= 100.0)
             self.assertIn("指数硬性门槛通过", item["pass_reasons"])
-        self.assertEqual(len(first["correlation"]["codes"]), 21)
-        self.assertEqual(len(first["correlation"]["matrix"]), 21)
+        self.assertEqual(len(first["correlation"]["codes"]), 18)
+        self.assertEqual(len(first["correlation"]["matrix"]), 18)
         self.assertEqual(first["correlation"]["matrix"][0][0], 1.0)
         json.dumps(first, ensure_ascii=False)
         # 可选 4433 规则只在指数同类池内比较且不崩溃
@@ -302,11 +317,11 @@ class TestScreenResultsAndScoring(unittest.TestCase):
                 "fund_code": code,
                 "code": code,
                 "name": f"指数{code}",
-                "category": "A股宽基指数",
-                "sub_type": "沪深300",
+                "category": "红利指数",
+                "sub_type": "上证红利",
                 "is_index": True,
-                "tracking_index": "沪深300",
-                "index_name": "沪深300",
+                "tracking_index": "上证红利指数",
+                "index_name": "上证红利指数",
                 "inception_date": "2015-01-01",
                 "scale_billion": 20.0,
                 "fee_rate_pct": 0.2,
@@ -345,9 +360,9 @@ class TestScreenResultsAndScoring(unittest.TestCase):
             ),
         }
         candidates = [
-            {"fund_code": "A", "code": "A", "name": "A", "category": "A股宽基指数", "score": 90.0, "reasons": [], "status": "pass"},
-            {"fund_code": "B", "code": "B", "name": "B", "category": "A股宽基指数", "score": 80.0, "reasons": [], "status": "pass"},
-            {"fund_code": "C", "code": "C", "name": "C", "category": "A股宽基指数", "score": 70.0, "reasons": [], "status": "pass"},
+            {"fund_code": "A", "code": "A", "name": "A", "category": "红利指数", "score": 90.0, "reasons": [], "status": "pass"},
+            {"fund_code": "B", "code": "B", "name": "B", "category": "红利指数", "score": 80.0, "reasons": [], "status": "pass"},
+            {"fund_code": "C", "code": "C", "name": "C", "category": "红利指数", "score": 70.0, "reasons": [], "status": "pass"},
         ]
         config = load_screening_config()
         selected, removed, hints = deduplicate_by_correlation(candidates, nav, config)
@@ -453,7 +468,8 @@ class TestScreeningCliAndPool(unittest.TestCase):
             "指数基金筛选 / 基金池",
             "仅被动指数基金",
             "截至 2026-12-31",
-            "沪深300ETF华泰柏瑞",
+            "红利ETF华泰柏瑞",
+            "科创50ETF华夏",
             "指数硬性门槛通过",
             "被拒基金及原因",
             "跟踪误差",
@@ -499,9 +515,14 @@ class TestScreeningCliAndPool(unittest.TestCase):
             pool = json.loads(pool_path.read_text(encoding="utf-8"))
             self.assertEqual(pool["scope"], "index_only")
             self.assertEqual(pool["as_of"], "2026-12-31")
-            self.assertEqual(len(pool["categories"]["A股宽基指数"]), 4)
+            self.assertEqual(len(pool["categories"]["红利指数"]), 3)
+            self.assertEqual(len(pool["categories"]["创业板指数"]), 1)
+            self.assertEqual(len(pool["categories"]["科创板指数"]), 1)
             self.assertEqual(len(pool["categories"]["海外指数"]), 2)
             self.assertEqual(len(pool["categories"]["债券指数"]), 4)
+            self.assertEqual(len(pool["categories"]["货币指数"]), 2)
+            self.assertNotIn("A股宽基指数", pool["categories"])
+            self.assertNotIn("黄金指数", pool["categories"])
             self.assertTrue(
                 all(
                     item["is_index"] and item["category"] in INDEX_CATEGORIES
@@ -511,7 +532,9 @@ class TestScreeningCliAndPool(unittest.TestCase):
             )
 
             expectations = {
-                "6a": {"A股宽基指数": 0.20, "红利指数": 0.10, "债券指数": 0.60, "货币指数": 0.10},
+                "6a": {"红利指数": 0.30, "债券指数": 0.60, "货币指数": 0.10},
+                "10a": {"红利指数": 0.25, "海外指数": 0.35, "债券指数": 0.15, "货币指数": 0.25,
+                        "创业板指数": 0.0, "科创板指数": 0.0},
                 "10c": {"海外指数": 0.60, "红利指数": 0.25, "债券指数": 0.10, "货币指数": 0.05},
                 "10d": {"海外指数": 0.70, "红利指数": 0.30, "债券指数": 0.0, "货币指数": 0.0},
             }
@@ -648,9 +671,9 @@ class TestScreeningWeb(unittest.TestCase):
         payload = json.loads(body)
         self.assertEqual(payload["rule"], "index_strict")
         self.assertEqual(set(payload["categories"]), set(INDEX_CATEGORIES))
-        self.assertEqual(len(payload["pass"]), 16)
+        self.assertEqual(len(payload["pass"]), 13)
         self.assertEqual(len(payload["rejected"]), 5)
-        self.assertEqual(len(payload["correlation"]["codes"]), 21)
+        self.assertEqual(len(payload["correlation"]["codes"]), 18)
 
         status, _, body = self.get("/api/screen?rule=bad")
         self.assertEqual(status, 400)
@@ -696,9 +719,11 @@ class TestScreeningWeb(unittest.TestCase):
             "screen-category-filter",
             "screen-results",
             "model-use-pool",
-            "A股宽基指数",
+            "创业板指数（条件）",
+            "科创板指数（条件）",
             "纳斯达克100",
-            "沪深300ETF华泰柏瑞",
+            "红利ETF华泰柏瑞",
+            "科创50ETF华夏",
         ):
             self.assertIn(expected, body)
         self.assertNotIn("股票型", body)

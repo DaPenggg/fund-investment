@@ -3,7 +3,8 @@
 - 关联调研：[docs/rsi-research.md](rsi-research.md)
 - 代码目录：`fund_portfolio/evolution/`
 - 示例产物：`evolution_demo/`
-- 示例数据区间：2022-01-04 至 **2026-12-31**（真实指数基金复权净值，共 1,214 个共同交易日；真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来）
+- 示例数据区间：2022-01-04 至 **2026-12-30**（真实指数基金复权净值，共 1,210 个共同交易日；示例组合为「红利+低估创业板+美股 指数示例组合」，仅红利/海外/债券/货币；真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来）
+- 投资范围：5 套纯指数模型（6a/8a/10a/10c/10d），不配置沪深300等A股宽基、黄金与主动基金；创业板/科创50 仅在估值历史分位 ≤ 阈值（默认0.30）时作为条件卫星，未触发转货币。
 
 > 本文的 RSI 指 **Recursive Self-Improvement（递归自我进化）**，不是技术指标 RSI（相对强弱指标）。
 > 本模块仅用于研究与模拟，不构成投资建议，不自动下单、不连接券商。
@@ -164,13 +165,13 @@ Regime 仅用于记录、lesson 覆盖度证据与（经批准的）regime 规�
 
 ## 10. 局限与声明
 
-- 示例数据为真实指数基金复权净值（截至 2026-12-31，sample_nav 约 5 年 1,214 个共同交易日，指数基金池约 5 年），但样本资产数量与历史长度仍有限；进化结果容易过拟合，holdout 指标可能出现负值或不如基线，报告如实展示。当前真实数据演示中 14 条 lesson 候选中 `lesson_equal_weight_all` 通过门控并经人工批准，其余 13 条保持 quarantined；20 代进化中 1 个候选晋升为 v1、19 个被拒绝，v1 留出集夏普仍为负（-0.3270），这些真实结果原样保留，未为好看调参。
+- 示例数据为真实指数基金复权净值（截至 2026-12-30，sample_nav 约 5 年 1,210 个共同交易日，指数基金池约 5 年），但样本资产数量与历史长度仍有限；进化结果容易过拟合，报告如实展示。当前真实数据演示中 10 条 lesson 候选中 `lesson_equal_weight_all` 通过门控并经人工批准，其余 9 条保持 quarantined；20 代进化中 0 个候选被晋升（生产版本保持 v0）、20 个被拒绝；v0 训练夏普 1.0896、验证集夏普 0.6452、留出集夏普 0.3968，训练 fitness 从 1.0954 提升至 1.9043，但候选未同时通过验证/回撤/留出集门槛。这些真实结果原样保留，未为好看调参。
 - Meta-evolution 在 20 代 × 30 个体的小规模演示中通常只发生温和变化，并不保证单调改进。
 - 真实数据来自天天基金/东方财富（截至 2026-12-31）；本模块仅用于研究、模拟和审计演示，不构成投资建议，不自动下单，不连接券商或外部行情 API。
 
 ## 11. Web 自我进化可视化面板（`/api/evolution`）
 
-- **本地查看**：运行 `python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav data/sample_nav.csv` 后访问 <http://127.0.0.1:8765/#evolution-section>；仪表盘「自我进化（RSI）｜机制与证据」区块展示概览、20 代适应度 SVG 曲线、v0→v1 版本演进表、Meta-evolution 参数表、lessons 证据门控、被拒候选与复现命令。
+- **本地查看**：运行 `python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav data/sample_nav.csv` 后访问 <http://127.0.0.1:8765/#evolution-section>；仪表盘「自我进化（RSI）｜机制与证据」区块展示概览、20 代适应度 SVG 曲线、版本演进表（本次保持 v0，无晋升）、Meta-evolution 参数表、lessons 证据门控、被拒候选与复现命令。
 - **静态页入口**：<https://dapenggg.github.io/fund-investment/dashboard.html#evolution-section>。`scripts/build_pages.py` 会把 `evolution_demo/` 的必要数据内联为 `window.__EVOLUTION_DATA__`，不依赖后端 API；静态模式下直接使用内联数据渲染。
-- **API**：`GET /api/evolution` 默认读取 `evolution_demo/`，支持 `?root=PATH` 指定其他进化根目录；返回 `overview`（生产版本/父版本/晋升时间/变更摘要、事件数、重新计算的哈希链校验、决策/outcomes/lessons/被拒候选计数、数据区间与来源声明）、`run`（seed/generations/population/auto_promote/数据切分/cost_rate）、`generations`（逐代 `best_fitness`、`mean_fitness`、`best_gene.meta_genome`）、`versions`（v0/v1 的 train/validation/holdout 夏普、回撤等）、`rejected_candidates`、`lessons`（approved/quarantined 与门控 failures）、`meta_evolution`、`commands` 与 `links`。数据全部来自 `evolution_demo/` 真实产物，不编造；哈希链通过 `verify_event_chain` 重新计算校验。
-- **如实展示**：面板明确说明 v1 验证集夏普提升但严格样本外（留出集）夏普仍为负（-0.389 → -0.327），并标注「回测/模拟推演，不代表未来收益，不构成投资建议」。
+- **API**：`GET /api/evolution` 默认读取 `evolution_demo/`，支持 `?root=PATH` 指定其他进化根目录；返回 `overview`（生产版本/父版本/晋升时间/变更摘要、事件数、重新计算的哈希链校验、决策/outcomes/lessons/被拒候选计数、数据区间与来源声明）、`run`（seed/generations/population/auto_promote/数据切分/cost_rate）、`generations`（逐代 `best_fitness`、`mean_fitness`、`best_gene.meta_genome`）、`versions`（当前 v0 的 train/validation/holdout 夏普、回撤等；无晋升版本）、`rejected_candidates`、`lessons`（approved/quarantined 与门控 failures）、`meta_evolution`、`commands` 与 `links`。数据全部来自 `evolution_demo/` 真实产物，不编造；哈希链通过 `verify_event_chain` 重新计算校验。
+- **如实展示**：面板明确说明本次真实数据运行没有候选被晋升，生产版本保持 v0（验证集夏普 0.6452、留出集夏普 0.3968），20 代训练 fitness 从 1.0954 提升至 1.9043 但候选未通过验证/回撤/留出集门槛；并标注「回测/模拟推演，不代表未来收益，不构成投资建议」。

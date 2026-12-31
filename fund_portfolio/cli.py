@@ -21,6 +21,7 @@ from .model_portfolios import add_models_parser, handle_models_command
 from .rebalance import rebalance_portfolio
 from .screening import add_screen_parser, handle_screen_command
 from .report import write_markdown_report
+from .valuation import evaluate_valuation, format_valuation_summary
 from .web import serve_dashboard
 
 
@@ -271,6 +272,15 @@ def build_parser() -> argparse.ArgumentParser:
     add_forecast_parser(subparsers)
     add_plan_parser(subparsers)
 
+    valuation = subparsers.add_parser(
+        "valuation",
+        help="查看创业板指/科创50 估值条件状态（仅低估时配置；未触发转入货币）",
+        description="查看 data/valuation_snapshot.json 与 valuation_config.json 的条件触发状态",
+    )
+    valuation.add_argument("--snapshot", default=None, help="估值快照 JSON 路径，默认 data/valuation_snapshot.json")
+    valuation.add_argument("--config", default=None, help="估值条件配置 JSON 路径，默认 data/valuation_config.json")
+    valuation.add_argument("--json", action="store_true", help="输出机器可读 JSON")
+
     return parser
 
 
@@ -287,6 +297,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         return handle_forecast_command(args)
     if args.command == "plan":
         return handle_plan_command(args)
+    if args.command == "valuation":
+        try:
+            if args.json:
+                print(json.dumps(evaluate_valuation(args.snapshot, args.config), ensure_ascii=False, indent=2))
+            else:
+                print(format_valuation_summary(args.snapshot, args.config))
+            return 0
+        except ValueError as exc:
+            print(f"错误: {exc}", file=sys.stderr)
+            return 2
     try:
         portfolio = load_portfolio(args.portfolio)
         nav_data = load_nav_csv(args.nav)

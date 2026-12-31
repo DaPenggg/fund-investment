@@ -1,12 +1,14 @@
 """从真实指数基金池数据（data/fund_universe_nav.csv）生成示例组合与示例净值。
 
 数据来源：天天基金/东方财富真实复权净值（由 scripts/fetch_eastmoney.py 抓取，截至 2026-12-31）。
-本脚本不联网，仅从仓库内真实数据提取 5 只核心指数基金：
-- 510300 沪深300ETF华泰柏瑞（A股宽基指数）30%
-- 510500 中证500ETF南方（A股宽基指数）15%
-- 512890 红利低波ETF华泰柏瑞（红利指数）20%
-- 511010 国债ETF国泰（债券指数）25%
+本脚本不联网，仅从仓库内真实数据提取以下偏好资产组合（不配置 A股宽基与黄金）：
+- 512890 红利低波ETF华泰柏瑞（红利指数）25%
+- 510880 红利ETF华泰柏瑞（红利指数）15%
+- 513100 纳指ETF国泰（海外指数）15%
+- 513500 标普500ETF博时（海外指数）20%
+- 511010 国债ETF国泰（债券指数）15%
 - 511880 银华日利ETF（货币指数）10%
+创业板指与科创50 仅在估值历史分位 <= 阈值时配置；示例组合不包含当前未触发低估条件的条件卫星。
 
 用法: python3 scripts/generate_sample_data.py
 """
@@ -20,13 +22,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 SAMPLE_FUNDS: list[tuple[str, float]] = [
-    ("510300", 0.30),
-    ("510500", 0.15),
-    ("512890", 0.20),
-    ("511010", 0.25),
+    ("512890", 0.25),
+    ("510880", 0.15),
+    ("513100", 0.15),
+    ("513500", 0.20),
+    ("511010", 0.15),
     ("511880", 0.10),
 ]
-TOTAL_ASSETS_START = 100000.0
+TOTAL_ASSETS = 100000.0
 
 
 def load_metadata() -> dict[str, dict[str, str]]:
@@ -69,8 +72,9 @@ def main() -> None:
     funds = []
     for code, weight in SAMPLE_FUNDS:
         meta = metadata[code]
-        start_nav = nav_by_code[code][start_date][1]
-        shares = round(TOTAL_ASSETS_START * weight / start_nav, 6)
+        # 按最新共同交易日真实净值与总资产计算份额
+        latest_nav = nav_by_code[code][end_date][1]
+        shares = round(TOTAL_ASSETS * weight / latest_nav, 6)
         funds.append(
             {
                 "code": code,
@@ -81,14 +85,14 @@ def main() -> None:
             }
         )
     portfolio = {
-        "name": "核心指数示例组合（真实数据）",
+        "name": "红利+低估创业板+美股 指数示例组合",
         "base_currency": "CNY",
         "data_source": "天天基金/东方财富（复权净值）",
         "as_of": end_date,
         "start_date": start_date,
         "observations": len(common_dates),
-        "total_assets_start": TOTAL_ASSETS_START,
-        "note": "真实指数基金示例组合，仅研究演示，不构成投资建议；历史业绩不代表未来。",
+        "total_assets": TOTAL_ASSETS,
+        "note": "真实指数基金偏好示例组合（红利/美股/债券/货币；创业板与科创50仅在低估时配置，当前估值数据待接入未触发）；仅研究演示，不构成投资建议；历史业绩不代表未来。",
         "funds": funds,
     }
     (DATA_DIR / "sample_portfolio.json").write_text(

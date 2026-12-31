@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "buy_percentile_threshold": 0.3,
+  "metric": "pe_pb_percentile",
+  "percentile_range": [
+    0.0,
+    1.0
+  ],
+  "fallback_category": "货币指数",
+  "valuation_indices": {
+    "创业板指数": "399006",
+    "科创板指数": "000688"
+  },
+  "rules": [
+    "percentile 为非空且在 [0,1] 且 <= buy_percentile_threshold 时视为低估，条件卫星目标权重生效",
+    "percentile > buy_percentile_threshold 视为高估/未低估，不配置，权重转入货币指数",
+    "percentile 为空、status=pending_data 或数据缺失时视为未触发，不配置，权重转入货币指数",
+    "PE/PB/percentile 应来自真实估值数据源（如未来同花顺 MCP/天天基金），禁止编造"
+  ],
+  "notes": "创业板指（399006）与科创50（000688）均只在低估时作为小仓位卫星；未触发时 fallback 到货币指数等待机会。"
+}

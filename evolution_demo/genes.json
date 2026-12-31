@@ -1,15 +1,16 @@
 {
   "schema_version": "1.0",
-  "production_version": "v1",
+  "production_version": "v0",
   "baseline_gene": {
     "schema_version": "1.0",
     "version": "v0",
     "parent": null,
     "target_weights": {
-      "510300": 0.3,
-      "510500": 0.15,
-      "512890": 0.2,
-      "511010": 0.25,
+      "512890": 0.25,
+      "510880": 0.15,
+      "513100": 0.15,
+      "513500": 0.2,
+      "511010": 0.15,
       "511880": 0.1
     },
     "rebalance_threshold": 0.05,
@@ -31,22 +32,23 @@
   },
   "active_gene": {
     "schema_version": "1.0",
-    "version": "v1",
-    "parent": "v0",
+    "version": "v0",
+    "parent": null,
     "target_weights": {
-      "510300": 0.3,
-      "510500": 0.15,
-      "512890": 0.2,
-      "511010": 0.25,
+      "512890": 0.25,
+      "510880": 0.15,
+      "513100": 0.15,
+      "513500": 0.2,
+      "511010": 0.15,
       "511880": 0.1
     },
     "rebalance_threshold": 0.05,
     "momentum_lookback": 60,
     "momentum_weight": 0.0,
-    "rsi_window": 12,
+    "rsi_window": 14,
     "rsi_overbought": 70.0,
     "rsi_oversold": 30.0,
-    "rsi_weight": 0.1396,
+    "rsi_weight": 0.0,
     "risk_budget": 0.15,
     "risk_aversion": 0.0,
     "meta_genome": {

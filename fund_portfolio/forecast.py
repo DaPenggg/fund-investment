@@ -40,14 +40,20 @@ SPECIFIC_ALIASES: dict[str, tuple[str, ...]] = {
     "标普500": ("标普500", "标普"),
     "红利低波": ("红利低波",),
     "红利": ("红利",),
+    "创业板指": ("创业板", "创业板指"),
+    "科创50": ("科创50", "科创板50", "科创板"),
 }
 ASSET_ALIASES: dict[str, str] = {
     "红利": "红利指数",
     "海外": "海外指数",
     "债券": "债券指数",
     "货币": "货币指数",
-    "黄金": "黄金指数",
-    "A股宽基": "A股宽基指数",
+    "创业板": "创业板指",
+    "创业板指": "创业板指",
+    "创业板指数": "创业板指",
+    "科创板": "科创50",
+    "科创板指数": "科创50",
+    "科创50": "科创50",
 }
 DISCLAIMER = (
     "以上为基于前瞻假设与历史/假设波动率的概率推演，不是对未来收益的预测或承诺，"
@@ -352,10 +358,16 @@ def resolve_asset_key(key: str, assumptions: Mapping[str, Any]) -> str:
 
 
 def allocation_from_model(model_id: str, library: Mapping[str, Any] | None = None) -> dict[str, float]:
-    """从模型库取子类权重（sub_allocation，缺失时退回 index_category_weights）。"""
+    """从模型库取有效子类权重（优先 effective_sub_allocation，条件卫星未触发时已转入货币）。"""
     library_data = library if library is not None else load_model_library()
     model = get_model(model_id, library_data)
-    raw = model.get("sub_allocation") or model.get("index_category_weights") or {}
+    raw = (
+        model.get("effective_sub_allocation")
+        or model.get("sub_allocation")
+        or model.get("effective_index_category_weights")
+        or model.get("index_category_weights")
+        or {}
+    )
     return {
         str(key): float(value)
         for key, value in raw.items()
@@ -961,6 +973,14 @@ def build_forecast(
     else:
         raw_allocation = allocation
     normalized = normalize_allocation(raw_allocation, assumptions_data)
+    requested_allocation: dict[str, float] | None = None
+    if model_dict is not None:
+        raw_requested = model_dict.get("sub_allocation") or model_dict.get("index_category_weights")
+        if raw_requested:
+            try:
+                requested_allocation = normalize_allocation(raw_requested, assumptions_data)
+            except ForecastError:
+                requested_allocation = None
     keys = list(normalized.keys())
 
     # 历史 NAV 估计波动率与相关性
@@ -1108,6 +1128,10 @@ def build_forecast(
             else {"id": None, "name": "自定义组合", "target_annual_return": None, "risk_level": None}
         ),
         "allocation": normalized,
+        "requested_allocation": requested_allocation,
+        "valuation_conditions": list((model_dict or {}).get("valuation_conditions") or []),
+        "conditional_display": list((model_dict or {}).get("conditional_display") or []),
+        "valuation_meta": (model_dict or {}).get("valuation_meta"),
         "as_of": assumptions_data.get("as_of"),
         "view": assumptions_data.get("view"),
         "years": year_list,
@@ -1457,6 +1481,8 @@ def format_forecast(result: Mapping[str, Any]) -> str:
     lines.append("[配置权重]")
     for key, weight in alloc.items():
         lines.append(f"  - {key}: {_fmt_pct(weight)}")
+    for cond_line in result.get("conditional_display") or []:
+        lines.append(f"  条件仓位: {cond_line}")
     lines.append("")
     er = result.get("expected_annual_return_range", {})
     lines.append("[前瞻收益与波动]")
@@ -1667,7 +1693,7 @@ def add_forecast_parser(subparsers: Any) -> None:
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--model", help="模型组合 id，如 10c")
-    group.add_argument("--all", action="store_true", help="比较 6a/6b/8a/10a/10b/10c/10d")
+    group.add_argument("--all", action="store_true", help="比较 6a/8a/10a/10c/10d")
     parser.add_argument(
         "--years",
         nargs="+",

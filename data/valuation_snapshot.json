@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "as_of": "2026-12-31",
+  "source": "待接入估值数据源（同花顺 MCP / 天天基金）；当前未获取真实估值数据，不编造 PE/PB/历史分位",
+  "note": "percentile 为 0-1 历史估值分位（PE/PB 综合或指定口径）；<= 阈值视为低估并触发条件卫星配置；未获取/status=pending_data 时按未触发处理，权重转入货币指数。",
+  "indices": {
+    "399006": {
+      "name": "创业板指",
+      "code": "399006",
+      "pe": null,
+      "pb": null,
+      "percentile": null,
+      "status": "pending_data",
+      "note": "待接入估值数据源（同花顺 MCP/天天基金）；未获取估值时按未触发处理"
+    },
+    "000688": {
+      "name": "科创50",
+      "code": "000688",
+      "pe": null,
+      "pb": null,
+      "percentile": null,
+      "status": "pending_data",
+      "note": "待接入估值数据源（同花顺 MCP/天天基金）；未获取估值时按未触发处理"
+    }
+  }
+}

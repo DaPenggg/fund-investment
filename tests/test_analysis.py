@@ -26,7 +26,7 @@ class TestAnalysis(unittest.TestCase):
         result = analyze_portfolio(portfolio, nav, risk_free_rate=0.02)
         self.assertEqual(result["portfolio"]["frequency"], "daily")
         self.assertEqual(result["portfolio"]["annualization_factor"], 252)
-        self.assertEqual(len(result["allocation"]["funds"]), 5)
+        self.assertEqual(len(result["allocation"]["funds"]), 6)
         self.assertAlmostEqual(
             sum(row["current_weight"] for row in result["allocation"]["funds"]), 1.0
         )
@@ -34,9 +34,9 @@ class TestAnalysis(unittest.TestCase):
             sum(row["target_weight"] for row in result["allocation"]["category_distribution"]),
             1.0,
         )
-        self.assertEqual(len(result["correlation"]["matrix"]), 5)
+        self.assertEqual(len(result["correlation"]["matrix"]), 6)
         self.assertIn("portfolio", result["performance"])
-        self.assertEqual(len(result["performance"]["funds"]), 5)
+        self.assertEqual(len(result["performance"]["funds"]), 6)
         self.assertTrue(result["diversification"]["hints"])
         # 结果必须可直接 JSON 序列化
         json.dumps(result, ensure_ascii=False)

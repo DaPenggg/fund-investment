@@ -1,47 +1,54 @@
 {
-  "name": "核心指数示例组合（真实数据）",
+  "name": "红利+低估创业板+美股 指数示例组合",
   "base_currency": "CNY",
   "data_source": "天天基金/东方财富（复权净值）",
-  "as_of": "2026-12-31",
+  "as_of": "2026-12-30",
   "start_date": "2022-01-04",
-  "observations": 1214,
-  "total_assets_start": 100000.0,
-  "note": "真实指数基金示例组合，仅研究演示，不构成投资建议；历史业绩不代表未来。",
+  "observations": 1210,
+  "total_assets": 100000.0,
+  "note": "真实指数基金偏好示例组合（红利/美股/债券/货币；创业板与科创50仅在低估时配置，当前估值数据待接入未触发）；仅研究演示，不构成投资建议；历史业绩不代表未来。",
   "funds": [
-    {
-      "code": "510300",
-      "name": "沪深300ETF华泰柏瑞",
-      "category": "A股宽基指数",
-      "target_weight": 0.3,
-      "shares": 14827.262393
-    },
-    {
-      "code": "510500",
-      "name": "中证500ETF南方",
-      "category": "A股宽基指数",
-      "target_weight": 0.15,
-      "shares": 6476.124687
-    },
     {
       "code": "512890",
       "name": "红利低波ETF华泰柏瑞",
       "category": "红利指数",
+      "target_weight": 0.25,
+      "shares": 9829.362271
+    },
+    {
+      "code": "510880",
+      "name": "红利ETF华泰柏瑞",
+      "category": "红利指数",
+      "target_weight": 0.15,
+      "shares": 4472.938721
+    },
+    {
+      "code": "513100",
+      "name": "纳指ETF国泰",
+      "category": "海外指数",
+      "target_weight": 0.15,
+      "shares": 1632.297731
+    },
+    {
+      "code": "513500",
+      "name": "标普500ETF博时",
+      "category": "海外指数",
       "target_weight": 0.2,
-      "shares": 12377.769526
+      "shares": 4306.075873
     },
     {
       "code": "511010",
       "name": "国债ETF国泰",
       "category": "债券指数",
-      "target_weight": 0.25,
-      "shares": 19546.520719
+      "target_weight": 0.15,
+      "shares": 10176.390773
     },
     {
       "code": "511880",
       "name": "银华日利ETF",
       "category": "货币指数",
       "target_weight": 0.1,
-      "shares": 78.631188
+      "shares": 74.423811
     }
   ]
 }

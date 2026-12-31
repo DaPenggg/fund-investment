@@ -24,6 +24,7 @@ from .model_portfolios import (
 from .models import Fund, NavSeries, Portfolio
 from .rebalance import rebalance_portfolio
 from .report import build_markdown_report
+from .valuation import evaluate_valuation
 from .screening import (
     CATEGORIES as SCREEN_CATEGORIES,
     DEFAULT_NAV_PATH as SCREEN_DEFAULT_NAV_PATH,
@@ -115,6 +116,7 @@ def build_models_payload(
         "filters": {"target": target, "risk": risk},
         "count": len(models),
         "models": models,
+        "valuation": evaluate_valuation(),
         "disclaimer": library_data.get("disclaimer", ""),
         "placeholder_note": library_data.get("placeholder_note", ""),
     }
@@ -300,6 +302,10 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     initial_data["evolution"] = build_evolution_summary()
                 except (ValueError, OSError, KeyError) as exc:
                     initial_data["evolution"] = {"error": str(exc)}
+                try:
+                    initial_data["valuation"] = evaluate_valuation()
+                except ValueError as exc:
+                    initial_data["valuation"] = {"error": str(exc)}
                 html = render_dashboard_html(initial_data)
                 self._send_bytes(
                     HTTPStatus.OK, html.encode("utf-8"), "text/html; charset=utf-8"
@@ -339,6 +345,10 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         "target_annual_return": model["target_annual_return"],
                         "risk_level": model["risk_level"],
                         "used_pool": use_pool,
+                        "conditional_display": list(model.get("conditional_display") or []),
+                        "valuation_conditions": list(model.get("valuation_conditions") or []),
+                        "effective_index_category_weights": dict(model.get("effective_index_category_weights") or {}),
+                        "effective_sub_allocation": dict(model.get("effective_sub_allocation") or {}),
                         "exported_portfolio": exported,
                     }
                 else:
@@ -355,6 +365,10 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 root_param = params.get("root", [""])[-1].strip() or None
                 payload = build_evolution_summary(root_param)
                 self._send_json(HTTPStatus.OK, payload)
+                return
+
+            if path == "/api/valuation":
+                self._send_json(HTTPStatus.OK, evaluate_valuation())
                 return
 
             if path == "/api/models":
@@ -477,6 +491,10 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         "target_annual_return": model["target_annual_return"],
                         "risk_level": model["risk_level"],
                         "used_pool": use_pool,
+                        "conditional_display": list(model.get("conditional_display") or []),
+                        "valuation_conditions": list(model.get("valuation_conditions") or []),
+                        "effective_index_category_weights": dict(model.get("effective_index_category_weights") or {}),
+                        "effective_sub_allocation": dict(model.get("effective_sub_allocation") or {}),
                         "exported_portfolio": exported,
                     }
                     self._send_json(HTTPStatus.OK, dashboard)
