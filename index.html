@@ -112,8 +112,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
         <a class="btn" href="dashboard.html">打开静态仪表盘 →</a>
       </div>
       <div class="card">
-        <h3>🔮 前瞻预测 / 情景与概率</h3>
-        <p>2027-01-01 前瞻视角：透明收益 building blocks、真实数据协方差、Student-t 肥尾蒙特卡洛与 bull/base/bear 三情景、6%/10% 达标概率与目标规划。</p>
+        <h3>🔮 前瞻预测 / 情景与概率（1/3/5/10 年）</h3>
+        <p>2027-01-01 前瞻视角：透明收益 building blocks + 真实估值分位均值回归、10 年真实 NAV 协方差、Student-t 肥尾蒙特卡洛与 bull/base/bear 三情景、6%/8%/10% 达标概率、10 年终值分布与估值三情景敏感性。</p>
         <a class="btn" href="forecast.html">打开前瞻预测 →</a>
       </div>
       <div class="card">
@@ -143,7 +143,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     <div class="stat"><span>示例组合</span><strong>红利+低估创业板+美股 指数示例组合</strong><span>截至 2026-12-30</span></div>
     <div class="stat"><span>示例组合当前总市值</span><strong>100,000.00 CNY</strong></div>
     <div class="stat"><span>纯指数模型组合</span><strong>5 套</strong><span>6% / 8% / 10%</span></div>
-    <div class="stat"><span>指数基金池</span><strong>13 通过 / 5 被拒</strong><span>共 18 只真实指数基金</span></div>
+    <div class="stat"><span>指数基金池</span><strong>14 通过 / 5 被拒</strong><span>共 19 只真实指数基金</span></div>
     <div class="stat"><span>RSI 当前生产版本</span><strong>v0</strong><span>273 条审计事件 · 20 代进化</span></div>
   </div>
 
@@ -153,38 +153,95 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   <div class="table-wrap">
     <table>
       <thead><tr><th>ID</th><th>名称</th><th>风险</th><th>目标年化</th><th>预期波动</th><th>预期最大回撤</th><th>建议持有</th><th>有效类别权重</th><th>有效子类参考</th><th>条件仓位状态</th></tr></thead>
-      <tbody><tr><td><strong>6a</strong></td><td>稳健红利固收+</td><td>稳健</td><td>5.5%-6.5%</td><td>6%-8%</td><td>8%-10%</td><td>1-3年</td><td>红利指数 30.00% / 债券指数 60.00% / 货币指数 10.00%</td><td>红利指数 30.00% / 债券指数 60.00% / 货币指数 10.00%</td><td>无（不配置创业板/科创50条件卫星）</td></tr><tr><td><strong>8a</strong></td><td>红利+美股平衡</td><td>平衡</td><td>7%-8.5%</td><td>11%-13%</td><td>12%-16%</td><td>1-3年</td><td>红利指数 25.00% / 海外指数 20.00% / 债券指数 45.00% / 货币指数 10.00%</td><td>红利指数 25.00% / 纳斯达克100 10.00% / 标普500 10.00% / 债券指数 45.00% / 货币指数 10.00%</td><td>无（不配置创业板/科创50条件卫星）</td></tr><tr><td><strong>10a</strong></td><td>红利+低估成长+美股</td><td>进取</td><td>8.5%-11%</td><td>15%-18%</td><td>20%-25%</td><td>3-5年</td><td>红利指数 25.00% / 海外指数 35.00% / 债券指数 15.00% / 货币指数 25.00%</td><td>红利指数 25.00% / 纳斯达克100 15.00% / 标普500 20.00% / 债券指数 15.00% / 货币指数 25.00%</td><td>创业板指（仅低估时）目标 10%（当前状态：待估值数据→未触发，实际 0%，转入货币；阈值：历史分位≤30%）；科创50（仅低估时）目标 5%（当前状态：待估值数据→未触发，实际 0%，转入货币；阈值：历史分位≤30%）</td></tr><tr><td><strong>10c</strong></td><td>美股红利·压舱石</td><td>进取</td><td>8%-10%</td><td>15%-18%</td><td>20%-28%</td><td>3-5年</td><td>红利指数 25.00% / 海外指数 60.00% / 债券指数 10.00% / 货币指数 5.00%</td><td>纳斯达克100 25.00% / 标普500 35.00% / 红利低波 25.00% / 债券指数 10.00% / 货币指数 5.00%</td><td>无（不配置创业板/科创50条件卫星）</td></tr><tr><td><strong>10d</strong></td><td>纯三指数进取</td><td>进取</td><td>9%-12%</td><td>18%-22%</td><td>30%-40%</td><td>5年以上</td><td>红利指数 30.00% / 海外指数 70.00%</td><td>纳斯达克100 30.00% / 标普500 40.00% / 红利低波 30.00%</td><td>无（不配置创业板/科创50条件卫星）</td></tr></tbody>
+      <tbody><tr><td><strong>6a</strong></td><td>稳健红利固收+</td><td>稳健</td><td>5.5%-6.5%</td><td>6%-8%</td><td>8%-10%</td><td>1-3年</td><td>红利指数 30.00% / 债券指数 60.00% / 货币指数 10.00%</td><td>红利指数 30.00% / 债券指数 60.00% / 货币指数 10.00%</td><td>无（不配置创业板/科创50条件卫星）</td></tr><tr><td><strong>8a</strong></td><td>红利+美股平衡</td><td>平衡</td><td>7%-8.5%</td><td>11%-13%</td><td>12%-16%</td><td>1-3年</td><td>红利指数 25.00% / 海外指数 20.00% / 债券指数 45.00% / 货币指数 10.00%</td><td>红利指数 25.00% / 纳斯达克100 10.00% / 标普500 10.00% / 债券指数 45.00% / 货币指数 10.00%</td><td>无（不配置创业板/科创50条件卫星）</td></tr><tr><td><strong>10a</strong></td><td>红利+低估成长+美股</td><td>进取</td><td>8.5%-11%</td><td>15%-18%</td><td>20%-25%</td><td>3-5年</td><td>红利指数 25.00% / 创业板指数 10.00% / 海外指数 35.00% / 债券指数 15.00% / 货币指数 10.00% / 黄金指数 5.00%</td><td>红利指数 25.00% / 创业板指 10.00% / 纳斯达克100 15.00% / 标普500 20.00% / 债券指数 15.00% / 黄金指数 5.00% / 货币指数 10.00%</td><td>创业板指（仅低估时）目标 10%（当前状态：低估→已触发，实际 10%；阈值：历史分位≤30%）；科创50（仅低估时）目标 5%（当前状态：未低估→未触发，实际 0%，转入货币；阈值：历史分位≤30%）</td></tr><tr><td><strong>10c</strong></td><td>美股红利·压舱石</td><td>进取</td><td>8%-10%</td><td>15%-18%</td><td>20%-28%</td><td>3-5年</td><td>红利指数 25.00% / 海外指数 55.00% / 债券指数 10.00% / 货币指数 5.00% / 黄金指数 5.00%</td><td>纳斯达克100 25.00% / 标普500 30.00% / 红利低波 25.00% / 债券指数 10.00% / 黄金指数 5.00% / 货币指数 5.00%</td><td>无（不配置创业板/科创50条件卫星）</td></tr><tr><td><strong>10d</strong></td><td>纯三指数进取</td><td>进取</td><td>9%-12%</td><td>18%-22%</td><td>30%-40%</td><td>5年以上</td><td>红利指数 30.00% / 海外指数 70.00%</td><td>纳斯达克100 30.00% / 标普500 40.00% / 红利低波 30.00%</td><td>无（不配置创业板/科创50条件卫星）</td></tr></tbody>
     </table>
   </div>
   <p class="doc-footer">全部模型只使用被动指数基金/ETF/指数联接/QDII 指数/债券指数/货币或同业存单指数，不配置主动管理型基金；预期收益、波动与最大回撤均为长期假设区间，不保证未来表现，不构成投资建议。</p>
 
-  <h2 class="section-title">用户偏好、条件卫星与真实数据结论</h2>
+  <h2 class="section-title">用户偏好、条件卫星、真实估值与黄金 5% 避险卫星</h2>
   <div class="card">
-    <p>用户偏好范围：A股仅认可红利指数与「低估时的创业板/科创50」，不配置沪深300/中证500/中证1000/中证A500/上证50等A股宽基；美股只认可纳斯达克100与标普500；防守仓位保留债券指数与货币指数；不配置黄金与主动基金。</p>
+    <p>用户偏好范围：A股仅认可红利指数与「低估时的创业板/科创50」，不配置沪深300/中证500/中证1000/中证A500/上证50等A股宽基；美股只认可纳斯达克100与标普500；防守仓位保留债券指数与货币指数；黄金（518880）仅作为 10a/10c 各 5% 的小仓位避险卫星（不加入 6a/8a/10d，不重仓、不追高）；不配置主动基金。</p>
     <p>创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 阈值（默认 0.30）时配置，未触发/数据未知/高估时目标权重为 0 并转入货币指数；两者相关性约 0.85，只做小仓位卫星。</p>
-    <p class="doc-footer">当前估值快照：2026-12-31 · 待接入估值数据源（同花顺 MCP / 天天基金）；当前未获取真实估值数据，不编造 PE/PB/历史分位</p>
+    <p class="doc-footer">当前估值快照：2026-12-31 · 真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。<br>percentile 统一为 0-1 历史估值分位（0=极低估，1=极高估），= (pe_percentile + pb_percentile) / 2；条件卫星沿用 399006/000688 的 percentile &lt;= 0.30 规则；state 为展示口径（&lt;=0.30 低估 / &gt;=0.70 高估 / 其余中性 / 无数据待数据）。</p>
+    <div class="note">真实估值数据核实：上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，均处于高估区间（≥70%）；10 年预测已计入估值均值回归拖累，新增资金可分批/降低红利追高比例，等待回归（不擅自改 5 套模型目标权重）。创业板指 399006 综合分位 9.1% 低估→条件卫星已触发 10%；科创50 000688 综合分位 43.6% 中性→未触发 5% 转入货币。黄金 518880 无 PE/PB，仅作 10a/10c 各 5% 小仓位避险卫星，不编造估值。</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>指数</th><th>状态</th><th class="num">历史估值分位</th><th class="num">阈值</th><th>未触发 fallback</th></tr></thead>
-        <tbody><tr><td>创业板指（399006）</td><td>待估值数据→未触发</td><td class="num">N/A</td><td class="num">30.00%</td><td>货币指数</td></tr><tr><td>科创50（000688）</td><td>待估值数据→未触发</td><td class="num">N/A</td><td class="num">30.00%</td><td>货币指数</td></tr></tbody>
+        <thead><tr><th>指数</th><th>状态</th><th class="num">PE</th><th class="num">PB</th><th class="num">综合分位</th><th class="num">阈值</th><th>fallback/说明</th><th>as_of</th></tr></thead>
+        <tbody><tr><td>上证红利（000015）</td><td>高估（分位 84.26%）</td><td class="num">9.6064</td><td class="num">0.923</td><td class="num">84.26%</td><td class="num">30.00%</td><td>不适用/仅展示</td><td class="small">2026-12-31</td></tr><tr><td>中证红利（000922）</td><td>高估（分位 76.22%）</td><td class="num">9.3629</td><td class="num">0.9065</td><td class="num">76.22%</td><td class="num">30.00%</td><td>不适用/仅展示</td><td class="small">2026-12-31</td></tr><tr><td>红利低波（H30269）</td><td>高估（分位 72.68%）</td><td class="num">9.3145</td><td class="num">0.8901</td><td class="num">72.68%</td><td class="num">30.00%</td><td>不适用/仅展示</td><td class="small">2026-12-31</td></tr><tr><td>创业板指（399006）</td><td>低估→已触发</td><td class="num">25.9491</td><td class="num">3.7212</td><td class="num">9.10%</td><td class="num">30.00%</td><td>货币指数</td><td class="small">2026-12-31</td></tr><tr><td>科创50（000688）</td><td>未低估→未触发</td><td class="num">40.2462</td><td class="num">6.9909</td><td class="num">43.59%</td><td class="num">30.00%</td><td>货币指数</td><td class="small">2026-12-31</td></tr><tr><td>纳斯达克100（NDX）</td><td>中性（分位 46.72%）</td><td class="num">28.0745</td><td class="num">8.1881</td><td class="num">46.72%</td><td class="num">30.00%</td><td>不适用/仅展示</td><td class="small">2026-12-30</td></tr><tr><td>标普500（SP500）</td><td>中性（分位 52.30%）</td><td class="num">22.2163</td><td class="num">5.0937</td><td class="num">52.30%</td><td class="num">30.00%</td><td>不适用/仅展示</td><td class="small">2026-12-30</td></tr><tr><td>黄金（华安黄金ETF 518880 / 黄金9999）（518880）</td><td>不适用PE/PB（无盈利，按周期另行跟踪）</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">30.00%</td><td>不适用/仅展示</td><td class="small">2026-12-31</td></tr></tbody>
       </table>
     </div>
     <h3 style="margin-top:18px">真实数据回测结论（历史不代表未来）</h3>
-    <p>数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；红利+美股（+债券/货币压舱石）是数据支持的核心。创业板与科创50相关性约 0.85，高度同步，不互为分散。</p>
-    <p class="doc-footer">以下为真实复权净值统计（2021-12 ~ 2026-12，上游数据口径；不同起止日/复权口径会略有差异）；历史业绩不代表未来，仅研究演示，不构成投资建议。</p>
+    <p>数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；红利+美股（+债券/货币压舱石）是数据支持的核心。创业板与科创50相关性约 0.85，高度同步，不互为分散。真实估值数据核实：红利指数当前处于高估（上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，截至 2026-12-31），10 年预测已计入估值均值回归拖累，新增资金宜分批、避免追高；黄金 2022–2026 真实年化约 +15.0%、波动 18.5%、最大回撤 39.4%、2026 约 -21.7%，仅作 10a/10c 5% 小仓位避险卫星。</p>
+    <p class="doc-footer">以下为真实复权净值统计（2021-12 ~ 2026-12 短窗口，上游数据口径；不同起止日/复权口径会略有差异）；另有 10 年周期视角（2016-01~2026-12 真实数据）用于对照短窗口偏差。历史业绩不代表未来，仅研究演示，不构成投资建议。</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>标的</th><th class="num">年化收益</th><th class="num">年化波动</th><th class="num">最大回撤</th><th class="num">2026 年</th><th class="num">夏普</th></tr></thead>
-        <tbody><tr><td><strong>科创50（588000/588080/588090）</strong></td><td class="num">约 -2.9% ~ -3.4%</td><td class="num">34.1%</td><td class="num">约 55.5%</td><td class="num">约 -11.3%</td><td class="num">约 -0.14</td></tr><tr><td><strong>创业板指（159915）</strong></td><td class="num">-7.9%</td><td class="num">31.6%</td><td class="num">55.7%</td><td class="num">-31.6%</td><td class="num">-0.31</td></tr><tr><td><strong>红利低波（512890）</strong></td><td class="num">+10.8%</td><td class="num">15.6%</td><td class="num">14.0%</td><td class="num">+7.2%</td><td class="num">0.57</td></tr><tr><td><strong>红利ETF（510880）</strong></td><td class="num">+6.4%</td><td class="num">11.4%</td><td class="num">10.0%</td><td class="num">+10.4%</td><td class="num">-</td></tr><tr><td><strong>纳指100（513100）</strong></td><td class="num">+12.4%</td><td class="num">23.8%</td><td class="num">29.8%</td><td class="num">+3.1%</td><td class="num">-</td></tr><tr><td><strong>标普500（513500）</strong></td><td class="num">+11.6%</td><td class="num">17.5%</td><td class="num">19.5%</td><td class="num">+1.3%</td><td class="num">-</td></tr><tr><td><strong>国债ETF（511010）</strong></td><td class="num">+3.1%</td><td class="num">1.3%</td><td class="num">1.5%</td><td class="num">-</td><td class="num">-</td></tr><tr><td><strong>货币（511880）</strong></td><td class="num">+1.2%</td><td class="num">0.1%</td><td class="num">-</td><td class="num">-</td><td class="num">-</td></tr></tbody>
+        <tbody><tr><td><strong>科创50（588000/588080/588090）</strong></td><td class="num">约 -2.9% ~ -3.4%</td><td class="num">34.1%</td><td class="num">约 55.5%</td><td class="num">约 -11.3%</td><td class="num">约 -0.14</td></tr><tr><td><strong>创业板指（159915）</strong></td><td class="num">-7.9%</td><td class="num">31.6%</td><td class="num">55.7%</td><td class="num">-31.6%</td><td class="num">-0.31</td></tr><tr><td><strong>红利低波（512890）</strong></td><td class="num">+10.8%</td><td class="num">15.6%</td><td class="num">14.0%</td><td class="num">+7.2%</td><td class="num">0.57</td></tr><tr><td><strong>红利ETF（510880）</strong></td><td class="num">+6.4%</td><td class="num">11.4%</td><td class="num">10.0%</td><td class="num">+10.4%</td><td class="num">-</td></tr><tr><td><strong>纳指100（513100）</strong></td><td class="num">+12.4%</td><td class="num">23.8%</td><td class="num">29.8%</td><td class="num">+3.1%</td><td class="num">-</td></tr><tr><td><strong>标普500（513500）</strong></td><td class="num">+11.6%</td><td class="num">17.5%</td><td class="num">19.5%</td><td class="num">+1.3%</td><td class="num">-</td></tr><tr><td><strong>国债ETF（511010）</strong></td><td class="num">+3.1%</td><td class="num">1.3%</td><td class="num">1.5%</td><td class="num">-</td><td class="num">-</td></tr><tr><td><strong>货币（511880）</strong></td><td class="num">+1.2%</td><td class="num">0.1%</td><td class="num">-</td><td class="num">-</td><td class="num">-</td></tr><tr><td><strong>黄金（518880）</strong></td><td class="num">+15.0%</td><td class="num">18.5%</td><td class="num">39.4%</td><td class="num">-21.7%</td><td class="num">0.71</td></tr></tbody>
       </table>
     </div>
   </div>
+
+  <h2 class="section-title">10 年周期视角（2016-01 ~ 2026-12 真实复权净值）</h2>
+  <section class="card" id="cycle-section">
+<div class="section-head"><div><h2>10 年周期视角（2016-01 ~ 2026-12，真实复权净值）</h2><p>来源：天天基金/东方财富 · 各基金从实际成立/可得日起 · 历史不代表未来，不构成投资建议</p></div></div>
+<div class="note">周期结论：上证红利 510880 长周期年化 +5.1%、最大回撤约 -20.2%；创业板 159915 在 2019–2021 成长牛累计 +173.2%，2022–2024 成长熊累计 -33.3%，2025–2026 累计 +11.0%；纳指100 513100 2022–2024 累计 +42.4%（美股并非没有熊市/回撤）；黄金 518880 2022–2026 年化 +15.0%、波动 18.5%、最大回撤 -39.4%、2026 年 -21.7%。红利不是一直赢、美股也有熊市与大幅回撤、成长在低估买入后才体现弹性；2022–2026 是红利/美股/黄金相对顺风的短窗口，不能线性外推到 10 年。10 年预测已通过估值分位均值回归反映红利高估拖累与成长低估增益；历史不代表未来，不构成投资建议。</div>
+<h3 class="subsection-title">单指数 10 年/成立以来真实表现 vs 2022–2026 短窗口</h3>
+<div class="table-wrap"><table><thead><tr><th>标的</th><th>可得区间</th><th class="num">长周期年化</th><th class="num">年化波动</th><th class="num">最大回撤</th><th class="num">2022–2026 年化</th><th class="num">2026 年</th></tr></thead><tbody>
+<tr><td><strong>上证红利ETF（510880）</strong> <span class="muted small">510880 · 红利</span></td><td class="small">2016-01-04 ~ 2026-12-31</td><td class="num">+5.07%</td><td class="num">13.0%</td><td class="num">-20.2%</td><td class="num">+5.73%</td><td class="num">+10.3%</td></tr>
+<tr><td><strong>中证红利ETF（515080）</strong> <span class="muted small">515080 · 红利</span></td><td class="small">2019-11-28 ~ 2026-12-31</td><td class="num">+10.53%</td><td class="num">15.0%</td><td class="num">-16.9%</td><td class="num">+5.07%</td><td class="num">+5.3%</td></tr>
+<tr><td><strong>红利低波ETF（512890）</strong> <span class="muted small">512890 · 红利</span></td><td class="small">2018-12-19 ~ 2026-12-31</td><td class="num">+12.18%</td><td class="num">16.5%</td><td class="num">-16.5%</td><td class="num">+9.29%</td><td class="num">+7.1%</td></tr>
+<tr><td><strong>创业板ETF（159915）</strong> <span class="muted small">159915 · 成长</span></td><td class="small">2016-01-04 ~ 2026-12-31</td><td class="num">-0.40%</td><td class="num">29.5%</td><td class="num">-56.5%</td><td class="num">-6.58%</td><td class="num">-29.6%</td></tr>
+<tr><td><strong>科创50ETF（588000）</strong> <span class="muted small">588000 · 成长</span></td><td class="small">2020-09-28 ~ 2026-12-31</td><td class="num">-1.48%</td><td class="num">32.6%</td><td class="num">-59.7%</td><td class="num">-1.56%</td><td class="num">-7.3%</td></tr>
+<tr><td><strong>纳指100ETF（513100）</strong> <span class="muted small">513100 · 美股</span></td><td class="small">2016-01-04 ~ 2026-12-30</td><td class="num">+17.58%</td><td class="num">22.8%</td><td class="num">-30.0%</td><td class="num">+11.57%</td><td class="num">+3.6%</td></tr>
+<tr><td><strong>标普500ETF（513500）</strong> <span class="muted small">513500 · 美股</span></td><td class="small">2016-01-04 ~ 2026-12-30</td><td class="num">+13.08%</td><td class="num">18.3%</td><td class="num">-32.9%</td><td class="num">+9.99%</td><td class="num">+2.1%</td></tr>
+<tr><td><strong>国债ETF（511010）</strong> <span class="muted small">511010 · 债券</span></td><td class="small">2016-01-04 ~ 2026-12-31</td><td class="num">+2.58%</td><td class="num">1.5%</td><td class="num">-4.4%</td><td class="num">+2.87%</td><td class="num">+2.7%</td></tr>
+<tr><td><strong>货币ETF（511880）</strong> <span class="muted small">511880 · 货币</span></td><td class="small">2016-01-04 ~ 2026-12-31</td><td class="num">+1.76%</td><td class="num">0.1%</td><td class="num">+0.0%</td><td class="num">+1.11%</td><td class="num">+0.8%</td></tr>
+<tr><td><strong>黄金ETF（518880）</strong> <span class="muted small">518880 · 黄金</span></td><td class="small">2016-01-04 ~ 2026-12-31</td><td class="num">+11.30%</td><td class="num">15.5%</td><td class="num">-39.4%</td><td class="num">+15.04%</td><td class="num">-21.7%</td></tr>
+</tbody></table></div>
+<h3 class="subsection-title">周期分段：2016–2018 价值/熊市 → 2019–2021 成长牛 → 2022–2024 成长熊/红利美股强 → 2025–2026</h3>
+<div class="table-wrap"><table><thead><tr><th>标的</th><th class="num">2016–2018 累计</th><th class="num">2019–2021 累计</th><th class="num">2022–2024 累计</th><th class="num">2025–2026 累计</th></tr></thead><tbody>
+<tr><td><strong>上证红利ETF（510880）</strong></td><td class="num">+6.1%</td><td class="num">+23.5%</td><td class="num">+20.3%</td><td class="num">+11.6%</td></tr>
+<tr><td><strong>中证红利ETF（515080）</strong></td><td class="num">—</td><td class="num">+57.2%*</td><td class="num">+18.3%</td><td class="num">+10.0%</td></tr>
+<tr><td><strong>红利低波ETF（512890）</strong></td><td class="num">-0.0%*</td><td class="num">+59.0%</td><td class="num">+38.8%</td><td class="num">+14.7%</td></tr>
+<tr><td><strong>创业板ETF（159915）</strong></td><td class="num">-48.9%</td><td class="num">+173.2%</td><td class="num">-33.3%</td><td class="num">+11.0%</td></tr>
+<tr><td><strong>科创50ETF（588000）</strong></td><td class="num">—</td><td class="num">+0.9%*</td><td class="num">-26.5%</td><td class="num">+30.2%</td></tr>
+<tr><td><strong>纳指100ETF（513100）</strong></td><td class="num">+46.8%</td><td class="num">+133.5%</td><td class="num">+42.4%</td><td class="num">+21.5%</td></tr>
+<tr><td><strong>标普500ETF（513500）</strong></td><td class="num">+33.1%</td><td class="num">+79.4%</td><td class="num">+38.3%</td><td class="num">+16.5%</td></tr>
+<tr><td><strong>国债ETF（511010）</strong></td><td class="num">+5.7%</td><td class="num">+8.6%</td><td class="num">+11.5%</td><td class="num">+3.2%</td></tr>
+<tr><td><strong>货币ETF（511880）</strong></td><td class="num">+8.7%</td><td class="num">+5.5%</td><td class="num">+3.9%</td><td class="num">+1.7%</td></tr>
+<tr><td><strong>黄金ETF（518880）</strong></td><td class="num">+25.6%</td><td class="num">+28.7%</td><td class="num">+63.1%</td><td class="num">+21.9%</td></tr>
+</tbody></table></div>
+<p class="muted small">* 表示该基金在区间中途成立/上市，仅统计实际可得日期；各基金成立日不同（如 512890 约 2018-12、515080 约 2019-11、588000 约 2020-09、518880 为 2016-01 起）。</p>
+<h3 class="subsection-title">5 套模型真实回测：长窗口（2016 起/各基金成立以来）vs 2022–2026 短窗口</h3>
+<div class="table-wrap"><table><thead><tr><th>模型</th><th>长窗口区间</th><th class="num">长年化</th><th class="num">长波动</th><th class="num">长最大回撤</th><th class="num">短窗口年化(2022–2026)</th><th class="num">短-长 年化差</th><th class="num">长窗口 2026</th></tr></thead><tbody>
+<tr><td><strong>6a</strong> 稳健红利固收+</td><td class="small">2016-01-04 ~ 2026-12-31（10.99 年）</td><td class="num">+3.42%</td><td class="num">3.9%</td><td class="num">-5.4%</td><td class="num">+3.69%</td><td class="num">+0.26%</td><td class="num">+4.9%</td></tr>
+<tr><td><strong>8a</strong> 红利+美股平衡</td><td class="small">2016-01-04 ~ 2026-12-30（10.987 年）</td><td class="num">+6.08%</td><td class="num">5.4%</td><td class="num">-8.3%</td><td class="num">+5.47%</td><td class="num">-0.62%</td><td class="num">+5.1%</td></tr>
+<tr><td><strong>10a</strong> 红利+低估成长+美股</td><td class="small">2016-01-04 ~ 2026-12-30（10.987 年）</td><td class="num">+8.48%</td><td class="num">9.4%</td><td class="num">-15.1%</td><td class="num">+6.76%</td><td class="num">-1.72%</td><td class="num">+0.5%</td></tr>
+<tr><td><strong>10c</strong> 美股红利·压舱石</td><td class="small">2018-12-19 ~ 2026-12-30（8.03 年）</td><td class="num">+13.92%</td><td class="num">12.9%</td><td class="num">-19.7%</td><td class="num">+10.23%</td><td class="num">-3.69%</td><td class="num">+3.6%</td></tr>
+<tr><td><strong>10d</strong> 纯三指数进取</td><td class="small">2018-12-19 ~ 2026-12-30（8.03 年）</td><td class="num">+15.86%</td><td class="num">16.2%</td><td class="num">-24.4%</td><td class="num">+11.12%</td><td class="num">-4.74%</td><td class="num">+5.2%</td></tr>
+</tbody></table></div>
+<p class="muted small">模型回测按当前有效子类权重映射到代表性基金（511010 国债、511880 货币等），共同区间取所有成分基金均有净值的交易日；日度再平衡、未计税费/申赎/跟踪误差；10c/10d 含 512890 红利低波（2018-12 起）故长窗口从成立日起；短窗口与长窗口差异提示短窗口偏差。</p>
+<h3 class="subsection-title">黄金（518880）真实指标与相关性（仅 10a/10c 各 5% 小仓位避险卫星）</h3>
+<div class="note">黄金无股息/利息、无 PE 估值；2022–2026 真实年化 +15.0%、年化波动 18.5%、最大回撤 -39.4%、2026 年 -21.7%；长周期（2016-01-04~2026-12-31）年化 +11.3%。不重仓、不追高；相关性按真实日收益计算。</div>
+<div class="table-wrap"><table><thead><tr><th>黄金与资产相关性</th><th class="num">2016–2026 日收益</th><th class="num">2022–2026 日收益</th></tr></thead><tbody>
+<tr><td>上证红利ETF（510880）</td><td class="num">0.03</td><td class="num">0.12</td></tr>
+<tr><td>中证红利ETF（515080）</td><td class="num">0.12</td><td class="num">0.15</td></tr>
+<tr><td>红利低波ETF（512890）</td><td class="num">0.06</td><td class="num">0.10</td></tr>
+<tr><td>创业板ETF（159915）</td><td class="num">0.06</td><td class="num">0.12</td></tr>
+<tr><td>科创50ETF（588000）</td><td class="num">0.13</td><td class="num">0.13</td></tr>
+<tr><td>纳指100ETF（513100）</td><td class="num">0.01</td><td class="num">0.02</td></tr>
+<tr><td>标普500ETF（513500）</td><td class="num">0.01</td><td class="num">0.02</td></tr>
+<tr><td>国债ETF（511010）</td><td class="num">0.08</td><td class="num">0.02</td></tr>
+<tr><td>货币ETF（511880）</td><td class="num">0.00</td><td class="num">-0.01</td></tr>
+</tbody></table></div>
+<p class="disclaimer">以上为真实复权净值历史统计（天天基金/东方财富，2016-01-04 ~ 2026-12-31，各基金从实际成立日起；历史业绩不代表未来，短窗口表现可能严重偏离长期；仅研究演示，不构成投资建议）。</p>
+</section>
 
   <h2 class="section-title">指数基金池（index_strict，截至 2026-12-31）</h2>
   <div class="table-wrap">
     <table>
       <thead><tr><th>指数类别</th><th>通过基金（真实数据）</th><th class="num">通过数</th><th class="num">被拒数</th></tr></thead>
-      <tbody><tr><td>红利指数</td><td>512890 红利低波ETF华泰柏瑞、510880 红利ETF华泰柏瑞、515080 中证红利ETF招商</td><td class="num">3</td><td class="num">0</td></tr><tr><td>创业板指数</td><td>159915 创业板ETF易方达</td><td class="num">1</td><td class="num">0</td></tr><tr><td>科创板指数</td><td>588000 科创50ETF华夏</td><td class="num">1</td><td class="num">2</td></tr><tr><td>海外指数</td><td>513500 标普500ETF博时、513100 纳指ETF国泰</td><td class="num">2</td><td class="num">2</td></tr><tr><td>债券指数</td><td>511010 国债ETF国泰、511260 十年国债ETF国泰、511360 短融ETF海富通、511220 城投债ETF海富通</td><td class="num">4</td><td class="num">0</td></tr><tr><td>货币指数</td><td>511990 华宝添益ETF、511880 银华日利ETF</td><td class="num">2</td><td class="num">1</td></tr></tbody>
+      <tbody><tr><td>红利指数</td><td>512890 红利低波ETF华泰柏瑞、510880 红利ETF华泰柏瑞、515080 中证红利ETF招商</td><td class="num">3</td><td class="num">0</td></tr><tr><td>创业板指数</td><td>159915 创业板ETF易方达</td><td class="num">1</td><td class="num">0</td></tr><tr><td>科创板指数</td><td>588000 科创50ETF华夏</td><td class="num">1</td><td class="num">2</td></tr><tr><td>海外指数</td><td>513500 标普500ETF博时、513100 纳指ETF国泰</td><td class="num">2</td><td class="num">2</td></tr><tr><td>债券指数</td><td>511010 国债ETF国泰、511260 十年国债ETF国泰、511360 短融ETF海富通、511220 城投债ETF海富通</td><td class="num">4</td><td class="num">0</td></tr><tr><td>货币指数</td><td>511990 华宝添益ETF、511880 银华日利ETF</td><td class="num">2</td><td class="num">1</td></tr><tr><td>黄金指数</td><td>518880 黄金ETF华安</td><td class="num">1</td><td class="num">0</td></tr></tbody>
     </table>
   </div>
   <p class="doc-footer">指数基金池只筛选被动指数基金；被拒原因（成立不足、规模、费率、跟踪误差、折溢价等）可在静态仪表盘的「选基 / 指数基金池」区块查看。真实数据来源：天天基金/东方财富 · 截至 2026-12-31 · 仅研究演示，不构成投资建议；历史业绩不代表未来。</p>
