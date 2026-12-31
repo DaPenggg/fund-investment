@@ -2,11 +2,26 @@
 
 面向个人投资者的**纯指数基金组合构建与研究工具**：只配置被动指数基金/ETF/指数联接/QDII 指数/债券指数/货币或同业存单指数（可选黄金 ETF），覆盖「资产配置 → 指数基金筛选/基金池 → 组合分析与再平衡 → 可审计的自我进化研究」；全部使用 Python 3.10 标准库，本地离线可运行。
 
-> 定位：轻量、本地优先、零外部服务依赖（Python 标准库即可运行），数据和计算逻辑可审计。当前示例数据为**合成演示数据（截至 2026-12-31，2027 视角）**；真实行情数据仍需接入同花顺 MCP key（当前未配置）。
+> **数据来源与声明**：真实数据来自天天基金/东方财富（指数基金复权净值与元数据；跟踪误差辅助使用腾讯行情/基准指数），截至 **2026-12-31**；仅研究演示，不构成投资建议；历史业绩不代表未来。
+
+## 在线演示（GitHub Pages）
+
+- 首页：<https://dapenggg.github.io/fund-investment/>
+- 静态交互仪表盘：<https://dapenggg.github.io/fund-investment/dashboard.html>（内联真实指数基金数据，纯指数基金组合/7 套指数模型/持仓/走势/相关性/再平衡/指数基金池筛选结果，以及内联 evolution_demo 数据的「自我进化（RSI）」可视化面板：<https://dapenggg.github.io/fund-investment/dashboard.html#evolution-section>）
+- 竞品调研：<https://dapenggg.github.io/fund-investment/research.html>
+- RSI 自我进化调研：<https://dapenggg.github.io/fund-investment/rsi-research.html>
+
+本地从仓库数据重新构建静态站点：
+
+```bash
+python3 scripts/build_pages.py --out site_dist
+```
+
+静态站点由 `scripts/build_pages.py` 纯标准库生成（`index.html`、`dashboard.html`、`research.html`、`rsi-research.html`、`.nojekyll`），所有页面显著位置标注：**真实数据来源：天天基金/东方财富 · 截至 2026-12-31 · 仅研究演示，不构成投资建议**；历史业绩不代表未来。
 
 ## 调研
 
-动手前先调研了 GitHub 上同类优秀项目，详见 [docs/research.md](docs/research.md)；自我进化（RSI, Recursive Self-Improvement）方向的调研见 [docs/rsi-research.md](docs/rsi-research.md)，架构与算法说明见 [docs/rsi-architecture.md](docs/rsi-architecture.md)。核心结论：
+动手前先调研了 GitHub 上同类优秀项目，详见 [docs/research.md](docs/research.md)；自我进化（RSI, Recursive Self-Improvement）方向的调研见 [docs/rsi-research.md](docs/rsi-research.md)，架构与算法说明见 [docs/rsi-architecture.md](docs/rsi-architecture.md)；指数基金筛选方法论见 [docs/fund-selection.md](docs/fund-selection.md)。核心结论：
 
 | 参考项目 | Stars | 借鉴点 |
 | --- | ---: | --- |
@@ -21,19 +36,6 @@
 | [ranaroussi/quantstats](https://github.com/ranaroussi/quantstats) | 8.2k | 组合绩效指标定义 |
 | [j-tide/fund-pulse](https://github.com/j-tide/fund-pulse) | 11 | 本地优先、简洁的持仓管理体验 |
 
-## 项目规划（MVP）
-
-- `fund_portfolio/` — 纯 Python 标准库实现的组合分析核心库
-  - 组合配置与校验（基金代码、目标权重、金额）
-  - 配置分布 / 类别分布
-  - 区间收益、年化收益、年化波动、最大回撤、夏普比率
-  - 基金相关性矩阵、持仓重叠度提示
-  - 再平衡建议（含新增现金分配）
-- `cli.py` / `python -m fund_portfolio` — 命令行入口
-- `data/` — 示例组合配置与样本净值数据
-- `tests/` — 单元测试
-- `docs/` — 调研报告与设计说明
-
 ## 已实现功能
 
 - **组合配置校验**：基金代码唯一、目标权重为小数且合计 100%、持仓方式为 `shares` 或 `amount` 二选一。
@@ -42,9 +44,47 @@
 - **投研报告 `report`**：一键生成 Markdown 报告（配置、类别分布、绩效、相关性、分散度提示、再平衡建议）。
 - **Web 仪表盘 `serve`**：标准库 `ThreadingHTTPServer` 提供本地单页仪表盘与 JSON/Markdown 接口，内联 CSS/JS、无外部 CDN、离线可用。
 - **纯指数基金模型组合 `models`**：7 套仅使用被动指数基金/ETF/指数联接/QDII 指数/债券指数/货币或同业存单指数的模型（6a/6b/8a/10a/10b/10c/10d），展示指数类别权重、子类权重、预期区间与风险提示，支持筛选、导出与基金池优选。
-- **指数基金筛选/基金池 `screen`**：只筛选被动指数基金；成立/规模/费率/跟踪误差（QDII 放宽）/折溢价/可选流动性硬门槛，可选 4433 同类相对排名、综合打分与相关性去重，导出 `fund_pool.json`。
+- **指数基金筛选/基金池 `screen`**：只筛选被动指数基金；成立/规模/费率/跟踪误差（按真实数据分布配置、缺失不误杀）/折溢价（异常口径值忽略）/可选流动性硬门槛，可选 4433 同类相对排名、综合打分与相关性去重，导出 `fund_pool.json`。
 - **自我进化 `evolve`**：可审计决策账本、5/20/60 交易日前瞻评分、regime 识别、lessons 隔离区与证据门控、策略基因遗传进化、Meta-evolution（进化机制自身进化）、版本晋升/回滚与 Markdown 报告。
 - **零第三方依赖**：仅使用 Python 3.10+ 标准库，可离线运行。
+
+## 真实数据来源与文件
+
+- `scripts/fetch_eastmoney.py`：真实数据抓取脚本（可复现，注明来源：天天基金/东方财富复权净值与元数据；跟踪误差辅助使用腾讯行情基准指数；仅标准库）。
+- `data/fund_metadata.csv`：**21 只真实被动指数基金/ETF 元数据**（由上游 22 只真实样本移除旧占位代码后得到；覆盖 A股宽基指数 / 红利指数 / 海外指数 / 债券指数 / 货币指数 / 黄金指数）。
+- `data/fund_universe_nav.csv`：**24,816 行真实复权净值**，2022-01-04 至 2026-12-31（部分基金如 563360 成立较晚，仅 543 行）。
+- `data/fetch_report.json`：抓取诊断与来源说明。
+- `data/sample_portfolio.json` 与 `data/sample_nav.csv`：由真实数据生成的**核心指数示例组合（真实数据）**，5 只基金、2022-01-04 至 2026-12-31 共 **1,214 个共同交易日 × 5 只 = 6,070 行**，由 `scripts/generate_sample_data.py` 从真实基金池确定性提取。
+  - 510300 沪深300ETF华泰柏瑞（A股宽基指数）30%
+  - 510500 中证500ETF南方（A股宽基指数）15%
+  - 512890 红利低波ETF华泰柏瑞（红利指数）20%
+  - 511010 国债ETF国泰（债券指数）25%
+  - 511880 银华日利ETF（货币指数）10%
+  - 按 2022-01-04 起始净值和 100,000 元初始资金计算份额；截至 2026-12-31 当前总市值 **112,009.85 CNY**。
+
+> 真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来。
+
+## 真实数据下 2026 年表现与风险提示
+
+以下为根据仓库内真实复权净值计算的 2026 年（2025 年末至 2026-12-31）涨跌幅（不同日期/复权口径下数值可能略有差异，以仓库 CSV 与运行结果为准）：
+
+| 基金 | 类别 | 2026 年涨跌幅 |
+| --- | --- | ---: |
+| 510300 沪深300ETF华泰柏瑞 | A股宽基指数 | -10.27% |
+| 510500 中证500ETF南方 | A股宽基指数 | -11.44% |
+| 512100 中证1000ETF南方 | A股宽基指数 | -18.81% |
+| 159915 创业板ETF易方达 | A股宽基指数 | -29.65% |
+| 510880 红利ETF华泰柏瑞 | 红利指数 | +10.32% |
+| 512890 红利低波ETF华泰柏瑞 | 红利指数 | +7.14% |
+| 515080 中证红利ETF招商 | 红利指数 | +5.26% |
+| 513100 纳指ETF国泰 | 海外指数 | +3.63% |
+| 513500 标普500ETF博时 | 海外指数 | +2.08% |
+| 511010 国债ETF国泰 | 债券指数 | +2.72% |
+| 511260 十年国债ETF国泰 | 债券指数 | +4.26% |
+| 511880 银华日利ETF | 货币指数 | +0.79% |
+| 518880 黄金ETF华安 | 黄金指数 | -21.70% |
+
+**风险提示**：2026 年 A 股宽基与成长指数、黄金出现明显下跌，红利、海外、债券相对抗跌；指数基金同样会有较大回撤（如样本中 159915 最大回撤超过 50%、510500 超过 37%、518880 接近 40%），并非“低风险”。历史业绩不代表未来；分散配置、长期持有与再平衡不能消除亏损风险，也不保证收益。本仓库仅用于研究演示，不构成投资建议。
 
 ## 快速开始
 
@@ -75,7 +115,9 @@ python3 -m fund_portfolio models --export 10d --pool data/fund_pool.json --out d
 
 # 指数基金筛选 / 基金池（默认 index_strict）：导出后可被 models --pool 使用
 python3 -m fund_portfolio screen --nav data/fund_universe_nav.csv --meta data/fund_metadata.csv --rule index_strict --top 5 --show-rejected --out data/fund_pool.json
-python3 -m fund_portfolio analyze --portfolio data/models/10c.json --nav data/sample_nav.csv
+
+# 重新生成示例组合与真实净值（仅读取仓库内真实数据，不联网）
+python3 scripts/generate_sample_data.py
 
 # 前瞻预测 / 情景与概率规划（2027-01-01 前瞻假设，不是预测或承诺）
 python3 -m fund_portfolio forecast --model 10c --years 5 --target 0.10 --runs 2000
@@ -86,14 +128,10 @@ python3 -m fund_portfolio plan --model 10c --goal 1000000 --years 10 --monthly 3
 python3 -m fund_portfolio evolve init --root evolution_demo --portfolio data/sample_portfolio.json --nav data/sample_nav.csv
 python3 -m fund_portfolio evolve score --root evolution_demo
 python3 -m fund_portfolio evolve review --root evolution_demo
+python3 -m fund_portfolio evolve approve lesson_equal_weight_all --root evolution_demo --reviewer user --note '门控通过'
 python3 -m fund_portfolio evolve run --root evolution_demo --generations 20 --population 30 --seed 42 --auto-promote
 python3 -m fund_portfolio evolve report --root evolution_demo --out evolution_demo/evolution_report.md
 ```
-
-示例数据说明：
-
-- `data/sample_portfolio.json` 与 `data/sample_nav.csv`：**合成示例数据**，5 只指数基金、2024-01-02 至 2026-12-31 工作日日频，共 783 个交易日 × 5 只 = 3,915 行，覆盖 A股宽基指数/红利指数/债券指数/货币指数，由 `scripts/generate_sample_data.py` 固定随机种子生成，重复运行结果一致；`as_of` 为 **2026-12-31**。
-- `data/fund_metadata.csv` 与 `data/fund_universe_nav.csv`：**合成指数基金池示例数据**，20 只被动指数基金（A股宽基 / 红利 / 海外 / 债券 / 货币 / 黄金），净值覆盖 2022-01-04 至 2026-12-31（约 5 年日频，24,627 行，约 626KB），由 `scripts/generate_fund_universe.py` 固定种子生成。**非真实基金净值，不构成投资建议**；真实行情数据仍需接入同花顺 MCP key（当前未配置）。
 
 ## CLI 用法
 
@@ -128,57 +166,55 @@ python3 -m fund_portfolio <command> [options]
 
 ### 输出样例：`analyze`
 
-命令：
-
 ```bash
 python3 -m fund_portfolio analyze --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --risk-free-rate 0.02
 ```
 
-输出（截至 2026-12-31 的合成示例数据）：
+输出（真实数据，截至 2026-12-31）：
 
 ```text
-=== 基金组合分析：稳健增长示例组合 ===
-数据区间: 2024-01-02 ~ 2026-12-31 | 频率: 日频 (年化因子 252) | 无风险利率: 2.00%
-当前总市值: 91,057.60 CNY
+=== 基金组合分析：核心指数示例组合（真实数据） ===
+数据区间: 2022-01-04 ~ 2026-12-31 | 频率: 日频 (年化因子 252) | 无风险利率: 2.00%
+当前总市值: 112,009.85 CNY
 
 [组合配置]
-代码    名称                 类别         目标权重  当前权重  偏差     最新净值  当前市值
-------  -------------------  -----------  --------  --------  -------  --------  ---------
-110020  示例沪深300ETF联接A  A股宽基指数    35.00%    27.50%   -7.50%    1.2521  25,042.00
-161725  示例红利低波ETF      红利指数       20.00%    10.48%   -9.52%    1.1927   9,541.60
-000171  示例国债ETF          债券指数       25.00%    42.94%  +17.94%    1.3033  39,099.00
-000198  示例货币ETF          货币指数       10.00%    11.69%   +1.69%    1.0643  10,643.00
-163402  示例中证A500ETF      A股宽基指数    10.00%     7.39%   -2.61%    1.1220   6,732.00
+代码    名称                 类别         目标权重  当前权重  偏差    最新净值  当前市值
+------  -------------------  -----------  --------  --------  ------  --------  ---------
+510300  沪深300ETF华泰柏瑞   A股宽基指数    30.00%    24.28%  -5.72%    1.8342  27,196.16
+510500  中证500ETF南方       A股宽基指数    15.00%    12.77%  -2.23%    2.2086  14,303.17
+512890  红利低波ETF华泰柏瑞  红利指数       20.00%    27.81%  +7.81%    2.5168  31,152.37
+511010  国债ETF国泰          债券指数       25.00%    25.70%  +0.70%    1.4730  28,792.03
+511880  银华日利ETF          货币指数       10.00%     9.43%  -0.57%  134.3757  10,566.12
 
 [类别分布]
-类别         目标权重  当前权重  偏差     当前市值
------------  --------  --------  -------  ---------
-A股宽基指数    45.00%    34.89%  -10.11%  31,774.00
-红利指数       20.00%    10.48%   -9.52%   9,541.60
-债券指数       25.00%    42.94%  +17.94%  39,099.00
-货币指数       10.00%    11.69%   +1.69%  10,643.00
+类别         目标权重  当前权重  偏差    当前市值
+-----------  --------  --------  ------  ---------
+A股宽基指数    45.00%    37.05%  -7.95%  41,499.33
+红利指数       20.00%    27.81%  +7.81%  31,152.37
+债券指数       25.00%    25.70%  +0.70%  28,792.03
+货币指数       10.00%     9.43%  -0.57%  10,566.12
 
 [绩效]
 对象                        区间收益  年化收益  年化波动  最大回撤  夏普比率
 --------------------------  --------  --------  --------  --------  --------
-组合                          24.96%     7.44%    12.51%    20.21%      0.44
-110020 示例沪深300ETF联接A    25.73%     7.66%    22.34%    27.35%      0.25
-161725 示例红利低波ETF        16.00%     4.90%    27.64%    44.81%      0.10
-000171 示例国债ETF            29.60%     8.72%     3.52%     5.26%      1.91
-000198 示例货币ETF             6.42%     2.03%     0.06%     0.00%      0.42
-163402 示例中证A500ETF        12.56%     3.89%    14.25%    22.40%      0.13
+组合                          12.61%     2.50%     9.58%    11.31%      0.05
+510300 沪深300ETF华泰柏瑞     -9.35%    -2.02%    15.37%    29.51%     -0.26
+510500 中证500ETF南方         -4.65%    -0.98%    23.06%    37.14%     -0.13
+512890 红利低波ETF华泰柏瑞    55.76%     9.64%    15.57%    13.98%      0.49
+511010 国债ETF国泰            15.17%     2.98%     1.34%     1.54%      0.73
+511880 银华日利ETF             5.66%     1.15%     0.06%     0.00%    -13.55
 
 [相关性矩阵]
-        110020  161725  000171  000198  163402
+        510300  510500  512890  511010  511880
 ------  ------  ------  ------  ------  ------
-110020    1.00    0.50    0.12   -0.01    0.44
-161725    0.50    1.00    0.12   -0.06    0.37
-000171    0.12    0.12    1.00    0.01    0.01
-000198   -0.01   -0.06    0.01    1.00   -0.04
-163402    0.44    0.37    0.01   -0.04    1.00
+510300    1.00    0.87    0.51   -0.16    0.01
+510500    0.87    1.00    0.35   -0.13    0.01
+512890    0.51    0.35    1.00   -0.06    0.03
+511010   -0.16   -0.13   -0.06    1.00    0.06
+511880    0.01    0.01    0.03    0.06    1.00
 
 [分散度提示]
-- 组合分散度良好：基金数量、单一基金/类别集中度与相关性均处于合理区间。
+- 基金 510300 与 510500 相关性 0.87，分散效果有限。
 ```
 
 `--json` 会输出同样内容的 JSON 对象，顶层键为 `portfolio`、`allocation`、`performance`、`correlation`、`diversification`。
@@ -187,46 +223,38 @@ A股宽基指数    45.00%    34.89%  -10.11%  31,774.00
 
 无新增现金（标准再平衡）：
 
-```bash
-python3 -m fund_portfolio rebalance --portfolio data/sample_portfolio.json --nav data/sample_nav.csv
-```
-
 ```text
-=== 组合再平衡：稳健增长示例组合 ===
-当前总市值: 91,057.60 CNY
+=== 组合再平衡：核心指数示例组合（真实数据） ===
+当前总市值: 112,009.85 CNY
 按目标权重再平衡：卖出高配、买入低配。
 
 代码    名称                 当前权重  目标权重  当前市值   目标市值   操作  金额
-------  -------------------  --------  --------  ---------  ---------  ----  ---------
-110020  示例沪深300ETF联接A    27.50%    35.00%  25,042.00  31,870.16  买入   6,828.16
-161725  示例红利低波ETF        10.48%    20.00%   9,541.60  18,211.52  买入   8,669.92
-000171  示例国债ETF            42.94%    25.00%  39,099.00  22,764.40  卖出  16,334.60
-000198  示例货币ETF            11.69%    10.00%  10,643.00   9,105.76  卖出   1,537.24
-163402  示例中证A500ETF         7.39%    10.00%   6,732.00   9,105.76  买入   2,373.76
+------  -------------------  --------  --------  ---------  ---------  ----  --------
+510300  沪深300ETF华泰柏瑞     24.28%    30.00%  27,196.16  33,602.96  买入  6,406.80
+510500  中证500ETF南方         12.77%    15.00%  14,303.17  16,801.48  买入  2,498.31
+512890  红利低波ETF华泰柏瑞    27.81%    20.00%  31,152.37  22,401.97  卖出  8,750.40
+511010  国债ETF国泰            25.70%    25.00%  28,792.03  28,002.46  卖出    789.57
+511880  银华日利ETF             9.43%    10.00%  10,566.12  11,200.98  买入    634.86
 
-买入合计: 17,871.84
-卖出合计: 17,871.84
+买入合计: 9,539.97
+卖出合计: 9,539.97
 净投入: 0.00
 ```
 
 新增现金 10000 元（只买不卖）：
 
-```bash
-python3 -m fund_portfolio rebalance --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --cash 10000
-```
-
 ```text
-=== 新增现金分配：稳健增长示例组合 ===
-当前总市值: 91,057.60 CNY
+=== 新增现金分配：核心指数示例组合（真实数据） ===
+当前总市值: 112,009.85 CNY
 新增现金: 10,000.00（按正缺口比例分配，只买不卖，卖出金额为 0）
 
 代码    名称                 当前权重  目标权重  当前市值   目标市值   操作  金额
 ------  -------------------  --------  --------  ---------  ---------  ----  --------
-110020  示例沪深300ETF联接A    27.50%    35.00%  25,042.00  35,370.16  买入  4,237.74
-161725  示例红利低波ETF        10.48%    20.00%   9,541.60  20,211.52  买入  4,377.97
-000171  示例国债ETF            42.94%    25.00%  39,099.00  25,264.40  持有      0.00
-000198  示例货币ETF            11.69%    10.00%  10,643.00  10,105.76  持有      0.00
-163402  示例中证A500ETF         7.39%    10.00%   6,732.00  10,105.76  买入  1,384.29
+510300  沪深300ETF华泰柏瑞     24.28%    30.00%  27,196.16  36,602.96  买入  5,615.86
+510500  中证500ETF南方         12.77%    15.00%  14,303.17  18,301.48  买入  2,386.99
+512890  红利低波ETF华泰柏瑞    27.81%    20.00%  31,152.37  24,401.97  持有      0.00
+511010  国债ETF国泰            25.70%    25.00%  28,792.03  30,502.46  买入  1,021.13
+511880  银华日利ETF             9.43%    10.00%  10,566.12  12,200.99  买入    976.02
 
 买入合计: 10,000.00
 卖出合计: 0.00
@@ -244,18 +272,11 @@ python3 -m fund_portfolio report --portfolio data/sample_portfolio.json --nav da
 `report.md` 包含：组合配置表、类别分布、绩效表（组合 + 各基金）、相关性矩阵、分散度提示、再平衡建议。节选：
 
 ```markdown
-# 基金组合投研报告：稳健增长示例组合
+# 基金组合投研报告：核心指数示例组合（真实数据）
 
-- 数据区间：2024-01-02 至 2026-12-31（783 个观测点，日频，年化因子 252）
+- 数据区间：2022-01-04 至 2026-12-31（1214 个观测点，日频，年化因子 252）
 - 无风险利率：2.00%
-- 组合当前总市值：91,057.60 CNY
-
-## 1. 组合配置
-
-| 代码 | 名称 | 类别 | 目标权重 | 当前权重 | 权重偏差 | 最新净值 | 当前市值 |
-| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 110020 | 示例沪深300ETF联接A | A股宽基指数 | 35.00% | 27.50% | -7.50% | 1.2521 | 25,042.00 |
-...
+- 组合当前总市值：112,009.85 CNY
 ```
 
 ## Web 界面
@@ -270,31 +291,27 @@ python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav dat
 
 ### 界面功能说明（文字版截图描述）
 
-- **顶栏**：标题「基金组合仪表盘」、组合名称、数据区间（截至 2026-12-31 示例数据）、数据频率、当前总市值、无风险利率。
+- **顶栏**：标题「基金组合仪表盘」、组合名称、数据区间（真实数据，截至 2026-12-31）、数据频率、当前总市值、无风险利率。
 - **KPI 卡片**：区间收益率、年化收益率、年化波动率、最大回撤、夏普比率（注明当前无风险利率）。
-- **配置区**：目标权重 vs 当前权重水平条形图（图例、百分比标签、偏差徽标）；右侧指数类别分布堆叠条。
-- **净值走势图**：纯 SVG 折线图，组合净值曲线 + 可切换指数基金；悬停显示日期、原始净值与区间涨跌幅。
-- **纯指数模型组合推荐**：卡片展示 6a/6b/8a/10a/10b/10c/10d 七套**纯指数基金模型**，含指数类别堆叠条（A股宽基指数/红利指数/海外指数/债券指数/货币指数/黄金指数）、子类参考（纳指100/标普500/红利低波等）、预期年化/波动/回撤、风险等级、持有期、指数基金类型提示与风险提示；支持按 6%/8%/10% 筛选，可勾选「使用指数基金池优选」，点击「载入此组合」直接切换分析/再平衡视图。
-- **选基 / 指数基金池**：仅被动指数基金；按指数类别与规则（指数筛选/指数严选/4433 排名/仅硬门槛）展示通过基金表格（综合得分、近1年收益、最大回撤、夏普、Calmar、规模、跟踪误差、折溢价、费率、通过原因）及可折叠被拒基金列表与原因。
-- **持仓明细表**：代码、名称、指数类别、目标/当前权重、偏差、最新净值、当前市值、区间收益、年化收益、年化波动、最大回撤、夏普比率；窄屏可横向滚动。
-- **相关性热力图**：矩阵网格展示相关系数，红色正相关、蓝色负相关、颜色越深绝对值越大，附颜色图例。
-- **再平衡面板**：输入「可用现金（元）」「无风险利率（%）」，防抖调用 `/api/dashboard` 实时刷新再平衡表、买入/卖出合计、净投入、现金使用与剩余；非法输入给出友好提示；加载模型组合后刷新仍保持当前指数模型组合。
-- **分散度与风险提示**：info/warn 不同颜色图标列表。
-- **下载 Markdown 报告**：`/api/report?...&download=1` 下载 `fund_portfolio_report.md`。
+- **配置区**：目标权重 vs 当前权重水平条形图；右侧指数类别分布堆叠条。
+- **净值走势图**：纯 SVG 折线图，组合净值曲线 + 可切换指数基金。
+- **纯指数模型组合推荐**：7 套纯指数基金模型（6a/6b/8a/10a/10b/10c/10d），可筛选、可勾选指数基金池优选并载入分析/再平衡。
+- **选基 / 指数基金池**：真实 21 只指数基金筛选结果，展示通过/被拒原因、指标、得分、跟踪误差 N/A 与异常折溢价说明。
+- **自我进化（RSI）可视化面板**：位于「选基 / 指数基金池」之后（锚点 `#evolution-section`），数据全部来自 `evolution_demo/` 真实产物：概览卡片（生产版本 v1、父版本 v0、事件 277 条与哈希链校验、决策 55 / outcomes 165、lessons 14 = 1 approved + 13 quarantined、被拒候选 19 条）、20 代适应度 SVG 折线图与本次 run 配置、v0→v1 版本演进表（如实展示留出集夏普为负 -0.389 → -0.327）、被拒候选及原因、Meta-evolution 逐代参数表、approved lesson 证据卡与 13 条隔离区候选、可复现命令与文档链接；明确标注「回测/模拟推演，不代表未来收益，不构成投资建议」。
+- **持仓明细表、相关性热力图、再平衡面板、分散度与风险提示、下载 Markdown 报告**。
 
 ### 接口列表
 
 | 方法与路径 | 说明 |
 | --- | --- |
-| `GET /` | 返回完整单页 HTML（内联 CSS/JS 与初始数据 `window.__INITIAL_DATA__`，含 7 套纯指数模型与默认指数基金池筛选结果） |
+| `GET /` | 返回完整单页 HTML（内联 CSS/JS 与初始数据 `window.__INITIAL_DATA__`，含 7 套纯指数模型与真实指数基金池筛选结果） |
 | `GET /api/dashboard?risk_free_rate=0.02&cash=0` | 返回 JSON：组合分析、类别分布、绩效、相关性、分散度提示、nav_series 净值曲线与再平衡；可选 `model_id=6a&pool=1` 按指数模型/基金池计算 |
 | `GET /api/report?risk_free_rate=0.02&cash=0` | 返回 `text/markdown` 投研报告；追加 `download=1` 时带 `Content-Disposition: attachment` 下载 |
+| `GET /api/evolution` | 汇总读取 `evolution_demo/`（默认）并返回结构化 JSON：概览/哈希链校验结果、run 配置、20 代 fitness 与 meta_genome、版本演进、被拒候选、lessons 隔离区与证据门控、复现命令与链接；支持 `?root=PATH` 指定其他进化根目录 |
 | `GET /api/models?target=6&risk=稳健` | 返回纯指数模型组合列表（可按目标年化/风险筛选）、指数类别权重、子类参考、预期区间、指数基金类型提示、风险提示与免责声明 |
 | `GET /api/models/export?id=10c` | 返回由纯指数模型生成的 portfolio JSON；`&format=dashboard` 返回可直接载入仪表盘的数据；`&pool=1` 时从指数基金池按指数类别/子类匹配（缺失时按权益指数类别回退并给 warnings） |
-| `GET /api/screen?category=海外指数&rule=index_strict` | 读取默认合成指数基金池并筛选（仅指数基金），返回分类通过/被拒基金、指标、原因、得分、相关性矩阵与配置；规则支持 `index`/`index_strict`/`4433`/`4433_strict`/`all` |
+| `GET /api/screen?category=海外指数&rule=index_strict` | 读取真实指数基金数据并筛选（仅指数基金），返回分类通过/被拒基金、指标、原因、得分、相关性矩阵与配置；规则支持 `index`/`index_strict`/`4433`/`4433_strict`/`all` |
 | 其它路径 / 非 GET 方法 | 返回 JSON 错误（404 / 405）；参数非法（如 `cash<0`、风险利率非数字、模型 id/指数类别/规则不存在）返回 400/404 JSON `{"error": "..."}` |
-
-示例：
 
 ```bash
 curl 'http://127.0.0.1:8765/api/dashboard?risk_free_rate=0.02&cash=10000'
@@ -302,18 +319,26 @@ curl -OJ 'http://127.0.0.1:8765/api/report?risk_free_rate=0.02&cash=0&download=1
 curl 'http://127.0.0.1:8765/api/models?target=10'
 curl 'http://127.0.0.1:8765/api/models/export?id=10c&pool=1'
 curl 'http://127.0.0.1:8765/api/screen?category=海外指数&rule=index_strict'
+curl 'http://127.0.0.1:8765/api/evolution'
+curl 'http://127.0.0.1:8765/api/evolution?root=evolution_demo'
 ```
+
+查看自我进化面板：本地运行 `serve` 后打开 <http://127.0.0.1:8765/#evolution-section>；静态 Pages 版直接打开 <https://dapenggg.github.io/fund-investment/dashboard.html#evolution-section>（静态数据已内联 `window.__EVOLUTION_DATA__`，不依赖后端 API；若本地 serve 页面请求 `/api/evolution` 失败会回退使用内联数据）。
 
 ## 基金池与选基（仅指数基金）
 
 完整方法论、字段说明、规则配置与复核纪律见 [docs/fund-selection.md](docs/fund-selection.md)。核心链路是**先定指数资产配置（模型组合）→ 再在同类指数基金中筛选（硬门槛 + 可选 4433 相对排名 + 综合打分）→ 组合层相关性去重 → 指数模型按基金池生成配置**。
 
-- **合成示例指数基金池**：`data/fund_metadata.csv`（20 只被动指数基金：A股宽基 6 / 红利 3 / 海外 3 / 债券 4 / 货币 3 / 黄金 1；含故意淘汰样本）与 `data/fund_universe_nav.csv`（2022-01-04 至 2026-12-31，约 5 年日频 24,627 行，约 626KB，随机种子固定）；脚本 `scripts/generate_fund_universe.py`。**合成示例数据，非真实指数基金净值，不构成投资建议；真实行情数据仍需同花顺 MCP key（当前未配置）。**
-- **硬性门槛（`data/screening_config.json` 可配置）**：必须为被动指数基金；成立 ≥3 年、历史净值 ≥750 个交易日；一般规模 2–50 亿（货币指数 20–500 亿；严格规则货币 20–50 亿）；跟踪误差一般 ≤2%（QDII/海外指数放宽 ≤3%，严格规则 ≤1.5%/≤2.5%）；费率按指数类别上限（严格规则更严）；折溢价绝对值 ≤3%（严格 ≤2%）；可选流动性换手率下限。**不使用经理任职年限/在管基金数等主动基金条件**。
-- **规则**：`index_strict`（默认）= 严格指数门槛 + 综合打分 + 去重；`index` = 基础指数门槛 + 打分 + 去重；`4433` / `4433_strict` 额外可选 4433 窗口同类指数相对排名（1y/2y/3y/5y/YTD 前 1/4，6m/3m 前 1/3，缺窗口跳过并记录）；`all` = 仅基础硬门槛 + 打分 + 去重。
-- **综合打分与去重**：夏普、Calmar、近1年收益、最大回撤、稳定性、跟踪误差、费率、折溢价、规模、换手率按同类指数百分位加权（权重可配置）；同指数类别内相关系数 >0.85 时保留综合得分更高者并记录原因。
-- **输出**：`--out` 导出按指数类别分组的 `fund_pool.json`（含 `scope: index_only`、`as_of: 2026-12-31`、指标、得分、通过/被拒原因、配置、去重记录与免责声明）。
-- **与模型组合集成**：`models --export <id> --pool data/fund_pool.json --out <path>` 按模型 `index_category_weights` / `sub_allocation` 匹配指数类别与子类（纳指100/标普500/红利低波等）；同类别/子类内按综合得分加权（一般单一基金建议 ≤35%，模型明确指定的子类权重如 10d 标普500 40% 除外）；缺失指数类别/子类时按可用权益指数类别回退并在 `warnings` 提示。`10c`/`10d` 可精确映射到 513100 纳指100ETF、513500 标普500ETF、515080 红利低波ETF 及债券/货币指数基金。
+- **真实指数基金池**：`data/fund_metadata.csv`（21 只真实被动指数基金：A股宽基 6 / 红利 3 / 海外 3 / 债券 4 / 货币 3 / 黄金 1；其中 1 只旧占位代码已移除）与 `data/fund_universe_nav.csv`（2022-01-04 至 2026-12-31，24,816 行真实复权净值）；抓取脚本 `scripts/fetch_eastmoney.py`。**真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来。**
+- **真实数据阈值（`data/screening_config.json` 可配置并附理由）**：
+  - 规模：真实指数 ETF 规模常 > 50 亿（如 510300 约 1068.79 亿），故上限调整为 5000 亿；一般下限 2 亿、货币指数 20 亿。
+  - 费率上限：A股宽基 0.60% / 红利 0.60% / 海外 0.80% / 债券 0.50% / 货币 0.50% / 黄金 0.60%（严格规则 A股宽基 0.50% / 红利 0.60% / 海外 0.80% / 债券 0.40% / 货币 0.50% / 黄金 0.60%）。
+  - 跟踪误差：仅 A股宽基（≤3.0%）与红利（≤5.5%）有真实值；海外/债券/货币/黄金暂无数据时标注 N/A，不因空值误杀。
+  - 折溢价：硬阈值绝对值为 6%；真实样本中部分折溢价因价格/复权净值口径异常偏大（>10%），视为数据异常忽略，不参与硬门槛和打分。
+  - 相关性去重阈值：真实同类指数 ETF 相关性约 0.88–0.97，默认阈值调整为 `0.98`，仅剔除近乎同一指数的重复产品（如 513300 与 513100 相关性 1.00）。
+- **规则**：`index_strict`（默认）= 严格指数门槛 + 综合打分 + 去重；`index` = 基础指数门槛 + 打分 + 去重；`4433` / `4433_strict` 额外可选 4433 窗口同类指数相对排名；`all` = 仅基础硬门槛 + 打分 + 去重。
+- **综合打分**：夏普、Calmar、近1年收益、最大回撤、稳定性、跟踪误差、费率、折溢价、规模、换手率按同类指数百分位加权；同指数类别内相关系数超过阈值时保留综合得分更高者并记录原因。
+- **与模型组合集成**：`models --export <id> --pool data/fund_pool.json --out <path>` 按模型 `index_category_weights` / `sub_allocation` 匹配指数类别与子类；同类别/子类内按综合得分加权；缺失类别/子类时按可用权益指数类别回退并在 `warnings` 提示。`10c`/`10d` 可精确映射到 513100 纳指ETF国泰、513500 标普500ETF博时、512890 红利低波ETF华泰柏瑞及债券/货币指数基金。
 
 ```bash
 # 指数严选（默认），展示每类 Top 5 与被拒原因，并导出指数基金池
@@ -327,7 +352,18 @@ python3 -m fund_portfolio models --export 10c --pool data/fund_pool.json --out d
 python3 -m fund_portfolio analyze --portfolio data/models/10c_pool.json --nav data/fund_universe_nav.csv
 ```
 
-`index_strict` 示例结果（合成数据，截至 2026-12-31）：A股宽基指数通过 510300 沪深300ETF、510500 中证500ETF、512100 中证1000ETF、159919 沪深300ETF（深市），被拒 563360/159338 成立不足3年（159338 跟踪误差 2.60%>2%）；红利指数通过 515080 红利低波ETF、510880 红利ETF，被拒 515180 规模 1.5 亿<2 亿且费率 0.95% 过高；海外指数通过 513100 纳指100ETF、513500 标普500ETF，被拒 159941 折溢价 3.80%>3%；债券指数通过 511010 国债ETF、511260 十年国债ETF、511360 短融ETF，被拒 511220 规模 60 亿>50 亿；货币指数通过 511880 银华日利、511990 华宝添益，被拒 511620 规模 8 亿<20 亿；黄金指数通过 518880 黄金ETF。
+`index_strict` 真实结果（截至 2026-12-31，共 21 只：**16 通过 / 5 被拒**）：
+
+| 指数类别 | 通过（按得分排序） | 被拒及原因 |
+| --- | --- | --- |
+| A股宽基指数 | 510500 中证500ETF南方、510300 沪深300ETF华泰柏瑞、512100 中证1000ETF南方、159915 创业板ETF易方达 | 510050 上证50ETF华夏（跟踪误差 3.34% > 3.0%）；563360 A500ETF华泰柏瑞（成立 2.26 年 < 3 年、历史 543 天 < 750 天） |
+| 红利指数 | 512890 红利低波ETF华泰柏瑞、510880 红利ETF华泰柏瑞、515080 中证红利ETF招商 | 无 |
+| 海外指数 | 513500 标普500ETF博时、513100 纳指ETF国泰 | 159941 纳指ETF广发（费率 1.00% > 0.80%）；513300 纳斯达克ETF华夏（与 513100 相关性 1.00 > 0.98 去重） |
+| 债券指数 | 511010 国债ETF国泰、511260 十年国债ETF国泰、511360 短融ETF海富通、511220 城投债ETF海富通 | 无 |
+| 货币指数 | 511990 华宝添益ETF、511880 银华日利ETF | 511660 货币ETF建信（费率 0.58% > 0.50%） |
+| 黄金指数 | 518880 黄金ETF华安 | 无 |
+
+> 真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来。
 
 ## 模型组合推荐（纯指数基金）
 
@@ -343,45 +379,29 @@ python3 -m fund_portfolio analyze --portfolio data/models/10c_pool.json --nav da
 | 10% | `10c` | 美股红利·压舱石 | 进取 | 0% | 25% | 60% | 10% | 5% | 0% | 8%-10% | 15%-18% | 20%-28% | 3-5 年 |
 | 10% | `10d` | 纯三指数进取 | 进取 | 0% | 30% | 70% | 0% | 0% | 0% | 9%-12% | 18%-22% | 30%-40% | 5 年以上 |
 
-子类参考（完整见 `data/model_portfolios.json`）：
+子类参考：
 
 - `6a`：A股宽基指数 20% / 红利指数 10% / 债券指数 60% / 货币指数 10%。
 - `6b`：A股宽基指数 15% / 红利指数 5% / 债券指数 65% / 货币指数 15%。
-- `8a`：A股宽基指数 35% / 红利指数 10% / 海外指数 15%（标普500/纳指100 等 QDII 指数）/ 债券指数 35% / 货币指数 5%。
+- `8a`：A股宽基指数 35% / 红利指数 10% / 海外指数 15% / 债券指数 35% / 货币指数 5%。
 - `10a`：A股宽基指数 40% / 红利指数 15% / 海外指数 25%（标普500 15% + 纳指100 10%）/ 债券指数 15% / 货币指数 5%。
 - `10b`：A股宽基指数 30% / 海外指数 30%（标普500 15% + 纳指100 15%）/ 红利指数 20% / 债券指数 15% / 货币指数 5%。
-- `10c`：纳斯达克100 25% / 标普500 35% / 红利低波 25% / 债券指数 10% / 货币指数 5%；纳指与标普500 高重叠、均为美元资产，存在汇率、QDII 溢价/限购、估值与跟踪误差风险。
-- `10d`：纳斯达克100 30% / 标普500 40% / 红利低波 30%，纯权益三指数组合；长期收益潜力高但波动/回撤大，需能承受 30%+ 回撤并长期持有；纳指与标普500 重叠度高，建议按年再平衡。
+- `10c`：纳斯达克100 25% / 标普500 35% / 红利低波 25% / 债券指数 10% / 货币指数 5%。
+- `10d`：纳斯达克100 30% / 标普500 40% / 红利低波 30%。
 
-### 设计思路
-
-- **只配置指数基金**：所有模型只写指数类别（A股宽基指数/红利指数/海外指数/债券指数/货币指数/黄金指数）与指数子类（纳斯达克100/标普500/红利低波等），具体基金类型仅写沪深300ETF、中证A500ETF、中证500ETF、红利低波ETF、红利ETF、纳指100ETF(QDII)、标普500ETF(QDII)、国债ETF/信用债ETF/债券指数基金、同业存单指数基金/货币ETF、黄金ETF 等指数工具。
-- **目标收益倒推 + 风险预算**：先按目标年化收益（6%/8%/10%）与可承受回撤确定指数类别权重，再用子类参考细化风险来源；模型层面单一类别权重上限视模型意图设定（10a/10d 等进取模型允许较高权益指数占比）。
-- **美股与红利的历史与风险**：美股与红利低波长期历史年化收益较高，但高估值阶段回撤可能很大，且存在美元汇率、QDII 溢价/限购、纳指与标普500 高重叠、估值回落、跟踪误差与费率拖累；历史收益不代表未来，所有预期年化/波动/最大回撤均为长期假设区间，不保证实现，不构成投资建议。
-- **子类映射与回退**：`models --export <id> --pool data/fund_pool.json` 按指数类别/子类匹配指数基金池；缺失类别/子类时按可用权益指数类别回退并在 `warnings` 提示；无基金池时按 NAV 数据中指数类别等权映射并给出 warning。
-- **再平衡纪律**：导出配置可直接用 `analyze`/`rebalance` 计算偏差与买卖金额；10c/10d 建议按年再平衡，控制汇率与单一市场权重漂移。
+> 以上预期年化/波动/最大回撤均为长期假设区间或情景参考，不保证未来表现，不构成投资建议；真实数据下 2026 年表现另见上文，不与模型假设混淆。
 
 ### CLI 用法
 
 ```bash
-# 列表（默认展示 6% 与 10%；--all 可显示 8% 平衡档）
 python3 -m fund_portfolio models
-python3 -m fund_portfolio models --target 6
-python3 -m fund_portfolio models --target 8
-python3 -m fund_portfolio models --target 10
 python3 -m fund_portfolio models --target 10 --risk 进取 --json
-
-# 导出纯指数模型为可被 analyze/rebalance 直接使用的 portfolio JSON
 python3 -m fund_portfolio models --export 6a --nav data/sample_nav.csv --out data/models/6a.json
-python3 -m fund_portfolio models --export 10c --nav data/sample_nav.csv --out data/models/10c.json
 python3 -m fund_portfolio models --export 10d --pool data/fund_pool.json --out data/models/10d_pool.json
-
-# 用现有命令分析/再平衡导出的组合
-python3 -m fund_portfolio analyze --portfolio data/models/6a.json --nav data/sample_nav.csv
-python3 -m fund_portfolio rebalance --portfolio data/models/6a.json --nav data/sample_nav.csv --cash 10000
+python3 -m fund_portfolio analyze --portfolio data/models/10c_pool.json --nav data/fund_universe_nav.csv
 ```
 
-Web 界面：仪表盘「模型组合推荐（纯指数基金）」区块展示 7 套纯指数模型，支持按 6%/8%/10% 筛选、查看指数类别堆叠条/子类权重/风险提示，并可选择「使用指数基金池优选」后点击「载入此组合」。接口：`GET /api/models?target=10`、`GET /api/models/export?id=10c`、`GET /api/models/export?id=10c&pool=1&format=dashboard`。
+Web 界面：`GET /api/models?target=10`、`GET /api/models/export?id=10c`、`GET /api/models/export?id=10c&pool=1&format=dashboard`。
 
 ## 前瞻预测与目标规划
 
@@ -463,88 +483,22 @@ python3 -m fund_portfolio plan --model 10c --goal 1000000 --years 10 --json
 
 > 这里的 **RSI = Recursive Self-Improvement（递归自我进化）**，不是技术指标 RSI（相对强弱指标）。模块把研究工具升级为**可审计、可回滚、带证据门控**的基金组合研究系统，全部使用 Python 3.10 标准库，固定 `--seed` 离线可复现，不调外部 API、不自动下单。详细架构见 [docs/rsi-architecture.md](docs/rsi-architecture.md)。
 
-### 核心概念
+- **决策账本**：`events.jsonl` 追加式 SHA-256 哈希链、`decisions.jsonl`、`outcomes.jsonl`（5/20/60 交易日前瞻）。
+- **经验隔离区**：候选 `quarantined → approved / rejected`，只有 approved 能影响后续决策；门控要求独立信号 ≥20、覆盖 ≥2 种 regime、扣费后风险调整收益提升 >0、最大回撤不恶化、样本外确认。
+- **策略基因与版本**：`genes.json` / `production.json` / `versions/vN.json`；Meta-evolution 同时进化 `meta_genome`（mutation_scale、crossover_rate、selection_pressure、elitism、exploration_rate）。
+- **接受与回滚**：候选在验证集风险调整收益严格高于生产、最大回撤不恶化且留出集不恶化时才可晋升；`run` 默认不自动晋升，`--auto-promote` 才自动更新，也可人工 `promote` / `rollback`。
 
-- **决策账本（ledger）**：`events.jsonl`（append-only + SHA-256 哈希链）、`decisions.jsonl`（每轮决策的组合快照、regime、condition/action/confidence、hold/等权基线、规则版本、已批准 lessons、`data_cutoff` 与 `data_digest`）、`outcomes.jsonl`（5/20/60 交易日前瞻评分：actual / hold / equal_weight 的收益、年化波动、最大回撤、风险调整收益与相对基线胜负）。
-- **市场状态（regime）**：基于组合净值 20/60 日均线趋势与 20 日滚动波动率历史分位数，输出 `bull_lowvol` / `bull_highvol` / `bear_lowvol` / `bear_highvol` / `sideways_lowvol` / `sideways_highvol` 等确定性标签。
-- **经验隔离区（lessons）**：`lessons.json` 中候选状态 `quarantined → approved / rejected`；证据含独立信号数、覆盖 regime 列表、扣费后风险调整收益提升、最大回撤是否恶化、样本外确认。默认门控：独立信号 ≥20、覆盖 ≥2 种 regime、扣费后风险调整收益提升 >0、最大回撤不恶化、样本外确认。**只有 `approved` 能影响后续决策**。
-- **策略基因与版本**：`genes.json` / `production.json` 保存当前生产基因；基线基因含战略配置权重、再平衡带宽 `rebalance_threshold`、动量窗口/权重、RSI 窗口/阈值/权重（可选特征而非硬编码规则）、风险预算/风险厌恶参数。`versions/vN.json` 是每次晋升/基线的不可变快照（父版本、变更点、train/validation/holdout 指标、谱系、时间戳）。
-- **进化与 Meta-evolution**：`run` 维护种群（基线 + 随机变异），在训练集评估 fitness（风险调整收益/夏普）→ 精英保留 + 锦标赛选择 → 交叉 + 变异 → 下一代；每个个体还携带 `meta_genome`（`mutation_scale`、`crossover_rate`、`selection_pressure`、`elitism`、`exploration_rate`），它随个体一起继承/变异/选择，并控制下一代的变异幅度、交叉率、选择强度、精英比例与探索比例——即“进化机制本身也被进化”。
-- **接受与回滚**：候选在验证集风险调整收益严格高于当前生产且最大回撤不恶化、同时留出集不恶化时才允许晋升。`evolve run` **默认不自动晋升**（仅保存候选与建议），显式 `--auto-promote` 才更新 `production.json`；否则保留原版本并记录 `candidate_rejected` 及原因。`evolve promote <version|candidate>` 可人工晋升，`evolve rollback <version>` 可回滚并追加事件。
+### 新版真实数据演示结果（`evolution_demo/`）
 
-### 流程
+使用真实 `data/sample_portfolio.json` 与 `data/sample_nav.csv`（2022-01-04 至 2026-12-31，1214 个观测点）重新初始化、评分、复核、审批、进化与生成报告；结果如实保留，未为好看调参：
 
-```text
-portfolio.json + nav.csv
-        │
-        ▼
-  evolve init ──► meta.json / production.json(v0) / versions/v0.json
-        │          decisions.jsonl（as_of 截断数据，严格无前视）
-        ▼
-  evolve score ──► outcomes.jsonl（5/20/60 交易日前瞻）
-        │          lessons.json（quarantined + 证据 + 门控）
-        ▼
-  evolve review ──► evolve approve / reject（人工审批，追加事件）
-        │
-        ▼
-  evolve run ──► 种群评估(train) → 选择/交叉/变异 → 验证/留出检查
-        │          ├─ 通过 + --auto-promote → versions/vN.json + production.json
-        │          └─ 未通过/未自动晋升 → candidate_rejected / candidate_recommended
-        ▼
-  evolve report ──► evolution_report.md（版本历史、meta 演化、适应度曲线、lesson 证据、局限）
-```
+- 初始化：在 `as_of` 截断下生成 **55 条历史决策**；基线 v0 验证集夏普 **1.1769**（回撤 7.27%）、留出集夏普 **-0.3890**（回撤 9.38%）。
+- 评分：**165 条可用 outcomes**，归纳 **14 条 lesson 候选**。
+- 复核与审批：`lesson_equal_weight_all` 通过门控（55 信号、覆盖 6 种 regime、扣费后提升 0.0409、回撤未恶化、样本外确认），人工批准 1 条；其余 13 条未通过门控保持 quarantined。
+- 进化：20 代 × 种群 30 × seed 42 × `--auto-promote`；训练 fitness 从 -0.1763 提升到 0.3855；第 1 代候选晋升为 **v1**（`rsi_window 14→12; rsi_weight 0.0→0.1396`），验证集夏普 1.2093、回撤 6.73%，留出集夏普 -0.3270、回撤 9.37%；其余 19 个候选被拒绝。
+- 账本：277 条事件哈希链校验通过；决策 55、outcomes 165。
 
-### 命令与示例
-
-```bash
-python3 -m fund_portfolio evolve init --root evolution_demo --portfolio data/sample_portfolio.json --nav data/sample_nav.csv
-python3 -m fund_portfolio evolve score --root evolution_demo
-python3 -m fund_portfolio evolve review --root evolution_demo
-python3 -m fund_portfolio evolve approve lesson_equal_weight_all --root evolution_demo --reviewer user --note 'gate check'
-python3 -m fund_portfolio evolve reject <lesson_id> --root evolution_demo --reason '...'
-python3 -m fund_portfolio evolve run --root evolution_demo --generations 20 --population 30 --seed 42 --auto-promote
-python3 -m fund_portfolio evolve promote <version|candidate_id> --root evolution_demo
-python3 -m fund_portfolio evolve rollback v0 --root evolution_demo --reason '回滚示例'
-python3 -m fund_portfolio evolve report --root evolution_demo --out evolution_demo/evolution_report.md
-python3 -m fund_portfolio evolve status --root evolution_demo --json
-```
-
-示例输出（`evolution_demo/` 中基于 2024-01-02 至 2026-12-31 延长后示例数据的真实运行结果，时间戳与 `run_id` 后缀每次运行会变化，固定 seed 下指标与结果可复现）：
-
-```text
-$ python3 -m fund_portfolio evolve init --root evolution_demo --portfolio data/sample_portfolio.json --nav data/sample_nav.csv
-已初始化进化根目录: evolution_demo
-组合: 稳健增长示例组合 | 数据区间: 2024-01-02 ~ 2026-12-31
-生产版本: v0 | 已记录历史决策: 34 条
-基线验证集: 夏普 0.7784 | 留出集: 夏普 0.0249
-
-$ python3 -m fund_portfolio evolve score --root evolution_demo
-评分完成: 新增可用 outcomes 102 条，数据不足 0 条，跳过已存在 0 条；outcomes 总计 102 条
-新归纳 lesson 候选: lesson_equal_weight_all、...（共 10 条）
-
-$ python3 -m fund_portfolio evolve review --root evolution_demo
-[lesson_equal_weight_all] quarantined | 在全部市场状态下向等权基准靠拢可提升风险调整收益
-  门控: 未通过 | 信号数=34 | 覆盖状态=bear_highvol,bear_lowvol,bull_lowvol,sideways_highvol,sideways_lowvol | 扣费后提升=-0.3152 | 回撤恶化=否 | 样本外确认=否
-  未通过原因: 扣费后风险调整收益提升 -0.3152 未大于阈值 0.0000；缺少样本外确认（out_of_sample_confirmed=false）
-  （其余 9 条候选也未通过门控，`evolve approve` 会明确拒绝并展示原因）
-
-$ python3 -m fund_portfolio evolve run --root evolution_demo --generations 20 --population 30 --seed 42 --auto-promote
-=== 进化运行完成: run_s42_g20_p30_6a5b71 ===
-seed=42 generations=20 population=30 auto_promote=True
-最优训练 fitness: 初始 1.1583 → 最终 2.2429
-本次运行没有版本被自动晋升。
-被拒绝候选: 20 个；当前生产版本: v0
-```
-
-示例产物在仓库 `evolution_demo/`：`events.jsonl`、`decisions.jsonl`、`outcomes.jsonl`、`lessons.json`、`genes.json`、`production.json`、`versions/v0.json`、`meta.json`、`inputs/` 与 `evolution_report.md`。该演示真实展示了：34 条历史决策、102 条前瞻 outcome、10 个 lesson 候选（均未通过门控，原因如实展示，未强行批准）、20 代进化中训练 fitness 从 1.1583 提升到 2.2429，但 20 个候选因验证/留出集未通过或回撤恶化被拒绝，生产版本保持 v0；留出集指标（v0 夏普 0.0249 / 最大回撤 18.23%）如实展示，没有修饰。
-
-### 指标口径与防过拟合
-
-- **无前视**：`make_decision` 先用 `as_of` 截断净值再计算任何特征/持仓/regime，并记录 `data_cutoff` 与 `data_digest`；`outcomes` 只使用 `as_of` 之后固定窗口（`as_of` 收盘至 `as_of+h` 交易日收盘）。`h` 超过可得未来数据时记录 `available=false`，不参与门控。
-- **风险调整收益**：outcomes 与回测使用夏普比率（`(年化收益 - 无风险利率) / 年化波动`，波动为 0 时记 0）；交易成本默认单边 0.1%（可 `--cost-rate` 配置）。
-- **回测时间口径**：T 日收盘使用 `<= T` 的数据计算信号并调仓（成本计入 T 日收盘净值），T+1 交易日按新权重获得收益；未调仓时持仓权重随净值自然漂移；基准为静态战略配置 + 每 20 个交易日定期再平衡，同等成本。
-- **数据切分**：默认 train 50% / validation 25% / holdout 25%，按时间顺序切分，相邻区间 purge 5 个交易日防泄漏（`--data-split 0.5,0.25,0.25`、`--purge 5` 可配置）。哈希链事件流可 `verify_event_chain` / `replay_events` 重放校验。
-- **局限声明**：示例数据为合成数据，进化在小样本/短历史上容易过拟合，报告与 holdout 指标可能为负或弱于基线；Meta-evolution 在小种群下可能仅温和变化。本项目仅用于研究与模拟，**不构成投资建议，不自动下单，不连接券商或外部行情 API**。
+> 真实数据下留出集夏普仍为负，说明策略在样本外并不稳定；RSI 结果仅用于研究演示，不构成投资建议，历史业绩不代表未来。
 
 ## 数据格式
 
@@ -552,32 +506,34 @@ seed=42 generations=20 population=30 auto_promote=True
 
 ```json
 {
-  "name": "稳健增长示例组合",
+  "name": "核心指数示例组合（真实数据）",
   "base_currency": "CNY",
+  "data_source": "天天基金/东方财富（复权净值）",
+  "as_of": "2026-12-31",
   "funds": [
     {
-      "code": "110020",
-      "name": "示例沪深300ETF联接A",
+      "code": "510300",
+      "name": "沪深300ETF华泰柏瑞",
       "category": "A股宽基指数",
-      "target_weight": 0.35,
-      "shares": 20000
+      "target_weight": 0.30,
+      "shares": 14827.262393
     }
   ]
 }
 ```
 
 - `target_weight` 使用**小数**表示，单只基金在 `[0, 1]`，合计必须为 `1.0`（允许 `1e-6` 浮点误差）。
-- 每只基金必须且只能提供 `shares`（持有份额，当前市值 = 最新净值 × 份额）或 `amount`（持有金额，当前市值直接取该金额）之一，且不能为负。
-- `code` 在组合内唯一；`category` 为自由文本（示例组合使用指数类别：A股宽基指数/红利指数/债券指数/货币指数）。
+- 每只基金必须且只能提供 `shares` 或 `amount` 之一，且不能为负。
+- `code` 在组合内唯一；`category` 使用指数类别（A股宽基指数/红利指数/海外指数/债券指数/货币指数/黄金指数）。
 
 ### 净值数据 `data/sample_nav.csv`
 
 ```csv
 date,fund_code,nav
-2024-01-02,110020,0.9959
-2024-01-02,161725,1.0282
+2022-01-04,510300,2.0233
+2022-01-04,510500,2.3162
 ...
-2026-12-31,000198,1.0643
+2026-12-31,511880,134.3757
 ```
 
 - 必填列：`date`（`YYYY-MM-DD`）、`fund_code`、`nav`（正数）。
@@ -595,86 +551,47 @@ fund-investment/
 │   ├── rsi-architecture.md          # RSI 模块、数据流、门控与 meta-evolution 架构
 │   └── fund-selection.md            # 指数基金池与选基方法论、字段、规则与用法
 ├── data/
-│   ├── sample_portfolio.json        # 示例纯指数组合（5 只指数基金，权重合计 100%）
-│   ├── sample_nav.csv               # 合成的 3 年日频样本净值（2024-01-02 ~ 2026-12-31）
-│   ├── model_portfolios.json        # 6%/8%/10% 纯指数模型组合库（7 套，仅指数类别）
-│   ├── fund_metadata.csv            # 20 只合成指数基金元数据（含淘汰样本）
-│   ├── fund_universe_nav.csv        # 合成的 5 年日频指数基金池净值（2022-01-04 ~ 2026-12-31）
-│   ├── screening_config.json        # 指数筛选项、严格阈值、打分权重与相关性配置
-│   └── fund_pool.json               # 指数严选示例基金池（由 screen --out 生成）
-├── evolution_demo/                  # RSI 演示运行产物（账本、lessons、v0 版本、报告）
-│   ├── events.jsonl / decisions.jsonl / outcomes.jsonl
-│   ├── lessons.json / genes.json / production.json / meta.json
-│   ├── versions/v0.json
-│   ├── inputs/portfolio.json / inputs/nav.csv
-│   └── evolution_report.md
+│   ├── sample_portfolio.json        # 核心指数示例组合（真实数据，5 只指数基金）
+│   ├── sample_nav.csv               # 真实样本净值（2022-01-04 ~ 2026-12-31，1214 交易日）
+│   ├── model_portfolios.json        # 6%/8%/10% 纯指数模型组合库（7 套）
+│   ├── fund_metadata.csv            # 21 只真实指数基金元数据
+│   ├── fund_universe_nav.csv        # 真实指数基金池复权净值（2022-01-04 ~ 2026-12-31）
+│   ├── fetch_report.json            # 抓取诊断与来源说明
+│   ├── screening_config.json        # 真实数据筛选阈值、打分权重与相关性配置
+│   └── fund_pool.json               # 真实指数严选基金池（由 screen --out 生成）
+├── evolution_demo/                  # 真实数据 RSI 演示运行产物（账本、lessons、版本、报告）
 ├── scripts/
-│   ├── generate_sample_data.py      # 确定性示例净值生成脚本
-│   └── generate_fund_universe.py    # 确定性合成指数基金池数据生成脚本
+│   ├── fetch_eastmoney.py           # 天天基金/东方财富真实数据抓取脚本
+│   ├── generate_sample_data.py      # 从真实基金池提取示例组合与示例净值（离线）
+│   └── build_pages.py               # GitHub Pages 静态站点构建脚本
 ├── fund_portfolio/
-│   ├── __init__.py                  # 包导出
-│   ├── __main__.py                  # python3 -m fund_portfolio 入口
-│   ├── categories.py                # 指数类别常量（仅 A股宽基/红利/海外/债券/货币/黄金指数）
-│   ├── models.py                    # Fund / Portfolio / 绩效结果等数据模型
-│   ├── data.py                      # 组合 JSON、净值 CSV 加载与校验、对齐、频率识别
-│   ├── metrics.py                   # 收益、波动、回撤、夏普、相关性
-│   ├── analysis.py                  # 组合分析：配置、类别、绩效、相关性、分散度
-│   ├── rebalance.py                 # 再平衡与新增现金分配（分级精度守恒）
-│   ├── report.py                    # Markdown 投研报告生成
-│   ├── model_portfolios.py          # 纯指数模型库校验、筛选、导出（指数类别/子类映射）
-│   ├── screening.py                 # 指数基金筛选：硬门槛、可选 4433、打分、相关性去重、基金池
-│   ├── web.py                       # 标准库 HTTP 服务与 /api/dashboard、/api/report、/api/models、/api/screen 接口
-│   ├── templates.py                 # 内联 CSS/JS 的单页仪表盘 HTML 模板
-│   ├── evolution/                   # 自我进化（RSI）研究引擎
-│   │   ├── storage.py               # JSON/JSONL、事件哈希链、校验与重放
-│   │   ├── regime.py                # 市场状态（regime）识别
-│   │   ├── genes.py                 # 策略基因、变异/交叉、meta_genome
-│   │   ├── backtest.py              # 无前视回测、交易成本、切分与 purge
-│   │   ├── gate.py                  # lesson 隔离区、证据门控、审批与规则应用
-│   │   ├── ledger.py                # 决策/前瞻评分与 lesson 归纳
-│   │   ├── engine.py                # 初始化、进化循环、晋升/回滚
-│   │   ├── report.py                # evolution_report.md 生成
-│   │   └── cli.py                   # evolve 子命令
-│   └── cli.py                       # argparse CLI（analyze / rebalance / report / serve / evolve / models / screen）
+│   ├── ...                          # 分析/再平衡/报告/模型/筛选/自我进化/Web/CLI
+│   └── evolution/                   # 自我进化（RSI）研究引擎
 └── tests/
-    ├── test_metrics.py              # 指标手算样例
-    ├── test_data.py                 # 加载与配置校验、频率识别
-    ├── test_analysis.py             # 组合分析逻辑
-    ├── test_rebalance.py            # 再平衡守恒与边界、现金分配
-    ├── test_cli.py                  # CLI 端到端 smoke test
-    ├── test_web.py                  # Web 仪表盘接口与页面端到端测试
-    ├── test_models.py               # 纯指数模型组合库、导出与 Web 接口测试
-    ├── test_screening.py            # 指数筛选/基金池、硬门槛、相对排名、去重、CLI 与 Web 测试
-    └── test_evolution_*.py          # 账本/regime/回测/基因/门控/进化与 CLI 测试
+    └── ...                          # 129 项单元与集成测试
 ```
 
 ## 指标口径说明
 
-- **分析区间与对齐**：取组合内所有基金净值的共同交易日（交集），按日期升序对齐。设共有 N 个净值点，则对应 N-1 个收益率区间。
-- **日收益率**：`r_t = NAV_t / NAV_{t-1} - 1`。
-- **区间收益率**：`NAV_end / NAV_start - 1`。
-- **数据频率检测与年化因子**：计算相邻日期间隔（自然日）的中位数。中位数 `<= 4` 天判定为日频，年化因子 `252`；中位数在 `5 ~ 10` 天判定为周频，年化因子 `52`；其余频率不支持并报错。
-- **年化收益率**：几何年化，`(NAV_end / NAV_start) ** (年化因子 / (N - 1)) - 1`。
-- **年化波动率**：逐期收益率的样本标准差（`ddof=1`）乘以 `sqrt(年化因子)`。
-- **最大回撤**：`max(1 - NAV_t / running_max(NAV))`，其中 `running_max` 为截至 t 的历史最高净值。
-- **夏普比率**：`(年化收益率 - 无风险利率) / 年化波动率`；无风险利率通过 `--risk-free-rate` 传入（默认 0.02，年化小数）。年化波动率为 0 时夏普比率无定义，输出 `-`（JSON 中为 `null`）。
-- **组合净值口径**：按初始目标权重加权的固定权重口径。组合日收益率 `r_p,t = Σ_i target_weight_i * r_i,t`，组合净值由日收益率累乘得到（初始净值 1.0）；组合区间收益/年化收益/波动/回撤/夏普均基于该组合净值与组合日收益率计算。
-- **当前权重**：按每只基金最新净值计算当前市值（`shares × 最新净值` 或 `amount`），`当前权重_i = 当前市值_i / Σ 当前市值`；`偏差 = 当前权重 - 目标权重`。
-- **相关性矩阵**：基金间共同交易日日收益率的皮尔逊相关系数；某基金收益率方差为 0 时输出 `-`（JSON 中为 `null`）。
-- **分散度提示**：基金数量 < 3；单一基金目标权重 > 50%（或当前权重 > 50%）；单一类别目标权重 > 80%；任意两只基金相关系数绝对值 >= 0.85。
-- **再平衡精度与守恒**：所有金额以“分”为最小单位，使用最大余数法（Hamilton 法）把当前总市值按目标权重分配到各基金，因此 `Σ 买入金额 == Σ 卖出金额` 且金额保留 2 位小数，净投入为 0。
-- **新增现金分配（`--cash`）**：只买不卖，`卖出金额 = 0`。计算每只基金正缺口 `max(0, (当前总市值 + 现金) × 目标权重 - 当前市值)`，将全部现金按正缺口比例分配；按分计算并四舍五入到分，保证 `买入合计 <= 现金`，现金通常全部用完且 `剩余现金 = 0`。
-- **指数基金筛选口径**：`index`/`index_strict` 规则只筛选被动指数基金，不使用主动基金经理任职年限/在管基金数等条件；跟踪误差、费率、规模、折溢价、可选流动性阈值均可在 `data/screening_config.json` 配置；4433 仅作为可选同类指数排名规则保留。
+- **分析区间与对齐**：取组合内所有基金净值的共同交易日（交集），按日期升序对齐。
+- **日收益率**：`r_t = NAV_t / NAV_{t-1} - 1`；**区间收益率**：`NAV_end / NAV_start - 1`。
+- **年化收益率**：几何年化 `(NAV_end / NAV_start) ** (年化因子 / (N - 1)) - 1`；日频年化因子 252。
+- **年化波动率**：逐期收益率样本标准差（ddof=1）× sqrt(252)。
+- **最大回撤**：`max(1 - NAV_t / running_max(NAV))`。
+- **夏普比率**：`(年化收益率 - 无风险利率) / 年化波动率`，波动为 0 时输出 `-`（JSON 为 null）。
+- **组合净值口径**：按初始目标权重加权的固定权重口径。
+- **当前权重**：按每只基金最新净值计算当前市值；`偏差 = 当前权重 - 目标权重`。
+- **相关性矩阵**：共同交易日日收益率皮尔逊相关系数。
+- **再平衡精度与守恒**：金额以分为最小单位，最大余数法分配，`Σ 买入 == Σ 卖出`。
+- **新增现金分配**：只买不卖，按正缺口比例分配，保证 `买入合计 <= 现金`。
+- **指数基金筛选口径**：仅被动指数基金，详见 `docs/fund-selection.md` 与 `data/screening_config.json`。
 
 ## 状态
 
-纯指数基金组合研究系统已实现并提交（2027 视角，示例数据截至 **2026-12-31**）：支持组合配置校验、组合分析、再平衡、Markdown 投研报告、`--json` 输出、`serve` 本地 Web 仪表盘、7 套**仅使用被动指数基金**的模型组合 `models`（含 6a/6b/8a/10a/10b/10c/10d）、只筛选指数基金的 `screen` / `fund_pool.json`（硬门槛、可选 4433 同类排名、综合打分、相关性去重）、以及 `evolve` 可审计自我进化引擎；纯 Python 3.10 标准库实现，无第三方依赖。
+纯指数基金组合研究系统已实现：真实数据截至 **2026-12-31**，支持组合配置校验、组合分析、再平衡、Markdown 投研报告、`--json` 输出、`serve` 本地 Web 仪表盘、7 套纯指数模型组合、真实指数基金池筛选（21 只样本，16 通过 / 5 被拒）、以及 `evolve` 可审计自我进化引擎；纯 Python 3.10 标准库实现，无第三方依赖。
 
-- 示例数据：`data/sample_portfolio.json`、`data/sample_nav.csv`（确定性合成，2024-01-02 ~ 2026-12-31，783 个交易日）；`data/fund_metadata.csv` + `data/fund_universe_nav.csv`（20 只合成指数基金，2022-01-04 ~ 2026-12-31，约 5 年日频）。**真实行情数据仍需同花顺 MCP key（当前未配置）。**
-- RSI 演示产物：`evolution_demo/`（34 条决策、102 条 outcomes、10 条候选 lesson、v0 生产版本、`evolution_report.md`）
-- 文档：[docs/research.md](docs/research.md)、[docs/fund-selection.md](docs/fund-selection.md)、[docs/rsi-research.md](docs/rsi-research.md)、[docs/rsi-architecture.md](docs/rsi-architecture.md)
-- 模型组合：`data/model_portfolios.json`（7 套纯指数模型：6a/6b/8a/10a/10b/10c/10d），支持 CLI 筛选/导出、指数基金池优选、指数子类映射与 Web 筛选/载入
-- 指数基金池：`fund_portfolio/screening.py` + `data/fund_metadata.csv`（20 只合成指数基金）+ `data/fund_universe_nav.csv` + `data/screening_config.json`，支持 `index`/`index_strict`/可选 4433、相关性去重、`models --export --pool` 与 Web `/api/screen`
-- 测试：`python3 -m unittest discover -s tests -v`，共 124 项测试全部通过（含 56 项原有测试、34 项进化引擎测试、14 项模型组合测试与 20 项指数筛选测试）
+- 在线演示：<https://dapenggg.github.io/fund-investment/>（`dashboard.html` / `research.html` / `rsi-research.html` 由 `scripts/build_pages.py` 从仓库内容生成）
+- 数据来源：真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来。
+- RSI 演示产物：`evolution_demo/`（55 条决策、165 条 outcomes、14 条候选 lesson 中 1 条批准、v1 生产版本、`evolution_report.md`）
+- 测试：`python3 -m unittest discover -s tests -v`，共 129 项全部通过。
 - 入口：`python3 -m fund_portfolio {analyze,rebalance,report,serve,evolve,models,screen} ...`
-- 后续可迭代：持仓穿透与行业分布、定投/再平衡回测、真实行情数据源接入（同花顺 MCP key）、把选基规则参数接入 RSI 证据门控进化。

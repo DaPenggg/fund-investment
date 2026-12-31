@@ -1,41 +1,47 @@
 {
-  "name": "稳健增长示例组合",
+  "name": "核心指数示例组合（真实数据）",
   "base_currency": "CNY",
+  "data_source": "天天基金/东方财富（复权净值）",
+  "as_of": "2026-12-31",
+  "start_date": "2022-01-04",
+  "observations": 1214,
+  "total_assets_start": 100000.0,
+  "note": "真实指数基金示例组合，仅研究演示，不构成投资建议；历史业绩不代表未来。",
   "funds": [
     {
-      "code": "110020",
-      "name": "示例沪深300ETF联接A",
+      "code": "510300",
+      "name": "沪深300ETF华泰柏瑞",
       "category": "A股宽基指数",
-      "target_weight": 0.35,
-      "shares": 20000
+      "target_weight": 0.3,
+      "shares": 14827.262393
     },
     {
-      "code": "161725",
-      "name": "示例红利低波ETF",
+      "code": "510500",
+      "name": "中证500ETF南方",
+      "category": "A股宽基指数",
+      "target_weight": 0.15,
+      "shares": 6476.124687
+    },
+    {
+      "code": "512890",
+      "name": "红利低波ETF华泰柏瑞",
       "category": "红利指数",
-      "target_weight": 0.20,
-      "shares": 8000
+      "target_weight": 0.2,
+      "shares": 12377.769526
     },
     {
-      "code": "000171",
-      "name": "示例国债ETF",
+      "code": "511010",
+      "name": "国债ETF国泰",
       "category": "债券指数",
       "target_weight": 0.25,
-      "shares": 30000
+      "shares": 19546.520719
     },
     {
-      "code": "000198",
-      "name": "示例货币ETF",
+      "code": "511880",
+      "name": "银华日利ETF",
       "category": "货币指数",
-      "target_weight": 0.10,
-      "shares": 10000
-    },
-    {
-      "code": "163402",
-      "name": "示例中证A500ETF",
-      "category": "A股宽基指数",
-      "target_weight": 0.10,
-      "shares": 6000
+      "target_weight": 0.1,
+      "shares": 78.631188
     }
   ]
 }

@@ -3,7 +3,7 @@
 - 关联调研：[docs/rsi-research.md](rsi-research.md)
 - 代码目录：`fund_portfolio/evolution/`
 - 示例产物：`evolution_demo/`
-- 示例数据区间：2024-01-02 至 **2026-12-31**（截至 2026-12-31，2027 视角的合成示例数据；真实行情数据仍需同花顺 MCP key，当前未配置）
+- 示例数据区间：2022-01-04 至 **2026-12-31**（真实指数基金复权净值，共 1,214 个共同交易日；真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来）
 
 > 本文的 RSI 指 **Recursive Self-Improvement（递归自我进化）**，不是技术指标 RSI（相对强弱指标）。
 > 本模块仅用于研究与模拟，不构成投资建议，不自动下单、不连接券商。
@@ -164,6 +164,13 @@ Regime 仅用于记录、lesson 覆盖度证据与（经批准的）regime 规�
 
 ## 10. 局限与声明
 
-- 示例数据为合成数据（截至 2026-12-31，约 3 年 sample_nav 与约 5 年指数基金池数据），规模小、历史短；进化结果容易过拟合，holdout 指标可能出现负值或不如基线，报告如实展示。延长后的演示中 10 条 lesson 候选均未通过门控、20 代 20 个候选均被拒绝，生产版本保持 v0，这些真实结果原样保留。
+- 示例数据为真实指数基金复权净值（截至 2026-12-31，sample_nav 约 5 年 1,214 个共同交易日，指数基金池约 5 年），但样本资产数量与历史长度仍有限；进化结果容易过拟合，holdout 指标可能出现负值或不如基线，报告如实展示。当前真实数据演示中 14 条 lesson 候选中 `lesson_equal_weight_all` 通过门控并经人工批准，其余 13 条保持 quarantined；20 代进化中 1 个候选晋升为 v1、19 个被拒绝，v1 留出集夏普仍为负（-0.3270），这些真实结果原样保留，未为好看调参。
 - Meta-evolution 在 20 代 × 30 个体的小规模演示中通常只发生温和变化，并不保证单调改进。
-- 真实行情数据需接入同花顺 MCP key（当前未配置）；本模块仅用于研究、模拟和审计演示，不构成投资建议，不自动下单，不连接券商或外部行情 API。
+- 真实数据来自天天基金/东方财富（截至 2026-12-31）；本模块仅用于研究、模拟和审计演示，不构成投资建议，不自动下单，不连接券商或外部行情 API。
+
+## 11. Web 自我进化可视化面板（`/api/evolution`）
+
+- **本地查看**：运行 `python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav data/sample_nav.csv` 后访问 <http://127.0.0.1:8765/#evolution-section>；仪表盘「自我进化（RSI）｜机制与证据」区块展示概览、20 代适应度 SVG 曲线、v0→v1 版本演进表、Meta-evolution 参数表、lessons 证据门控、被拒候选与复现命令。
+- **静态页入口**：<https://dapenggg.github.io/fund-investment/dashboard.html#evolution-section>。`scripts/build_pages.py` 会把 `evolution_demo/` 的必要数据内联为 `window.__EVOLUTION_DATA__`，不依赖后端 API；静态模式下直接使用内联数据渲染。
+- **API**：`GET /api/evolution` 默认读取 `evolution_demo/`，支持 `?root=PATH` 指定其他进化根目录；返回 `overview`（生产版本/父版本/晋升时间/变更摘要、事件数、重新计算的哈希链校验、决策/outcomes/lessons/被拒候选计数、数据区间与来源声明）、`run`（seed/generations/population/auto_promote/数据切分/cost_rate）、`generations`（逐代 `best_fitness`、`mean_fitness`、`best_gene.meta_genome`）、`versions`（v0/v1 的 train/validation/holdout 夏普、回撤等）、`rejected_candidates`、`lessons`（approved/quarantined 与门控 failures）、`meta_evolution`、`commands` 与 `links`。数据全部来自 `evolution_demo/` 真实产物，不编造；哈希链通过 `verify_event_chain` 重新计算校验。
+- **如实展示**：面板明确说明 v1 验证集夏普提升但严格样本外（留出集）夏普仍为负（-0.389 → -0.327），并标注「回测/模拟推演，不代表未来收益，不构成投资建议」。

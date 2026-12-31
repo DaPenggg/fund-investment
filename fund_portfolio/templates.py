@@ -457,6 +457,73 @@ td.num { font-variant-numeric: tabular-nums; }
 .reject-list .reason-line { color: var(--negative); }
 .footer { color: var(--muted); font-size: 11px; text-align: center; padding-top: 4px; }
 
+
+.evolution-kpis { margin-bottom: 12px; }
+.evolution-run {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px 12px; font-size: 12px; color: var(--muted); line-height: 1.55;
+}
+.evolution-run strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.evolution-change { margin: 10px 0 0; font-size: 12.5px; color: var(--text); }
+.evolution-block { margin-top: 18px; }
+.evolution-block h3 { font-size: 14px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.evolution-note { font-size: 12px; color: var(--muted); margin: 4px 0 10px; line-height: 1.6; }
+.evolution-warning {
+  font-size: 12px; color: var(--warn); background: var(--warn-bg);
+  border-radius: 10px; padding: 10px 12px; margin: 10px 0; line-height: 1.6;
+}
+.evolution-chart { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px 6px 4px; }
+.evolution-chart svg { display: block; width: 100%; height: auto; }
+.eval-grid { stroke: var(--grid); stroke-width: 1; }
+.eval-line { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.eval-area { fill: var(--info-bg); opacity: 0.55; }
+.eval-dot { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.eval-dot.last { fill: var(--accent); }
+.eval-point-label { fill: var(--text); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.evolution-scroll { max-height: 300px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+.evolution-table { min-width: 880px; }
+.evolution-rejected-table { min-width: 760px; }
+.evolution-meta-table { min-width: 760px; }
+.evolution-table td.cell-wrap, .evolution-rejected-table td.cell-wrap { white-space: normal; min-width: 220px; line-height: 1.45; }
+.evolution-rejected-table td.reasons-cell { white-space: normal; color: var(--muted); min-width: 220px; font-size: 11.5px; line-height: 1.45; }
+.evolution-details {
+  margin-top: 10px; border: 1px dashed var(--border); border-radius: 10px;
+  padding: 8px 12px; background: var(--surface-2);
+}
+.evolution-details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.evolution-details > .evolution-scroll { margin-top: 8px; }
+.evolution-lesson {
+  border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+  background: var(--surface-2); margin-bottom: 10px;
+}
+.evolution-lesson-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+.evolution-lesson-title { font-size: 13px; }
+.evolution-badge {
+  display: inline-flex; align-items: center; border-radius: 999px;
+  padding: 2px 9px; font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.evolution-badge.approved { background: var(--positive-bg); color: var(--positive); }
+.evolution-badge.quarantined { background: var(--warn-bg); color: var(--warn); }
+.evolution-badge.rejected { background: var(--negative-bg); color: var(--negative); }
+.evolution-evidence { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; }
+.evolution-evidence > div { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 7px 9px; min-width: 0; }
+.evolution-evidence span { display: block; color: var(--muted); font-size: 10.5px; }
+.evolution-evidence strong { display: block; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.evolution-json {
+  margin: 8px 0 0; padding: 9px 10px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 9px; font-size: 11px; line-height: 1.5; overflow-x: auto; white-space: pre-wrap;
+}
+.evolution-command-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.evolution-command-list li {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+  padding: 7px 10px; font-size: 11.5px; overflow-x: auto; white-space: nowrap;
+}
+.evolution-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+@media (max-width: 1120px) {
+  .evolution-two-col { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 1120px) {
   .grid-two { grid-template-columns: 1fr; }
   .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -506,6 +573,7 @@ td.num { font-variant-numeric: tabular-nums; }
   </header>
 
   <div id="error-banner" class="banner error hidden" role="alert"></div>
+  <div id="static-note" class="inline-note hidden" role="note"></div>
 
   <section class="kpi-grid" id="kpi-grid" aria-label="组合关键指标"></section>
 
@@ -623,7 +691,7 @@ td.num { font-variant-numeric: tabular-nums; }
     <div class="section-head">
       <div>
         <h2 id="screening-title">选基 / 指数基金池</h2>
-        <p>仅被动指数基金/ETF/联接/QDII指数/债券指数/货币或同业存单指数：硬性门槛 + 指数类别相对排名 / 综合打分 + 相关性去重（合成示例数据）</p>
+        <p>仅被动指数基金/ETF/联接/QDII指数/债券指数/货币或同业存单指数：硬性门槛 + 指数类别相对排名 / 综合打分 + 相关性去重（真实数据截至 2026-12-31）</p>
       </div>
       <div class="chip-row" id="screen-rule-filter" role="group" aria-label="筛选规则">
         <button type="button" class="chip" data-screen-rule="index">指数筛选</button>
@@ -646,6 +714,19 @@ td.num { font-variant-numeric: tabular-nums; }
     <div id="screen-status" class="inline-note hidden" role="status"></div>
     <div id="screen-results"></div>
     <div id="screen-disclaimer" class="model-disclaimer"></div>
+  </section>
+
+
+  <section class="card" id="evolution-section" aria-labelledby="evolution-title">
+    <div class="section-head">
+      <div>
+        <h2 id="evolution-title">自我进化（RSI）｜机制与证据</h2>
+        <p>来自 evolution_demo/ 的真实产物：决策账本 → 前瞻评分 → 证据门控 → 遗传进化 → 版本晋升/回滚（回测/模拟推演，不代表未来收益，不构成投资建议）</p>
+      </div>
+      <div class="chip-row" id="evolution-link-row"></div>
+    </div>
+    <div id="evolution-status" class="inline-note">正在读取自我进化数据…</div>
+    <div id="evolution-content"></div>
   </section>
 
   <section class="card" aria-labelledby="holdings-title">
@@ -749,9 +830,11 @@ td.num { font-variant-numeric: tabular-nums; }
 </div>
 
 <script>window.__INITIAL_DATA__ = __INITIAL_DATA_JSON__;</script>
+__STATIC_BOOTSTRAP__
 <script>
 (function () {
   'use strict';
+  var STATIC_MODE = !!window.__STATIC_MODE__;
 
   var CATEGORY_COLORS = ['#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#0ea5e9', '#8b5cf6', '#ef4444', '#84cc16', '#06b6d4', '#f97316'];
   var MODEL_CATEGORY_COLORS = {
@@ -1395,9 +1478,38 @@ td.num { font-variant-numeric: tabular-nums; }
     if (!modelId) return;
     var status = $('model-status');
     var usePool = !!($('model-use-pool') && $('model-use-pool').checked);
-    status.textContent = '正在载入模型组合 ' + modelId + (usePool ? '（基金池优选）' : '') + ' …';
+    var extra = usePool ? '（使用指数基金池优选）' : '';
+    status.textContent = '正在载入模型组合 ' + modelId + extra + ' …';
     status.classList.remove('hidden');
     status.classList.remove('error');
+    function applyModelDashboard(data) {
+      state.activeModelId = modelId;
+      state.activeModelUsePool = usePool;
+      renderAll(data, false);
+      syncInputsFromData(data);
+      updateDownloadLink({
+        cash: data.query && num(data.query.cash) !== null ? data.query.cash : 0,
+        riskFreeRate: data.query && num(data.query.risk_free_rate) !== null ? data.query.risk_free_rate : 0.02
+      });
+      status.textContent = '已载入模型组合 ' + modelId + extra + '：' + ((data.portfolio && data.portfolio.name) || '');
+      status.classList.remove('error');
+    }
+    if (STATIC_MODE) {
+      var key = modelId + (usePool ? ':pool' : ':sample');
+      var bundle = window.__MODEL_DASHBOARDS__ && window.__MODEL_DASHBOARDS__[key];
+      if (!bundle || bundle.error) {
+        status.textContent = '载入失败：' + ((bundle && bundle.error) || '静态页面缺少该模型数据');
+        status.classList.add('error');
+        return;
+      }
+      try {
+        applyModelDashboard(bundle);
+      } catch (err) {
+        status.textContent = '载入失败：' + (err && err.message ? err.message : '未知错误');
+        status.classList.add('error');
+      }
+      return;
+    }
     var url = '/api/models/export?id=' + encodeURIComponent(modelId) + '&format=dashboard' +
       (usePool ? '&pool=1' : '');
     fetch(url, { headers: { 'Accept': 'application/json' } })
@@ -1409,19 +1521,7 @@ td.num { font-variant-numeric: tabular-nums; }
           return body;
         });
       })
-      .then(function (data) {
-        state.activeModelId = modelId;
-        state.activeModelUsePool = usePool;
-        renderAll(data, false);
-        syncInputsFromData(data);
-        updateDownloadLink({
-          cash: data.query && num(data.query.cash) !== null ? data.query.cash : 0,
-          riskFreeRate: data.query && num(data.query.risk_free_rate) !== null ? data.query.risk_free_rate : 0.02
-        });
-        var extra = usePool ? '（使用基金池优选）' : '';
-        status.textContent = '已载入模型组合 ' + modelId + extra + '：' + ((data.portfolio && data.portfolio.name) || '');
-        status.classList.remove('error');
-      })
+      .then(function (data) { applyModelDashboard(data); })
       .catch(function (err) {
         status.textContent = '载入失败：' + (err && err.message ? err.message : '未知错误');
         status.classList.add('error');
@@ -1517,6 +1617,7 @@ td.num { font-variant-numeric: tabular-nums; }
   }
 
   function fetchScreening() {
+    if (STATIC_MODE) return;
     var status = $('screen-status');
     status.textContent = '正在刷新基金池筛选结果…';
     status.classList.remove('hidden');
@@ -1549,6 +1650,17 @@ td.num { font-variant-numeric: tabular-nums; }
 
   function initScreenFilters() {
     var catContainer = $('screen-category-filter');
+    if (STATIC_MODE) {
+      ['screen-category-filter', 'screen-rule-filter'].forEach(function (id) {
+        var wrap = $(id);
+        if (!wrap) return;
+        wrap.querySelectorAll('button').forEach(function (button) {
+          button.disabled = true;
+          button.title = '静态演示页：筛选交互请在本地 serve 使用';
+        });
+      });
+      return;
+    }
     if (catContainer) {
       catContainer.querySelectorAll('button[data-screen-category]').forEach(function (button) {
         button.addEventListener('click', function () {
@@ -1572,6 +1684,300 @@ td.num { font-variant-numeric: tabular-nums; }
         });
       });
     }
+  }
+
+
+  function fmtBool(value) {
+    if (value === true) return '是';
+    if (value === false) return '否';
+    return '-';
+  }
+
+  function buildEvolutionSvg(series, options) {
+    options = options || {};
+    var width = 920;
+    var height = 240;
+    var margin = { left: 54, right: 24, top: 22, bottom: 34 };
+    var points = [];
+    (series || []).forEach(function (item, idx) {
+      var y = num(item.value);
+      if (y === null) return;
+      points.push({
+        x: item.label !== undefined ? item.label : idx + 1,
+        y: y,
+        title: item.title || ''
+      });
+    });
+    if (!points.length) return '<div class="empty">暂无数据</div>';
+    var ys = points.map(function (p) { return p.y; });
+    var minY = Math.min.apply(null, ys);
+    var maxY = Math.max.apply(null, ys);
+    var span = maxY - minY;
+    if (span < 1e-9) span = Math.max(Math.abs(maxY) * 0.1, 0.1);
+    var pad = span * 0.18;
+    var yMin = minY - pad;
+    var yMax = maxY + pad;
+    var plotW = width - margin.left - margin.right;
+    var plotH = height - margin.top - margin.bottom;
+    function sx(i) {
+      return points.length === 1 ? margin.left + plotW / 2 : margin.left + plotW * i / (points.length - 1);
+    }
+    function sy(v) {
+      return margin.top + plotH * (1 - (v - yMin) / (yMax - yMin));
+    }
+    var out = [];
+    out.push('<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + esc(options.ariaLabel || '折线图') + '">');
+    for (var g = 0; g <= 4; g++) {
+      var value = yMin + (yMax - yMin) * g / 4;
+      var gy = sy(value);
+      out.push('<line class="eval-grid" x1="' + margin.left + '" y1="' + gy.toFixed(1) + '" x2="' + (width - margin.right) + '" y2="' + gy.toFixed(1) + '"/>');
+      out.push('<text class="axis-label" x="' + (margin.left - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end">' + esc(options.yFormat ? options.yFormat(value) : value.toFixed(2)) + '</text>');
+    }
+    var step = points.length > 12 ? Math.ceil(points.length / 6) : 1;
+    points.forEach(function (p, i) {
+      if (i === 0 || i === points.length - 1 || i % step === 0) {
+        out.push('<text class="axis-label" x="' + sx(i).toFixed(1) + '" y="' + (height - 10) + '" text-anchor="middle">' + esc(p.x) + '</text>');
+      }
+    });
+    var path = points.map(function (p, i) {
+      return (i ? 'L' : 'M') + sx(i).toFixed(2) + ' ' + sy(p.y).toFixed(2);
+    }).join(' ');
+    if (options.area) {
+      var baseY = sy(yMin);
+      out.push('<path class="eval-area" d="' + path + ' L ' + sx(points.length - 1).toFixed(2) + ' ' + baseY.toFixed(2) + ' L ' + sx(0).toFixed(2) + ' ' + baseY.toFixed(2) + ' Z"/>');
+    }
+    out.push('<path class="eval-line" d="' + path + '"/>');
+    points.forEach(function (p, i) {
+      var last = i === points.length - 1;
+      out.push('<circle class="eval-dot' + (last ? ' last' : '') + '" cx="' + sx(i).toFixed(2) + '" cy="' + sy(p.y).toFixed(2) + '" r="' + (last ? 4.5 : 3) + '"><title>' + esc(p.title || (p.x + ': ' + (options.yFormat ? options.yFormat(p.y) : p.y.toFixed(4)))) + '</title></circle>');
+    });
+    var first = points[0];
+    var lastPoint = points[points.length - 1];
+    out.push('<text class="eval-point-label" x="' + sx(0).toFixed(1) + '" y="' + (sy(first.y) - 9).toFixed(1) + '" text-anchor="start">' + esc(options.yFormat ? options.yFormat(first.y) : first.y.toFixed(3)) + '</text>');
+    out.push('<text class="eval-point-label" x="' + sx(points.length - 1).toFixed(1) + '" y="' + (sy(lastPoint.y) - 9).toFixed(1) + '" text-anchor="end">' + esc(options.yFormat ? options.yFormat(lastPoint.y) : lastPoint.y.toFixed(3)) + '</text>');
+    out.push('</svg>');
+    return out.join('');
+  }
+
+  function renderEvolution(data) {
+    var status = $('evolution-status');
+    var content = $('evolution-content');
+    if (!content) return;
+    if (!data || data.error) {
+      if (status) {
+        status.className = 'inline-note error';
+        status.textContent = '自我进化数据读取失败：' + ((data && data.error) || '未知错误');
+        status.classList.remove('hidden');
+      }
+      content.innerHTML = '';
+      return;
+    }
+    var ov = data.overview || {};
+    var run = data.run || {};
+    var versions = data.versions || [];
+    var gens = data.generations || [];
+    var lessons = data.lessons || {};
+    var metaEvo = data.meta_evolution || {};
+    var links = data.links || [];
+    var commands = data.commands || [];
+    if (status) {
+      status.className = 'inline-note';
+      status.textContent = '真实数据来源：' + (ov.data_source || data.data_note || '') + (data.root ? ' · 根目录: ' + data.root : '');
+      status.classList.remove('hidden');
+    }
+    var parts = [];
+    var chainOk = ov.hash_chain_valid === true;
+    parts.push('<div class="kpi-grid evolution-kpis">');
+    parts.push('<div class="kpi-card"><div class="kpi-label">当前生产版本</div><div class="kpi-value">' + esc(ov.production_version || '-') + '</div><div class="kpi-note">父版本 ' + esc(ov.parent_version || '-') + ' · 来源 ' + esc(ov.source || '-') + '</div></div>');
+    parts.push('<div class="kpi-card"><div class="kpi-label">事件账本</div><div class="kpi-value">' + esc(ov.events) + ' 条</div><div class="kpi-note">哈希链校验 ' + (chainOk ? '<span class="pos">通过</span>' : '<span class="neg">未通过</span>') + ' · 决策 ' + esc(ov.decisions) + ' · outcomes ' + esc(ov.outcomes) + '</div></div>');
+    parts.push('<div class="kpi-card"><div class="kpi-label">候选教训（lessons）</div><div class="kpi-value">' + esc(ov.lessons) + ' 条</div><div class="kpi-note">approved ' + esc(ov.lessons_approved) + ' / quarantined ' + esc(ov.lessons_quarantined) + '</div></div>');
+    parts.push('<div class="kpi-card"><div class="kpi-label">被拒候选</div><div class="kpi-value">' + esc(ov.candidates_rejected) + ' 条</div><div class="kpi-note">已晋升 ' + esc(ov.promotions) + ' 个版本</div></div>');
+    var dr = ov.data_range || {};
+    parts.push('<div class="kpi-card"><div class="kpi-label">数据区间</div><div class="kpi-value" style="font-size:18px">' + esc(dr.start || '-') + ' ~ ' + esc(dr.end || '-') + '</div><div class="kpi-note">真实数据来自天天基金/东方财富</div></div>');
+    parts.push('</div>');
+
+    var split = run.data_split || {};
+    var ratios = split.ratios || {};
+    parts.push('<div class="evolution-run">');
+    parts.push('<span>run: <strong class="mono">' + esc(run.run_id || '-') + '</strong></span>');
+    parts.push('<span>seed: <strong>' + esc(run.seed) + '</strong></span>');
+    parts.push('<span>generations: <strong>' + esc(run.generations) + '</strong></span>');
+    parts.push('<span>population: <strong>' + esc(run.population) + '</strong></span>');
+    parts.push('<span>auto_promote: <strong>' + esc(fmtBool(run.auto_promote)) + '</strong></span>');
+    parts.push('<span>数据切分: <strong>train ' + fmtPct(ratios.train, { digits: 0 }) + ' / validation ' + fmtPct(ratios.validation, { digits: 0 }) + ' / holdout ' + fmtPct(ratios.holdout, { digits: 0 }) + '</strong> · purge ' + esc(split.purge) + ' 日</span>');
+    parts.push('<span>成本率: <strong>' + fmtPct(run.cost_rate, { digits: 1 }) + '</strong></span>');
+    parts.push('<span>无风险利率: <strong>' + fmtPct(run.risk_free_rate, { digits: 1 }) + '</strong></span>');
+    parts.push('</div>');
+    parts.push('<div class="evolution-change"><strong>当前晋升变更：</strong>' + esc(ov.change_summary || '-') + ' <span class="sub">晋升时间 ' + esc(ov.promoted_at || '-') + '</span></div>');
+
+    var fitSeries = gens.map(function (g) {
+      return {
+        label: g.generation,
+        value: g.best_fitness,
+        title: '第 ' + g.generation + ' 代: best_fitness=' + fmtNum(g.best_fitness, 6) + ' · mean_fitness=' + fmtNum(g.mean_fitness, 6)
+      };
+    });
+    var initialFit = gens.length ? gens[0].best_fitness : null;
+    var finalFit = gens.length ? gens[gens.length - 1].best_fitness : null;
+    parts.push('<div class="evolution-block"><h3>进化过程（适应度曲线）</h3>');
+    parts.push('<p class="evolution-note">从 events.jsonl 的 generation_completed 读取 ' + gens.length + ' 代最优训练 fitness（夏普）；初始 ' + fmtNum(initialFit, 4) + ' → 最终 ' + fmtNum(finalFit, 4) + '。训练集提升不等于样本外盈利。</p>');
+    parts.push('<div class="evolution-chart">' + buildEvolutionSvg(fitSeries, { ariaLabel: '逐代最优训练适应度曲线', yFormat: function (v) { return fmtNum(v, 3); }, area: true }) + '</div>');
+    parts.push('</div>');
+
+    parts.push('<div class="evolution-block"><h3>版本演进表（v0 → v1）</h3>');
+    parts.push('<div class="table-wrap"><table class="evolution-table"><thead><tr><th>版本</th><th>父版本</th><th>来源</th><th class="right">训练夏普</th><th class="right">验证夏普</th><th class="right">验证回撤</th><th class="right">留出夏普</th><th class="right">留出回撤</th><th>变更摘要</th><th>当前</th></tr></thead><tbody>');
+    versions.forEach(function (v) {
+      var m = v.metrics || {};
+      var tr = m.train || {};
+      var val = m.validation || {};
+      var ho = m.holdout || {};
+      parts.push(
+        '<tr' + (v.is_current ? ' class="current-version"' : '') + '>' +
+        '<td><strong>' + esc(v.version) + '</strong></td>' +
+        '<td>' + esc(v.parent || '-') + '</td>' +
+        '<td>' + esc(v.source || '-') + '</td>' +
+        '<td class="num">' + fmtNum(tr.sharpe, 3) + '</td>' +
+        '<td class="num">' + fmtNum(val.sharpe, 3) + '</td>' +
+        '<td class="num">' + fmtPct(val.max_drawdown) + '</td>' +
+        '<td class="num ' + signClass(ho.sharpe) + '">' + fmtNum(ho.sharpe, 3) + '</td>' +
+        '<td class="num">' + fmtPct(ho.max_drawdown) + '</td>' +
+        '<td class="cell-wrap">' + esc(v.change_summary || '-') + '</td>' +
+        '<td>' + (v.is_current ? '<span class="pass-tag">当前</span>' : '') + '</td>' +
+        '</tr>'
+      );
+    });
+    parts.push('</tbody></table></div>');
+    var v0 = null;
+    var vCurrent = null;
+    versions.forEach(function (v) {
+      if (v.version === 'v0') v0 = v;
+      if (v.is_current) vCurrent = v;
+    });
+    if (v0 && vCurrent) {
+      var v0Val = (v0.metrics || {}).validation || {};
+      var v0Ho = (v0.metrics || {}).holdout || {};
+      var curVal = (vCurrent.metrics || {}).validation || {};
+      var curHo = (vCurrent.metrics || {}).holdout || {};
+      var curTr = (vCurrent.metrics || {}).train || {};
+      parts.push('<div class="evolution-warning">如实解读：验证集夏普由 ' + fmtNum(v0Val.sharpe, 3) + ' 提升至 ' + fmtNum(curVal.sharpe, 3) + '，验证集最大回撤由 ' + fmtPct(v0Val.max_drawdown) + ' 变为 ' + fmtPct(curVal.max_drawdown) + '；但严格样本外（留出集）夏普仍为负（' + fmtNum(v0Ho.sharpe, 3) + ' → ' + fmtNum(curHo.sharpe, 3) + '），训练集夏普也为负（' + fmtNum(curTr.sharpe, 3) + '）。验证集提升但严格样本外仍未证明盈利，这正是证据门控与不夸大预测的体现。</div>');
+    }
+    parts.push('</div>');
+
+    var rejected = data.rejected_candidates || [];
+    parts.push('<div class="evolution-block"><h3>被拒候选与拒绝原因</h3>');
+    parts.push('<details class="evolution-details"><summary>被拒候选共 ' + rejected.length + ' 条（展示前 ' + Math.min(10, rejected.length) + ' 条拒绝原因，可展开查看）</summary>');
+    parts.push('<div class="evolution-scroll"><table class="evolution-rejected-table"><thead><tr><th>代</th><th>生产版本</th><th class="right">验证夏普</th><th class="right">留出夏普</th><th>变更摘要</th><th>拒绝原因</th></tr></thead><tbody>');
+    rejected.slice(0, 10).forEach(function (r) {
+      var val = r.validation || {};
+      var ho = r.holdout || {};
+      parts.push(
+        '<tr>' +
+        '<td>' + esc(r.generation) + '</td>' +
+        '<td>' + esc(r.production_version || '-') + '</td>' +
+        '<td class="num">' + fmtNum(val.sharpe_ratio, 3) + '</td>' +
+        '<td class="num">' + fmtNum(ho.sharpe_ratio, 3) + '</td>' +
+        '<td class="cell-wrap">' + esc(r.change_summary || '-') + '</td>' +
+        '<td class="reasons-cell">' + esc((r.reasons || []).join('；')) + '</td>' +
+        '</tr>'
+      );
+    });
+    parts.push('</tbody></table></div>');
+    if (rejected.length > 10) {
+      parts.push('<p class="evolution-note">其余 ' + (rejected.length - 10) + ' 条完整记录见 /api/evolution 与 evolution_report.md。</p>');
+    }
+    parts.push('</details></div>');
+
+    parts.push('<div class="evolution-block"><h3>Meta-evolution（递归自我进化）</h3>');
+    parts.push('<p class="evolution-note">' + esc(metaEvo.description || '') + '</p>');
+    var metaSeries = metaEvo.series || [];
+    parts.push('<div class="evolution-scroll"><table class="evolution-meta-table"><thead><tr><th>代</th><th class="right">mutation_scale</th><th class="right">crossover_rate</th><th class="right">selection_pressure</th><th class="right">elitism</th><th class="right">exploration_rate</th></tr></thead><tbody>');
+    metaSeries.forEach(function (row) {
+      parts.push('<tr><td>' + esc(row.generation) + '</td><td class="num">' + fmtNum(row.mutation_scale, 4) + '</td><td class="num">' + fmtNum(row.crossover_rate, 4) + '</td><td class="num">' + fmtNum(row.selection_pressure, 4) + '</td><td class="num">' + fmtNum(row.elitism, 4) + '</td><td class="num">' + fmtNum(row.exploration_rate, 4) + '</td></tr>');
+    });
+    parts.push('</tbody></table></div>');
+    var mi = metaEvo.initial || {};
+    var mf = metaEvo.final || {};
+    parts.push('<p class="evolution-note">首末代最优个体 meta 参数变化：mutation_scale ' + fmtNum(mi.mutation_scale, 4) + ' → ' + fmtNum(mf.mutation_scale, 4) + '；crossover_rate ' + fmtNum(mi.crossover_rate, 4) + ' → ' + fmtNum(mf.crossover_rate, 4) + '；selection_pressure ' + fmtNum(mi.selection_pressure, 4) + ' → ' + fmtNum(mf.selection_pressure, 4) + '；elitism ' + fmtNum(mi.elitism, 4) + ' → ' + fmtNum(mf.elitism, 4) + '；exploration_rate ' + fmtNum(mi.exploration_rate, 4) + ' → ' + fmtNum(mf.exploration_rate, 4) + '。</p>');
+    parts.push('</div>');
+
+    parts.push('<div class="evolution-block"><h3>经验隔离区与证据门控（lessons）</h3>');
+    parts.push('<p class="evolution-note">' + esc(lessons.notice || '') + ' 当前共 ' + esc(lessons.total) + ' 条：approved ' + esc(lessons.approved_count) + ' / quarantined ' + esc(lessons.quarantined_count) + '。</p>');
+    (lessons.approved || []).forEach(function (l) {
+      var ev = l.evidence || {};
+      var regs = ev.regimes_covered || [];
+      var rule = l.rule || {};
+      parts.push('<div class="evolution-lesson">');
+      parts.push('<div class="evolution-lesson-head"><span class="evolution-badge approved">approved</span><code>' + esc(l.id) + '</code><strong class="evolution-lesson-title">' + esc(l.title) + '</strong></div>');
+      if (l.description) parts.push('<p class="evolution-note">' + esc(l.description) + '</p>');
+      parts.push('<div class="evolution-evidence">');
+      parts.push('<div><span>独立信号数</span><strong>' + esc(ev.independent_signals) + '</strong></div>');
+      parts.push('<div><span>覆盖 regime</span><strong>' + esc(regs.length) + ' 个（' + esc(regs.join(', ')) + '）</strong></div>');
+      parts.push('<div><span>扣费后风险调整提升</span><strong>' + (num(ev.post_cost_risk_adjusted_improvement) !== null && ev.post_cost_risk_adjusted_improvement > 0 ? '+' : '') + fmtNum(ev.post_cost_risk_adjusted_improvement, 4) + '（' + fmtPct(ev.post_cost_risk_adjusted_improvement, { signed: true }) + '）</strong></div>');
+      parts.push('<div><span>最大回撤未恶化</span><strong>' + (ev.max_drawdown_worsened === false ? '是' : fmtBool(!ev.max_drawdown_worsened)) + '（max_drawdown_worsened=' + esc(ev.max_drawdown_worsened) + '）</strong></div>');
+      parts.push('<div><span>样本外确认</span><strong>' + fmtBool(ev.out_of_sample_confirmed) + '（out_of_sample_confirmed=' + esc(ev.out_of_sample_confirmed) + '）</strong></div>');
+      parts.push('<div><span>out_of_sample_improvement</span><strong>' + (num(ev.out_of_sample_improvement) !== null && ev.out_of_sample_improvement > 0 ? '+' : '') + fmtNum(ev.out_of_sample_improvement, 4) + '（' + fmtPct(ev.out_of_sample_improvement, { signed: true }) + '）</strong></div>');
+      parts.push('<div><span>out_of_sample_signals / in_sample_signals</span><strong>' + esc(ev.out_of_sample_signals) + ' / ' + esc(ev.in_sample_signals) + '</strong></div>');
+      parts.push('<div><span>horizon / baseline</span><strong>' + esc(ev.horizon) + ' 日 / ' + esc(ev.baseline) + '</strong></div>');
+      parts.push('<div><span>规则</span><strong>' + esc((rule.type || '-') + ' · ' + (rule.action || '-') + ' · blend ' + (rule.blend_fraction === undefined ? '-' : rule.blend_fraction)) + '</strong></div>');
+      parts.push('<div><span>审批</span><strong>' + esc((l.reviewed_by || '-') + ' · ' + (l.review_note || '')) + '</strong></div>');
+      parts.push('</div>');
+      parts.push('<details class="evolution-details"><summary>查看完整规则、证据与门控 JSON</summary><pre class="evolution-json">' + esc(JSON.stringify({ rule: l.rule, evidence: l.evidence, gate: l.gate }, null, 2)) + '</pre></details>');
+      parts.push('</div>');
+    });
+    var quarantined = lessons.quarantined || [];
+    if (quarantined.length) {
+      parts.push('<div class="evolution-details"><div class="evolution-lesson-head"><span class="evolution-badge quarantined">quarantined</span><strong>隔离区候选（' + quarantined.length + ' 条，未通过门控，不能约束决策）</strong></div>');
+      parts.push('<p class="evolution-note">隔离区候选必须通过证据门控并人工执行 <code>python3 -m fund_portfolio evolve approve &lt;id&gt; --root evolution_demo</code> 才能生效；可用 <code>python3 -m fund_portfolio evolve review --root evolution_demo</code> 查看门控详情。</p>');
+      parts.push('<details><summary>展开查看 ' + quarantined.length + ' 条隔离区候选与未通过原因</summary><div class="evolution-scroll"><table class="evolution-meta-table"><thead><tr><th>lesson</th><th>标题</th><th>状态</th><th>未通过门控原因</th></tr></thead><tbody>');
+      quarantined.forEach(function (l) {
+        var reasons = l.failure_reasons || ((l.gate || {}).failures || []);
+        parts.push('<tr><td><code>' + esc(l.id) + '</code></td><td class="cell-wrap">' + esc(l.title) + '</td><td><span class="evolution-badge quarantined">' + esc(l.status) + '</span></td><td class="reasons-cell">' + esc(reasons.join('；')) + '</td></tr>');
+      });
+      parts.push('</tbody></table></div></details></div>');
+    }
+    parts.push('</div>');
+
+    parts.push('<div class="evolution-block"><h3>可复现命令</h3><ul class="evolution-command-list">');
+    commands.forEach(function (cmd) { parts.push('<li><code>' + esc(cmd) + '</code></li>'); });
+    parts.push('</ul></div>');
+    if (links.length) {
+      parts.push('<div class="evolution-links">');
+      links.forEach(function (link) {
+        parts.push('<a class="btn secondary" href="' + esc(link.href) + '" target="_blank" rel="noopener">' + esc(link.label) + ' ↗</a>');
+      });
+      parts.push('</div>');
+    }
+    parts.push('<div class="model-disclaimer">' + esc(data.data_note || '') + ' 回测/模拟推演，不代表未来收益，不构成投资建议。</div>');
+    content.innerHTML = parts.join('');
+  }
+
+  function initEvolution(inlineData) {
+    var fallback = inlineData && !inlineData.error ? inlineData : null;
+    if (STATIC_MODE) {
+      if (fallback) renderEvolution(fallback);
+      else if (inlineData) renderEvolution(inlineData);
+      return;
+    }
+    fetch('/api/evolution', { headers: { 'Accept': 'application/json' } })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (body) {
+          if (!response.ok) {
+            var message = body && body.error ? body.error : '请求失败（HTTP ' + response.status + '）';
+            throw new Error(message);
+          }
+          return body;
+        });
+      })
+      .then(function (data) { renderEvolution(data); })
+      .catch(function (err) {
+        if (fallback) {
+          renderEvolution(fallback);
+        } else if (inlineData) {
+          renderEvolution(inlineData);
+        } else {
+          renderEvolution({ error: err && err.message ? err.message : '未知错误' });
+        }
+      });
   }
 
   function initModelFilter() {
@@ -1663,6 +2069,10 @@ td.num { font-variant-numeric: tabular-nums; }
   }
 
   function refreshFromInputs() {
+    if (STATIC_MODE) {
+      showInputError('静态演示页：实时再平衡计算请在本地运行 python3 -m fund_portfolio serve 使用。');
+      return;
+    }
     var params;
     try {
       params = readInputs();
@@ -1723,14 +2133,32 @@ td.num { font-variant-numeric: tabular-nums; }
       if (initial.model_portfolios) renderModels(initial.model_portfolios);
       initScreenFilters();
       if (initial.screening) renderScreening(initial.screening);
+      initEvolution(window.__EVOLUTION_DATA__ || initial.evolution);
       var query = initial.query || {};
       updateDownloadLink({
         cash: num(query.cash) === null ? 0 : query.cash,
         riskFreeRate: num(query.risk_free_rate) === null ? 0.02 : query.risk_free_rate
       });
-      $('refresh-btn').addEventListener('click', refreshFromInputs);
-      $('cash-input').addEventListener('input', scheduleRefresh);
-      $('rf-input').addEventListener('input', scheduleRefresh);
+      if (STATIC_MODE) {
+        var noteEl = $('static-note');
+        if (noteEl) {
+          noteEl.textContent = '静态演示页：真实数据来源：天天基金/东方财富 · 截至 2026-12-31 · 仅研究演示，不构成投资建议；历史业绩不代表未来。模型组合载入使用内联数据；实时再平衡刷新、指数筛选交互与 Markdown 报告下载请在本地运行 python3 -m fund_portfolio serve。';
+          noteEl.classList.remove('hidden');
+        }
+        ['cash-input', 'rf-input', 'refresh-btn'].forEach(function (id) {
+          var el = $(id);
+          if (el) {
+            el.disabled = true;
+            el.title = '静态演示页：实时交互请在本地 serve 使用';
+          }
+        });
+        var downloadEl = $('download-report');
+        if (downloadEl) downloadEl.classList.add('hidden');
+      } else {
+        $('refresh-btn').addEventListener('click', refreshFromInputs);
+        $('cash-input').addEventListener('input', scheduleRefresh);
+        $('rf-input').addEventListener('input', scheduleRefresh);
+      }
       var resizeTimer = null;
       window.addEventListener('resize', function () {
         clearTimeout(resizeTimer);
@@ -1936,14 +2364,39 @@ td.num { font-variant-numeric: tabular-nums; }
 """
 
 
-def render_dashboard_html(initial_data: dict[str, Any]) -> str:
-    """把初始数据安全嵌入单页 HTML 并返回。"""
-    payload = json.dumps(initial_data, ensure_ascii=False, separators=(",", ":"))
-    payload = (
+def _safe_json_for_script(data: Any) -> str:
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    return (
         payload.replace("&", "\\u0026")
         .replace("<", "\\u003c")
         .replace(">", "\\u003e")
         .replace("\u2028", "\\u2028")
         .replace("\u2029", "\\u2029")
     )
-    return HTML_TEMPLATE.replace("__INITIAL_DATA_JSON__", payload)
+
+
+def render_dashboard_html(
+    initial_data: dict[str, Any],
+    *,
+    static_mode: bool = False,
+    model_dashboards: dict[str, Any] | None = None,
+) -> str:
+    """把初始数据安全嵌入单页 HTML 并返回；static_mode 用于无后端的静态站点。"""
+    payload = _safe_json_for_script(initial_data)
+    evolution_payload = _safe_json_for_script(initial_data.get("evolution") or {})
+    if static_mode:
+        bootstrap = (
+            "<script>window.__STATIC_MODE__ = true; window.__EVOLUTION_DATA__ = "
+            + evolution_payload
+            + "; window.__MODEL_DASHBOARDS__ = "
+            + _safe_json_for_script(model_dashboards or {})
+            + ";</script>"
+        )
+    else:
+        bootstrap = (
+            "<script>window.__STATIC_MODE__ = false; window.__EVOLUTION_DATA__ = "
+            + evolution_payload
+            + "; window.__MODEL_DASHBOARDS__ = null;</script>"
+        )
+    html = HTML_TEMPLATE.replace("__INITIAL_DATA_JSON__", payload)
+    return html.replace("__STATIC_BOOTSTRAP__", bootstrap)

@@ -31,6 +31,7 @@ from .screening import (
     build_fund_pool,
     run_default_screening,
 )
+from .evolution_dashboard import build_evolution_summary
 from .templates import render_dashboard_html
 
 DEFAULT_RISK_FREE_RATE = 0.02
@@ -295,6 +296,10 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     )
                 except (ValueError, OSError) as exc:
                     initial_data["screening"] = {"error": str(exc)}
+                try:
+                    initial_data["evolution"] = build_evolution_summary()
+                except (ValueError, OSError, KeyError) as exc:
+                    initial_data["evolution"] = {"error": str(exc)}
                 html = render_dashboard_html(initial_data)
                 self._send_bytes(
                     HTTPStatus.OK, html.encode("utf-8"), "text/html; charset=utf-8"
@@ -344,6 +349,12 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         cash,
                     )
                 self._send_json(HTTPStatus.OK, data)
+                return
+
+            if path == "/api/evolution":
+                root_param = params.get("root", [""])[-1].strip() or None
+                payload = build_evolution_summary(root_param)
+                self._send_json(HTTPStatus.OK, payload)
                 return
 
             if path == "/api/models":

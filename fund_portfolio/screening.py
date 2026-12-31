@@ -47,10 +47,12 @@ REQUIRED_METADATA_FIELDS = (
     "scale_billion",
     "fee_rate_pct",
 )
-SYNTHETIC_DISCLAIMER = (
-    "本基金池数据为确定性合成示例数据（非真实指数基金净值），仅用于演示与测试指数基金筛选方法，"
-    "不构成任何投资建议或基金推荐。"
+DATA_DISCLAIMER = (
+    "真实数据来源：天天基金/东方财富（指数基金复权净值与元数据；跟踪误差辅助使用腾讯行情/基准指数），"
+    "截至 2026-12-31；仅用于研究演示，不构成投资建议；历史业绩不代表未来。"
 )
+# 保留兼容别名
+SYNTHETIC_DISCLAIMER = DATA_DISCLAIMER
 
 
 def _deep_merge(base: Mapping[str, Any], override: Mapping[str, Any]) -> dict[str, Any]:
@@ -113,7 +115,7 @@ def load_fund_metadata(path: str | Path) -> list[dict[str, Any]]:
     """读取指数基金元数据 CSV，解析数字/布尔/日期字段；仅允许指数类别。"""
     file_path = Path(path)
     try:
-        handle = file_path.open("r", encoding="utf-8", newline="")
+        handle = file_path.open("r", encoding="utf-8-sig", newline="")
     except FileNotFoundError as exc:
         raise ValueError(f"找不到基金元数据文件: {file_path}") from exc
     records: list[dict[str, Any]] = []
@@ -303,23 +305,27 @@ def max_fee_for(category: str, config: Mapping[str, Any], strict: bool = False) 
     return float(fees.get(category, 0.8))
 
 
-def tracking_error_limit(category: str, config: Mapping[str, Any], strict: bool = False) -> float:
-    base = config.get("index") or {}
-    strict_cfg = _strict_cfg(config) if strict else {}
-    if category in QDII_INDEX_CATEGORIES:
-        return float(
-            strict_cfg.get("qdii_max_tracking_error_pct", base.get("qdii_max_tracking_error_pct", 3.0))
-        )
-    return float(
-        strict_cfg.get("max_tracking_error_pct", base.get("max_tracking_error_pct", 2.0))
-    )
+def tracking_error_limit(
+    category: str, config: Mapping[str, Any], strict: bool = False
+) -> float | None:
+    te_cfg = config.get("tracking_error") or {}
+    key = "strict_max_pct" if strict else "max_pct"
+    limits = te_cfg.get(key) or te_cfg.get("max_pct") or {}
+    value = limits.get(category)
+    if value is None:
+        return None
+    return float(value)
+
+
+def premium_sane_limit(config: Mapping[str, Any]) -> float:
+    return float((config.get("premium_discount") or {}).get("sane_limit_pct", 10.0))
 
 
 def premium_discount_limit(config: Mapping[str, Any], strict: bool = False) -> float:
-    base = float((config.get("index") or {}).get("max_abs_premium_discount_pct", 3.0))
+    cfg = config.get("premium_discount") or {}
     if strict:
-        return float(_strict_cfg(config).get("max_abs_premium_discount_pct", base))
-    return base
+        return float(cfg.get("strict_max_abs_pct", cfg.get("max_abs_pct", 6.0)))
+    return float(cfg.get("max_abs_pct", 6.0))
 
 
 def evaluate_hard_filters(
@@ -387,32 +393,28 @@ def evaluate_hard_filters(
         if float(fee) > fee_max:
             reasons.append(f"费率 {float(fee):.2f}% 高于上限 {fee_max:g}%")
 
-    if bool((config.get("index") or {}).get("require_tracking_error", True)):
-        te = candidate.get("tracking_error_pct")
-        if te is None:
-            reasons.append("缺少跟踪误差数据")
-        else:
-            te_value = float(te)
-            te_max = tracking_error_limit(category, config, strict)
-            if te_value > te_max:
-                qdii_note = "（QDII 放宽）" if category in QDII_INDEX_CATEGORIES else ""
-                reasons.append(
-                    f"跟踪误差 {te_value:.2f}% 超过上限 {te_max:g}%{qdii_note}"
-                )
-    else:
-        te = candidate.get("tracking_error_pct")
-        if te is not None and float(te) > tracking_error_limit(category, config, strict):
+    te = candidate.get("tracking_error_pct")
+    te_limit = tracking_error_limit(category, config, strict)
+    if te is not None and te_limit is not None:
+        te_value = float(te)
+        if te_value > te_limit:
+            qdii_note = "（QDII 放宽）" if category in QDII_INDEX_CATEGORIES else ""
             reasons.append(
-                f"跟踪误差 {float(te):.2f}% 超过上限 {tracking_error_limit(category, config, strict):g}%"
+                f"跟踪误差 {te_value:.2f}% 超过上限 {te_limit:g}%{qdii_note}"
             )
+    # 跟踪误差缺失（如 QDII/债券/货币/黄金/部分红利）时标注 N/A，不因空值误杀
 
     premium = candidate.get("premium_discount_pct")
     if premium is not None:
-        premium_max = premium_discount_limit(config, strict)
-        if abs(float(premium)) > premium_max:
-            reasons.append(
-                f"折溢价 {float(premium):.2f}% 超出 ±{premium_max:g}% 约束"
-            )
+        abs_premium = abs(float(premium))
+        sane_limit = premium_sane_limit(config)
+        if abs_premium <= sane_limit:
+            premium_max = premium_discount_limit(config, strict)
+            if abs_premium > premium_max:
+                reasons.append(
+                    f"折溢价 {float(premium):.2f}% 超出 ±{premium_max:g}% 约束"
+                )
+        # 超过 sane_limit 的折溢价视为价格/复权净值口径异常，不参与硬门槛
 
     turnover = candidate.get("turnover_pct")
     min_turnover = (config.get("liquidity") or {}).get("min_turnover_pct")
@@ -530,10 +532,15 @@ def _percentile_score(value: float, peers: Sequence[float], higher_is_better: bo
     return (better + 0.5 * (equal - 1)) / (len(clean) - 1) * 100.0
 
 
-def _component_values(candidate: Mapping[str, Any]) -> dict[str, float | None]:
+def _component_values(
+    candidate: Mapping[str, Any], config: Mapping[str, Any] | None = None
+) -> dict[str, float | None]:
     metrics = candidate["metrics"]
     returns = metrics.get("returns") or {}
     premium = candidate.get("premium_discount_pct")
+    premium_value: float | None = None
+    if premium is not None and abs(float(premium)) <= premium_sane_limit(config or {}):
+        premium_value = abs(float(premium))
     return {
         "sharpe": metrics.get("sharpe"),
         "calmar": metrics.get("calmar"),
@@ -542,7 +549,7 @@ def _component_values(candidate: Mapping[str, Any]) -> dict[str, float | None]:
         "stability": metrics.get("stability"),
         "tracking_error_pct": candidate.get("tracking_error_pct"),
         "fee_rate_pct": candidate.get("fee_rate_pct"),
-        "premium_discount_pct": abs(float(premium)) if premium is not None else None,
+        "premium_discount_pct": premium_value,
         "scale_billion": candidate.get("scale_billion"),
         "turnover_pct": candidate.get("turnover_pct"),
     }
@@ -563,7 +570,7 @@ def compute_composite_scores(
     for candidate in candidates:
         by_category.setdefault(str(candidate["category"]), []).append(candidate)
     for _category, group in by_category.items():
-        component_values = {id(item): _component_values(item) for item in group}
+        component_values = {id(item): _component_values(item, config) for item in group}
         peer_values: dict[str, list[float]] = {}
         for component in weights:
             peer_values[component] = [
@@ -772,6 +779,13 @@ def screen_funds(
         candidate["ranking"] = None
         candidate["status"] = "pass"
         candidate["score"] = 0.0
+        if candidate.get("tracking_error_pct") is None:
+            candidate["tracking_error_note"] = "N/A（数据源暂无跟踪误差）"
+        premium_value = candidate.get("premium_discount_pct")
+        if premium_value is not None and abs(float(premium_value)) > premium_sane_limit(effective):
+            candidate["premium_data_note"] = (
+                "折溢价数值异常（疑似价格/复权净值口径差异），筛选与打分已忽略"
+            )
         candidates.append(candidate)
 
     use_strict = rule in ("index_strict", "4433_strict")
@@ -849,10 +863,11 @@ def screen_funds(
     if not final_passed:
         hints.append("当前规则下没有指数基金通过筛选，请放宽配置或检查输入数据。")
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "rule": rule,
         "scope": "index_only",
         "rule_scope": "index_only",
+        "data_source": "天天基金/东方财富（复权净值）；跟踪误差辅助：腾讯行情/基准指数",
         "as_of": as_of_date.isoformat(),
         "category_filter": category,
         "config": effective,
@@ -868,7 +883,7 @@ def screen_funds(
             "hints": dedup_hints,
         },
         "hints": hints,
-        "disclaimer": SYNTHETIC_DISCLAIMER,
+        "disclaimer": DATA_DISCLAIMER,
     }
 
 
@@ -886,8 +901,11 @@ def build_fund_pool(
             selected = selected[:top_n]
         categories[cat] = selected
     return {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "scope": "index_only",
+        "data_source": result.get(
+            "data_source", "天天基金/东方财富（复权净值）；跟踪误差辅助：腾讯行情/基准指数"
+        ),
         "rule": result.get("rule"),
         "as_of": result.get("as_of"),
         "allocator_hint": "指数类别内多只基金按 score 得分加权分配；单一基金建议上限 35%（模型明确指定子类权重如 10d 标普500 40% 除外）",
@@ -895,7 +913,7 @@ def build_fund_pool(
         "categories": categories,
         "dedup": result.get("dedup"),
         "hints": result.get("hints"),
-        "disclaimer": result.get("disclaimer", SYNTHETIC_DISCLAIMER),
+        "disclaimer": result.get("disclaimer", DATA_DISCLAIMER),
     }
 
 
@@ -931,7 +949,7 @@ def run_default_screening(
     metadata_path: str | None = None,
     config_path: str | None = None,
 ) -> dict[str, Any]:
-    """读取默认合成指数基金池数据执行筛选（供 Web / 演示使用，带缓存）。"""
+    """读取默认真实指数基金数据执行筛选（供 Web / 演示使用）。"""
     nav_file = Path(nav_path) if nav_path else DEFAULT_NAV_PATH
     meta_file = Path(metadata_path) if metadata_path else DEFAULT_METADATA_PATH
     config = load_screening_config(config_path) if config_path else load_screening_config()
@@ -1009,7 +1027,7 @@ def format_screening_text(
 ) -> str:
     lines: list[str] = []
     lines.append(
-        f"=== 指数基金筛选 / 基金池（规则: {result.get('rule')}，仅被动指数基金，截至 {result.get('as_of')}）==="
+        f"=== 指数基金筛选 / 基金池（真实数据，规则: {result.get('rule')}，仅被动指数基金，截至 {result.get('as_of')}）==="
     )
     categories = result.get("categories", {})
     headers = [
@@ -1061,7 +1079,7 @@ def format_screening_text(
         for hint in hints:
             lines.append(f"- {hint}")
     lines.append("")
-    lines.append(f"免责声明: {result.get('disclaimer', SYNTHETIC_DISCLAIMER)}")
+    lines.append(f"数据来源与免责声明: {result.get('disclaimer', DATA_DISCLAIMER)}")
     return "\n".join(lines)
 
 

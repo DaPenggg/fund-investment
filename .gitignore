@@ -2,3 +2,5 @@ __pycache__/
 *.py[cod]
 report.md
 .DS_Store
+site_dist/
+data/models/

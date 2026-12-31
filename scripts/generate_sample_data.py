@@ -1,75 +1,103 @@
-"""生成确定性的示例净值数据 data/sample_nav.csv。
+"""从真实指数基金池数据（data/fund_universe_nav.csv）生成示例组合与示例净值。
+
+数据来源：天天基金/东方财富真实复权净值（由 scripts/fetch_eastmoney.py 抓取，截至 2026-12-31）。
+本脚本不联网，仅从仓库内真实数据提取 5 只核心指数基金：
+- 510300 沪深300ETF华泰柏瑞（A股宽基指数）30%
+- 510500 中证500ETF南方（A股宽基指数）15%
+- 512890 红利低波ETF华泰柏瑞（红利指数）20%
+- 511010 国债ETF国泰（债券指数）25%
+- 511880 银华日利ETF（货币指数）10%
 
 用法: python3 scripts/generate_sample_data.py
-固定随机种子，重复运行结果完全一致。
 """
 
 from __future__ import annotations
 
 import csv
-import math
-import random
-from datetime import date, timedelta
+import json
 from pathlib import Path
 
-SEED = 20261231
-START = date(2024, 1, 2)
-END = date(2026, 12, 31)
-
-# 代码: (年化漂移, 年化波动, 市场因子暴露, 起始净值)
-# 合成示例净值（非真实行情），对应 data/sample_portfolio.json 中的指数基金示例
-FUND_PARAMS: dict[str, tuple[float, float, float, float]] = {
-    "110020": (0.08, 0.22, 0.75, 1.0),  # A股宽基指数示例
-    "161725": (0.05, 0.28, 0.65, 1.0),  # 红利指数示例（波动较大）
-    "163402": (0.06, 0.14, 0.55, 1.0),  # A股宽基指数示例 2
-    "000171": (0.035, 0.035, 0.15, 1.0),  # 债券指数示例（平稳）
-    "000198": (0.02, 0.0001, 0.0, 1.0),  # 货币指数示例（极低波动、单调递增）
-}
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"
+SAMPLE_FUNDS: list[tuple[str, float]] = [
+    ("510300", 0.30),
+    ("510500", 0.15),
+    ("512890", 0.20),
+    ("511010", 0.25),
+    ("511880", 0.10),
+]
+TOTAL_ASSETS_START = 100000.0
 
 
-def business_days(start: date, end: date) -> list[date]:
-    days: list[date] = []
-    current = start
-    while current <= end:
-        if current.weekday() < 5:
-            days.append(current)
-        current += timedelta(days=1)
-    return days
+def load_metadata() -> dict[str, dict[str, str]]:
+    with (DATA_DIR / "fund_metadata.csv").open("r", encoding="utf-8", newline="") as handle:
+        return {row["fund_code"]: row for row in csv.DictReader(handle)}
 
 
-def generate() -> list[tuple[date, str, float]]:
-    rng = random.Random(SEED)
-    days = business_days(START, END)
-    navs = {code: params[3] for code, params in FUND_PARAMS.items()}
-    rows: list[tuple[date, str, float]] = []
-    for day in days:
-        market_z = rng.gauss(0.0, 1.0)
-        for code, (drift, vol, beta, _) in FUND_PARAMS.items():
-            idio = rng.gauss(0.0, 1.0)
-            if code == "000198":
-                # 货币型：小额每日计息，夹带极微弱扰动并保证非负收益
-                r = drift / 252.0 + 0.00001 * idio
-                r = max(r, 0.00001)
-            else:
-                daily_vol = vol / math.sqrt(252.0)
-                factor = beta * market_z + math.sqrt(max(0.0, 1.0 - beta * beta)) * idio
-                r = drift / 252.0 + daily_vol * factor
-                r = max(r, -0.09)  # 限制极端单日跌幅
-            navs[code] = navs[code] * (1.0 + r)
-            rows.append((day, code, round(navs[code], 4)))
-    return rows
+def load_universe_nav() -> dict[str, dict[str, tuple[str, float]]]:
+    by_code: dict[str, dict[str, tuple[str, float]]] = {}
+    with (DATA_DIR / "fund_universe_nav.csv").open("r", encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            code = row["fund_code"].strip()
+            raw_nav = row["nav"].strip()
+            by_code.setdefault(code, {})[row["date"].strip()] = (raw_nav, float(raw_nav))
+    return by_code
 
 
 def main() -> None:
-    out_path = Path(__file__).resolve().parent.parent / "data" / "sample_nav.csv"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    rows = generate()
-    with out_path.open("w", encoding="utf-8", newline="") as handle:
+    metadata = load_metadata()
+    nav_by_code = load_universe_nav()
+    codes = [code for code, _ in SAMPLE_FUNDS]
+    missing = [code for code in codes if code not in nav_by_code or code not in metadata]
+    if missing:
+        raise SystemExit(f"真实基金池缺少示例基金: {missing}")
+    common_dates = sorted(
+        set.intersection(*(set(nav_by_code[code].keys()) for code in codes))
+    )
+    if len(common_dates) < 2:
+        raise SystemExit("示例基金共同交易日不足")
+    start_date = common_dates[0]
+    end_date = common_dates[-1]
+
+    with (DATA_DIR / "sample_nav.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(["date", "fund_code", "nav"])
-        for day, code, nav in rows:
-            writer.writerow([day.isoformat(), code, f"{nav:.4f}"])
-    print(f"已生成 {out_path}，共 {len(rows)} 行")
+        for day in common_dates:
+            for code in codes:
+                writer.writerow([day, code, nav_by_code[code][day][0]])
+
+    funds = []
+    for code, weight in SAMPLE_FUNDS:
+        meta = metadata[code]
+        start_nav = nav_by_code[code][start_date][1]
+        shares = round(TOTAL_ASSETS_START * weight / start_nav, 6)
+        funds.append(
+            {
+                "code": code,
+                "name": meta["name"],
+                "category": meta["category"],
+                "target_weight": weight,
+                "shares": shares,
+            }
+        )
+    portfolio = {
+        "name": "核心指数示例组合（真实数据）",
+        "base_currency": "CNY",
+        "data_source": "天天基金/东方财富（复权净值）",
+        "as_of": end_date,
+        "start_date": start_date,
+        "observations": len(common_dates),
+        "total_assets_start": TOTAL_ASSETS_START,
+        "note": "真实指数基金示例组合，仅研究演示，不构成投资建议；历史业绩不代表未来。",
+        "funds": funds,
+    }
+    (DATA_DIR / "sample_portfolio.json").write_text(
+        json.dumps(portfolio, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(
+        f"已生成样例组合与真实净值: {len(codes)} 只基金，{len(common_dates)} 个共同交易日 "
+        f"({start_date} ~ {end_date})"
+    )
 
 
 if __name__ == "__main__":

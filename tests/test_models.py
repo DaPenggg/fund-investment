@@ -206,11 +206,11 @@ class TestIndexModelExport(unittest.TestCase):
         self.assertAlmostEqual(sum(f["target_weight"] for f in funds), 1.0, places=8)
         by_code = {f["code"]: f for f in funds}
         # A股宽基 20% 在两只 A股宽基指数基金中等权 => 各 10%
-        self.assertAlmostEqual(by_code["110020"]["target_weight"], 0.10)
-        self.assertAlmostEqual(by_code["163402"]["target_weight"], 0.10)
-        self.assertAlmostEqual(by_code["161725"]["target_weight"], 0.10)
-        self.assertAlmostEqual(by_code["000171"]["target_weight"], 0.60)
-        self.assertAlmostEqual(by_code["000198"]["target_weight"], 0.10)
+        self.assertAlmostEqual(by_code["510300"]["target_weight"], 0.10)
+        self.assertAlmostEqual(by_code["510500"]["target_weight"], 0.10)
+        self.assertAlmostEqual(by_code["512890"]["target_weight"], 0.10)
+        self.assertAlmostEqual(by_code["511010"]["target_weight"], 0.60)
+        self.assertAlmostEqual(by_code["511880"]["target_weight"], 0.10)
         for item in funds:
             self.assertIn(item["category"], INDEX_CATEGORIES)
             latest = nav_data[item["code"]].navs[-1]
@@ -303,7 +303,7 @@ class TestIndexModelExport(unittest.TestCase):
         stock_codes = {
             item["fund_code"] for item in pool["categories"]["A股宽基指数"]
         }
-        self.assertEqual(stock_codes, {"510300", "510500", "512100", "159919"})
+        self.assertEqual(stock_codes, {"510300", "510500", "512100", "159915"})
         overseas_codes = {
             item["fund_code"] for item in pool["categories"]["海外指数"]
         }
@@ -313,7 +313,7 @@ class TestIndexModelExport(unittest.TestCase):
         by_code = {item["code"]: item for item in exported_10c["funds"]}
         self.assertAlmostEqual(by_code["513100"]["target_weight"], 0.25)
         self.assertAlmostEqual(by_code["513500"]["target_weight"], 0.35)
-        self.assertAlmostEqual(by_code["515080"]["target_weight"], 0.25)
+        self.assertAlmostEqual(by_code["512890"]["target_weight"], 0.25)
         bond_total = sum(
             item["target_weight"]
             for item in exported_10c["funds"]
@@ -337,7 +337,7 @@ class TestIndexModelExport(unittest.TestCase):
         self.assertEqual(len(exported_10d["funds"]), 3)
         self.assertAlmostEqual(by_code_10d["513100"]["target_weight"], 0.30)
         self.assertAlmostEqual(by_code_10d["513500"]["target_weight"], 0.40)
-        self.assertAlmostEqual(by_code_10d["515080"]["target_weight"], 0.30)
+        self.assertAlmostEqual(by_code_10d["512890"]["target_weight"], 0.30)
         self.assertAlmostEqual(
             sum(item["target_weight"] for item in exported_10d["funds"]), 1.0, places=6
         )
@@ -504,8 +504,8 @@ class TestModelsCli(unittest.TestCase):
             # 使用指数基金池导出 10c / 10d 并 analyze
             pool_path = ROOT / "data" / "fund_pool.json"
             for model_id, expected_weights in (
-                ("10c", {"513100": 0.25, "513500": 0.35, "515080": 0.25}),
-                ("10d", {"513100": 0.30, "513500": 0.40, "515080": 0.30}),
+                ("10c", {"513100": 0.25, "513500": 0.35, "512890": 0.25}),
+                ("10d", {"513100": 0.30, "513500": 0.40, "512890": 0.30}),
             ):
                 out = Path(tmp) / f"{model_id}_pool.json"
                 proc = self.run_cli(
@@ -543,7 +543,8 @@ class TestModelsCli(unittest.TestCase):
                 )
                 self.assertEqual(analyze_proc.returncode, 0, analyze_proc.stderr)
                 analyzed = json.loads(analyze_proc.stdout)
-                self.assertEqual(analyzed["portfolio"]["as_of"], "2026-12-31")
+                # 海外指数基金 513100/513500 最后净值日为 2026-12-30，组合共同交易日截至 2026-12-30
+                self.assertEqual(analyzed["portfolio"]["as_of"], "2026-12-30")
 
     def test_export_error_cases(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -651,7 +652,7 @@ class TestModelsWeb(unittest.TestCase):
         self.assertTrue(pool_dashboard["model"]["used_pool"])
         self.assertIn("模型组合 10d", pool_dashboard["portfolio"]["name"])
         codes = {row["code"] for row in pool_dashboard["allocation"]["funds"]}
-        self.assertEqual(codes, {"513100", "513500", "515080"})
+        self.assertEqual(codes, {"513100", "513500", "512890"})
 
         status, _, body = self.get("/api/models/export")
         self.assertEqual(status, 400)
