@@ -441,7 +441,7 @@ class TestMissingDataDedupScoring(unittest.TestCase):
         config = load_screening_config()
         nav = load_nav_csv(UNIVERSE_NAV)
         metadata = load_fund_metadata(UNIVERSE_META)
-        self.assertEqual(len(metadata), 25)
+        self.assertEqual(len(metadata), 28)
         first = screen_funds(nav, metadata, config=config, rule="4433")
         second = screen_funds(nav, metadata, config=config, rule="4433")
         first_scores = {
@@ -483,8 +483,8 @@ class TestMissingDataDedupScoring(unittest.TestCase):
         self.assertIn("510300", all_selected_codes)
         for removed_item in removed:
             self.assertNotIn(removed_item["fund_code"], all_selected_codes)
-        self.assertEqual(len(all_result["correlation"]["codes"]), 25)
-        self.assertEqual(len(all_result["correlation"]["matrix"]), 25)
+        self.assertEqual(len(all_result["correlation"]["codes"]), 28)
+        self.assertEqual(len(all_result["correlation"]["matrix"]), 28)
         self.assertEqual(all_result["correlation"]["matrix"][0][0], 1.0)
         # 所有通过原因/被拒原因与得分均在输出中
         for item in first["pass"]:
@@ -740,7 +740,7 @@ class TestScreeningWeb(unittest.TestCase):
         self.assertEqual(status, 200)
         payload = json.loads(body)
         self.assertEqual(set(payload["categories"]), set(CATEGORIES))
-        self.assertEqual(len(payload["correlation"]["codes"]), 25)
+        self.assertEqual(len(payload["correlation"]["codes"]), 28)
 
         status, _, body = self.get("/api/screen?rule=bad")
         self.assertEqual(status, 400)

@@ -565,6 +565,69 @@ FUNDS: list[dict[str, object]] = [
         "_vol": 0.004,
         "_beta": 0.02,
     },
+    {
+        "fund_code": "513100",
+        "name": "示例纳指100ETF",
+        "category": "股票型",
+        "sub_type": "纳斯达克100",
+        "is_index": "true",
+        "tracking_index": "纳斯达克100",
+        "inception_date": "2014-05-15",
+        "scale_billion": 28.0,
+        "fee_rate_pct": 0.65,
+        "manager_name": "林涛",
+        "manager_tenure_years": 6.0,
+        "manager_fund_count": 3,
+        "company": "示例基金公司K",
+        "tracking_error_pct": 1.10,
+        "institutional_holding_pct": 25.0,
+        "turnover_pct": 80.0,
+        "_drift": 0.020,
+        "_vol": 0.080,
+        "_beta": 0.25,
+    },
+    {
+        "fund_code": "513500",
+        "name": "示例标普500ETF",
+        "category": "股票型",
+        "sub_type": "标普500",
+        "is_index": "true",
+        "tracking_index": "标普500",
+        "inception_date": "2013-12-06",
+        "scale_billion": 26.0,
+        "fee_rate_pct": 0.60,
+        "manager_name": "徐帆",
+        "manager_tenure_years": 6.2,
+        "manager_fund_count": 4,
+        "company": "示例基金公司K",
+        "tracking_error_pct": 1.00,
+        "institutional_holding_pct": 30.0,
+        "turnover_pct": 70.0,
+        "_drift": 0.015,
+        "_vol": 0.080,
+        "_beta": 0.20,
+    },
+    {
+        "fund_code": "515080",
+        "name": "示例红利低波ETF",
+        "category": "股票型",
+        "sub_type": "红利低波",
+        "is_index": "true",
+        "tracking_index": "红利低波",
+        "inception_date": "2019-01-18",
+        "scale_billion": 22.0,
+        "fee_rate_pct": 0.50,
+        "manager_name": "乔木",
+        "manager_tenure_years": 5.8,
+        "manager_fund_count": 3,
+        "company": "示例基金公司L",
+        "tracking_error_pct": 0.90,
+        "institutional_holding_pct": 28.0,
+        "turnover_pct": 60.0,
+        "_drift": 0.010,
+        "_vol": 0.080,
+        "_beta": 0.30,
+    },
 ]
 
 
@@ -578,10 +641,32 @@ def business_days(start: date, end: date) -> list[date]:
     return days
 
 
+NEW_MODEL_FUND_CODES = ("513100", "513500", "515080")
+
+
+def _next_nav(item: dict[str, object], nav: float, market_z: float, idio_z: float) -> float:
+    drift = float(item["_drift"])
+    vol = float(item["_vol"])
+    beta = float(item["_beta"])
+    if str(item["category"]) == "货币型":
+        r = drift / 252.0 + 0.00001 * idio_z
+        r = max(r, 0.00001)
+    else:
+        daily_vol = vol / math.sqrt(252.0)
+        factor = beta * market_z + math.sqrt(max(0.0, 1.0 - beta * beta)) * idio_z
+        r = drift / 252.0 + daily_vol * factor
+        r = max(r, -0.08)
+    return nav * (1.0 + r)
+
+
 def generate() -> tuple[list[dict[str, object]], list[tuple[date, str, float]]]:
     rng = random.Random(SEED)
+    # 新增的 3 只 10c/10d 示例标的在独立随机流中生成，保证原有 25 只基金净值完全不变。
+    new_rng = random.Random(SEED + 2026)
     days = business_days(START, END)
     funds = {str(item["fund_code"]): item for item in FUNDS}
+    existing_codes = [code for code in funds if code not in NEW_MODEL_FUND_CODES]
+    new_codes = [code for code in NEW_MODEL_FUND_CODES if code in funds]
     inception = {
         code: date.fromisoformat(str(item["inception_date"])) for code, item in funds.items()
     }
@@ -589,24 +674,20 @@ def generate() -> tuple[list[dict[str, object]], list[tuple[date, str, float]]]:
     rows: list[tuple[date, str, float]] = []
     for day in days:
         market_z = rng.gauss(0.0, 1.0)
-        for code, item in funds.items():
+        for code in existing_codes:
+            item = funds[code]
             idio_z = rng.gauss(0.0, 1.0)
-            if day < inception[code]:
+            if day < inception[code] or day < START:
                 continue
-            if day < START:
+            navs[code] = _next_nav(item, navs[code], market_z, idio_z)
+            rows.append((day, code, round(navs[code], 4)))
+        new_market_z = new_rng.gauss(0.0, 1.0)
+        for code in new_codes:
+            item = funds[code]
+            idio_z = new_rng.gauss(0.0, 1.0)
+            if day < inception[code] or day < START:
                 continue
-            drift = float(item["_drift"])
-            vol = float(item["_vol"])
-            beta = float(item["_beta"])
-            if str(item["category"]) == "货币型":
-                r = drift / 252.0 + 0.00001 * idio_z
-                r = max(r, 0.00001)
-            else:
-                daily_vol = vol / math.sqrt(252.0)
-                factor = beta * market_z + math.sqrt(max(0.0, 1.0 - beta * beta)) * idio_z
-                r = drift / 252.0 + daily_vol * factor
-                r = max(r, -0.08)
-            navs[code] = navs[code] * (1.0 + r)
+            navs[code] = _next_nav(item, navs[code], new_market_z, idio_z)
             rows.append((day, code, round(navs[code], 4)))
     return FUNDS, rows
 

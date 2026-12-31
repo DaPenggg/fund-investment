@@ -155,7 +155,7 @@
               "window": "1y",
               "value": 0.162401,
               "rank": 2,
-              "peer_count": 5,
+              "peer_count": 8,
               "cutoff": 2,
               "fraction": 0.25,
               "passed": true
@@ -164,7 +164,7 @@
               "window": "2y",
               "value": 0.577514,
               "rank": 1,
-              "peer_count": 5,
+              "peer_count": 8,
               "cutoff": 2,
               "fraction": 0.25,
               "passed": true
@@ -173,7 +173,7 @@
               "window": "3y",
               "value": 0.780879,
               "rank": 1,
-              "peer_count": 5,
+              "peer_count": 8,
               "cutoff": 2,
               "fraction": 0.25,
               "passed": true
@@ -182,7 +182,7 @@
               "window": "5y",
               "value": 1.356264,
               "rank": 2,
-              "peer_count": 5,
+              "peer_count": 8,
               "cutoff": 2,
               "fraction": 0.25,
               "passed": true
@@ -191,7 +191,7 @@
               "window": "ytd",
               "value": 0.154268,
               "rank": 2,
-              "peer_count": 5,
+              "peer_count": 8,
               "cutoff": 2,
               "fraction": 0.25,
               "passed": true
@@ -199,9 +199,9 @@
             {
               "window": "6m",
               "value": 0.071175,
-              "rank": 2,
-              "peer_count": 5,
-              "cutoff": 2,
+              "rank": 3,
+              "peer_count": 8,
+              "cutoff": 3,
               "fraction": 0.3333333333333333,
               "passed": true
             },
@@ -209,8 +209,8 @@
               "window": "3m",
               "value": 0.107905,
               "rank": 2,
-              "peer_count": 5,
-              "cutoff": 2,
+              "peer_count": 8,
+              "cutoff": 3,
               "fraction": 0.3333333333333333,
               "passed": true
             }
@@ -220,16 +220,16 @@
           "evaluated_windows": 7
         },
         "status": "pass",
-        "score": 93.75,
+        "score": 95.23,
         "score_components": {
           "sharpe": 100.0,
           "calmar": 100.0,
-          "return_1y": 75.0,
+          "return_1y": 81.8182,
           "max_drawdown": 100.0,
-          "stability": 87.5,
-          "fee_rate_pct": 87.5,
+          "stability": 90.9091,
+          "fee_rate_pct": 86.3636,
           "manager_tenure_years": 100.0,
-          "scale_billion": 87.5,
+          "scale_billion": 90.9091,
           "tracking_error_pct": 100.0
         }
       },
@@ -284,7 +284,7 @@
               "window": "1y",
               "value": 0.329769,
               "rank": 1,
-              "peer_count": 5,
+              "peer_count": 8,
               "cutoff": 2,
               "fraction": 0.25,
               "passed": true
@@ -293,7 +293,7 @@
               "window": "2y",
               "value": 0.4825,
               "rank": 2,
-              "peer_count": 5,
+              "peer_count": 8,
               "cutoff": 2,
               "fraction": 0.25,
               "passed": true
@@ -302,7 +302,7 @@
               "window": "3y",
               "value": 0.535518,
               "rank": 2,
-              "peer_count": 5,
+              "peer_count": 8,
               "cutoff": 2,
               "fraction": 0.25,
               "passed": true
@@ -311,7 +311,7 @@
               "window": "5y",
               "value": 1.418215,
               "rank": 1,
-              "peer_count": 5,
+              "peer_count": 8,
               "cutoff": 2,
               "fraction": 0.25,
               "passed": true
@@ -320,7 +320,7 @@
               "window": "ytd",
               "value": 0.353632,
               "rank": 1,
-              "peer_count": 5,
+              "peer_count": 8,
               "cutoff": 2,
               "fraction": 0.25,
               "passed": true
@@ -329,8 +329,8 @@
               "window": "6m",
               "value": 0.173135,
               "rank": 1,
-              "peer_count": 5,
-              "cutoff": 2,
+              "peer_count": 8,
+              "cutoff": 3,
               "fraction": 0.3333333333333333,
               "passed": true
             },
@@ -338,8 +338,8 @@
               "window": "3m",
               "value": 0.15104,
               "rank": 1,
-              "peer_count": 5,
-              "cutoff": 2,
+              "peer_count": 8,
+              "cutoff": 3,
               "fraction": 0.3333333333333333,
               "passed": true
             }
@@ -349,16 +349,16 @@
           "evaluated_windows": 7
         },
         "status": "pass",
-        "score": 80.26,
+        "score": 82.78,
         "score_components": {
-          "sharpe": 87.5,
-          "calmar": 87.5,
+          "sharpe": 90.9091,
+          "calmar": 90.9091,
           "return_1y": 100.0,
-          "max_drawdown": 75.0,
-          "stability": 75.0,
-          "fee_rate_pct": 37.5,
-          "manager_tenure_years": 87.5,
-          "scale_billion": 25.0
+          "max_drawdown": 81.8182,
+          "stability": 81.8182,
+          "fee_rate_pct": 27.2727,
+          "manager_tenure_years": 90.9091,
+          "scale_billion": 18.1818
         }
       }
     ],

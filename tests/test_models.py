@@ -39,13 +39,15 @@ class TestModelLibrary(unittest.TestCase):
 
     def test_required_models_and_weights(self) -> None:
         models = {model["id"]: model for model in self.library["models"]}
-        self.assertEqual(set(models), {"6a", "6b", "8a", "10a", "10b"})
+        self.assertEqual(set(models), {"6a", "6b", "8a", "10a", "10b", "10c", "10d"})
         expected_weights = {
             "6a": {"股票型": 0.20, "混合型": 0.10, "债券型": 0.60, "货币型": 0.10},
             "6b": {"股票型": 0.15, "混合型": 0.05, "债券型": 0.65, "货币型": 0.15},
             "8a": {"股票型": 0.45, "混合型": 0.10, "债券型": 0.40, "货币型": 0.05},
             "10a": {"股票型": 0.70, "混合型": 0.10, "债券型": 0.15, "货币型": 0.05},
             "10b": {"股票型": 0.65, "混合型": 0.10, "债券型": 0.20, "货币型": 0.05},
+            "10c": {"股票型": 0.85, "混合型": 0.00, "债券型": 0.10, "货币型": 0.05},
+            "10d": {"股票型": 1.00, "混合型": 0.00, "债券型": 0.00, "货币型": 0.00},
         }
         for model_id, weights in expected_weights.items():
             model = models[model_id]
@@ -73,6 +75,32 @@ class TestModelLibrary(unittest.TestCase):
         self.assertEqual(models["8a"]["risk_level"], "平衡")
         self.assertEqual(models["10a"]["risk_level"], "进取")
         self.assertEqual(models["10b"]["risk_level"], "进取")
+        self.assertEqual(models["10c"]["name"], "美股红利·压舱石")
+        self.assertEqual(models["10c"]["risk_level"], "进取")
+        self.assertEqual(models["10c"]["target_annual_return"], 10)
+        self.assertEqual(models["10c"]["horizon"], "3-5年")
+        self.assertEqual(models["10c"]["expected_annual_return"], "8%-10%")
+        self.assertEqual(models["10c"]["expected_volatility"], "15%-18%")
+        self.assertEqual(models["10c"]["expected_max_drawdown"], "20%-28%")
+        self.assertEqual(
+            models["10c"]["sub_allocation"],
+            {"纳斯达克100": 0.25, "标普500": 0.35, "红利低波": 0.25, "债券": 0.10, "货币": 0.05},
+        )
+        self.assertIn("汇率", models["10c"]["description"])
+        self.assertIn("QDII", models["10c"]["description"])
+        self.assertEqual(models["10d"]["name"], "纯三标的进取")
+        self.assertEqual(models["10d"]["risk_level"], "进取")
+        self.assertEqual(models["10d"]["target_annual_return"], 10)
+        self.assertEqual(models["10d"]["horizon"], "5年以上")
+        self.assertEqual(models["10d"]["expected_annual_return"], "9%-12%")
+        self.assertEqual(models["10d"]["expected_volatility"], "18%-22%")
+        self.assertEqual(models["10d"]["expected_max_drawdown"], "30%-40%")
+        self.assertEqual(
+            models["10d"]["sub_allocation"],
+            {"纳斯达克100": 0.30, "标普500": 0.40, "红利低波": 0.30},
+        )
+        self.assertIn("30%+", models["10d"]["description"])
+        self.assertIn("再平衡", models["10d"]["description"])
         # 10a/10b 的股票内部参考占比之和等于股票型类别权重
         self.assertAlmostEqual(
             models["10a"]["sub_allocation"]["宽基指数"]
@@ -122,14 +150,21 @@ class TestModelLibrary(unittest.TestCase):
             validate_model_library(duplicate)
 
     def test_filters(self) -> None:
-        self.assertEqual(len(filter_models(self.library, include_all=True)), 5)
+        self.assertEqual(len(filter_models(self.library, include_all=True)), 7)
         default_ids = [
             model["id"]
             for model in filter_models(
                 self.library, default_targets=(6, 10), include_all=False
             )
         ]
-        self.assertEqual(default_ids, ["6a", "6b", "10a", "10b"])
+        self.assertEqual(default_ids, ["6a", "6b", "10a", "10b", "10c", "10d"])
+        self.assertEqual(
+            [
+                model["id"]
+                for model in filter_models(self.library, target=10)
+            ],
+            ["10a", "10b", "10c", "10d"],
+        )
         self.assertEqual(
             [model["id"] for model in filter_models(self.library, target=8)],
             ["8a"],
@@ -143,7 +178,7 @@ class TestModelLibrary(unittest.TestCase):
                 model["id"]
                 for model in filter_models(self.library, target=10, risk="进取")
             ],
-            ["10a", "10b"],
+            ["10a", "10b", "10c", "10d"],
         )
         self.assertEqual(filter_models(self.library, target=7), [])
         with self.assertRaises(ModelLibraryError):
@@ -214,6 +249,107 @@ class TestModelExport(unittest.TestCase):
             build_model_portfolio(model, nav_data, catalog)
         self.assertIn("货币型", str(ctx.exception))
 
+    def test_10c_10d_sample_nav_export(self) -> None:
+        library = load_model_library()
+        nav_data = load_nav_csv(NAV)
+        portfolio = load_portfolio(PORTFOLIO)
+        catalog = [
+            {"code": f.code, "name": f.name, "category": f.category}
+            for f in portfolio.funds
+        ]
+        model_10c = get_model("10c", library)
+        exported_10c = build_model_portfolio(model_10c, nav_data, catalog)
+        self.assertAlmostEqual(
+            sum(item["target_weight"] for item in exported_10c["funds"]), 1.0
+        )
+        cat_10c = {"股票型": 0.0, "混合型": 0.0, "债券型": 0.0, "货币型": 0.0}
+        for item in exported_10c["funds"]:
+            cat_10c[item["category"]] += item["target_weight"]
+        self.assertAlmostEqual(cat_10c["股票型"], 0.85, places=6)
+        self.assertAlmostEqual(cat_10c["混合型"], 0.0, places=6)
+        self.assertAlmostEqual(cat_10c["债券型"], 0.10, places=6)
+        self.assertAlmostEqual(cat_10c["货币型"], 0.05, places=6)
+        self.assertTrue(any("未提供基金池" in w for w in exported_10c["warnings"]))
+        self.assertEqual(exported_10c["sub_allocation"]["纳斯达克100"], 0.25)
+
+        model_10d = get_model("10d", library)
+        exported_10d = build_model_portfolio(model_10d, nav_data, catalog)
+        self.assertAlmostEqual(
+            sum(item["target_weight"] for item in exported_10d["funds"]), 1.0
+        )
+        self.assertTrue(
+            all(item["category"] == "股票型" for item in exported_10d["funds"])
+        )
+        self.assertEqual(len(exported_10d["funds"]), 2)
+
+    def test_sub_allocation_pool_mapping_and_fallback(self) -> None:
+        from fund_portfolio.screening import (
+            build_fund_pool,
+            load_fund_pool,
+            run_default_screening,
+        )
+
+        library = load_model_library()
+        pool_all = build_fund_pool(run_default_screening(rule="all"))
+        stock_codes = {
+            item["fund_code"] for item in pool_all["categories"]["股票型"]
+        }
+        self.assertTrue({"513100", "513500", "515080"}.issubset(stock_codes))
+
+        exported_10c = export_model_portfolio(
+            "10c", pool_data=pool_all, library=library
+        )
+        by_code = {item["code"]: item for item in exported_10c["funds"]}
+        self.assertAlmostEqual(by_code["513100"]["target_weight"], 0.25)
+        self.assertAlmostEqual(by_code["513500"]["target_weight"], 0.35)
+        self.assertAlmostEqual(by_code["515080"]["target_weight"], 0.25)
+        bond_total = sum(
+            item["target_weight"]
+            for item in exported_10c["funds"]
+            if item["category"] == "债券型"
+        )
+        money_total = sum(
+            item["target_weight"]
+            for item in exported_10c["funds"]
+            if item["category"] == "货币型"
+        )
+        self.assertAlmostEqual(bond_total, 0.10, places=6)
+        self.assertAlmostEqual(money_total, 0.05, places=6)
+        self.assertAlmostEqual(
+            sum(item["target_weight"] for item in exported_10c["funds"]), 1.0, places=6
+        )
+
+        exported_10d = export_model_portfolio(
+            "10d", pool_data=pool_all, library=library
+        )
+        by_code_10d = {item["code"]: item for item in exported_10d["funds"]}
+        self.assertEqual(len(exported_10d["funds"]), 3)
+        self.assertAlmostEqual(by_code_10d["513100"]["target_weight"], 0.30)
+        self.assertAlmostEqual(by_code_10d["513500"]["target_weight"], 0.40)
+        self.assertAlmostEqual(by_code_10d["515080"]["target_weight"], 0.30)
+        self.assertAlmostEqual(
+            sum(item["target_weight"] for item in exported_10d["funds"]), 1.0, places=6
+        )
+
+        # 默认 4433 严选基金池不含美股/红利子类时按类别回退并给出提示
+        strict_pool = load_fund_pool(ROOT / "data" / "fund_pool.json")
+        fallback = export_model_portfolio(
+            "10c", pool_data=strict_pool, library=library
+        )
+        self.assertAlmostEqual(
+            sum(item["target_weight"] for item in fallback["funds"]), 1.0, places=6
+        )
+        self.assertTrue(
+            any("基金池未包含子类" in warning for warning in fallback["warnings"])
+        )
+        fallback_10d = export_model_portfolio(
+            "10d", pool_data=strict_pool, library=library
+        )
+        self.assertAlmostEqual(
+            sum(item["target_weight"] for item in fallback_10d["funds"]), 1.0, places=6
+        )
+        self.assertTrue(fallback_10d["warnings"])
+
 
 class TestModelsCli(unittest.TestCase):
     def run_cli(self, *args: str) -> subprocess.CompletedProcess[str]:
@@ -230,12 +366,16 @@ class TestModelsCli(unittest.TestCase):
         payload = json.loads(proc.stdout)
         self.assertEqual(
             [model["id"] for model in payload["models"]],
-            ["6a", "6b", "10a", "10b"],
+            ["6a", "6b", "10a", "10b", "10c", "10d"],
         )
         self.assertIn("不构成", payload["disclaimer"])
         self.assertTrue(payload["placeholder_note"])
 
-        for target, expected in (("6", {"6a", "6b"}), ("8", {"8a"}), ("10", {"10a", "10b"})):
+        for target, expected in (
+            ("6", {"6a", "6b"}),
+            ("8", {"8a"}),
+            ("10", {"10a", "10b", "10c", "10d"}),
+        ):
             result = self.run_cli("--target", target, "--json")
             self.assertEqual(result.returncode, 0, result.stderr)
             ids = {model["id"] for model in json.loads(result.stdout)["models"]}
@@ -245,8 +385,25 @@ class TestModelsCli(unittest.TestCase):
         self.assertEqual([m["id"] for m in json.loads(result.stdout)["models"]], ["6a"])
         result = self.run_cli("--target", "10", "--risk", "进取", "--json")
         self.assertEqual(
-            {m["id"] for m in json.loads(result.stdout)["models"]}, {"10a", "10b"}
+            {m["id"] for m in json.loads(result.stdout)["models"]},
+            {"10a", "10b", "10c", "10d"},
         )
+        target10_text = self.run_cli("--target", "10")
+        self.assertEqual(target10_text.returncode, 0, target10_text.stderr)
+        for expected in (
+            "10a",
+            "10b",
+            "10c",
+            "美股红利·压舱石",
+            "10d",
+            "纯三标的进取",
+            "纳斯达克100 25.00%",
+            "标普500 35.00%",
+            "红利低波 25.00%",
+            "预期波动: 15%-18%",
+            "预期最大回撤: 20%-28%",
+        ):
+            self.assertIn(expected, target10_text.stdout)
 
         text_proc = self.run_cli()
         self.assertEqual(text_proc.returncode, 0, text_proc.stderr)
@@ -323,6 +480,80 @@ class TestModelsCli(unittest.TestCase):
                 sum(item["target_weight"] for item in exported["funds"]), 1.0
             )
 
+            # 10c / 10d 导出（sample_nav 按类别映射）并可直接 analyze
+            for model_id in ("10c", "10d"):
+                out_path = Path(tmp) / f"{model_id}.json"
+                model_proc = self.run_cli(
+                    "--export",
+                    model_id,
+                    "--nav",
+                    str(NAV),
+                    "--out",
+                    str(out_path),
+                    "--json",
+                )
+                self.assertEqual(model_proc.returncode, 0, model_proc.stderr)
+                payload = json.loads(model_proc.stdout)
+                self.assertEqual(payload["model_id"], model_id)
+                self.assertAlmostEqual(
+                    sum(item["target_weight"] for item in payload["funds"]), 1.0
+                )
+                self.assertTrue(all(item["target_weight"] > 0 for item in payload["funds"]))
+                analyze_model = subprocess.run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "fund_portfolio",
+                        "analyze",
+                        "--portfolio",
+                        str(out_path),
+                        "--nav",
+                        str(NAV),
+                        "--json",
+                    ],
+                    cwd=ROOT,
+                    text=True,
+                    capture_output=True,
+                )
+                self.assertEqual(analyze_model.returncode, 0, analyze_model.stderr)
+                analyzed = json.loads(analyze_model.stdout)
+                self.assertIn(f"模型组合 {model_id}", analyzed["portfolio"]["name"])
+
+            # 10c 使用基金池（无对应子类时按股票型类别回退）并可 analyze
+            pool_10c_path = Path(tmp) / "10c_pool.json"
+            pool_proc = self.run_cli(
+                "--export",
+                "10c",
+                "--pool",
+                str(ROOT / "data" / "fund_pool.json"),
+                "--out",
+                str(pool_10c_path),
+                "--json",
+            )
+            self.assertEqual(pool_proc.returncode, 0, pool_proc.stderr)
+            pool_10c = json.loads(pool_proc.stdout)
+            self.assertAlmostEqual(
+                sum(item["target_weight"] for item in pool_10c["funds"]), 1.0
+            )
+            self.assertTrue(any("基金池未包含子类" in w for w in pool_10c["warnings"]))
+            analyze_pool = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "fund_portfolio",
+                    "analyze",
+                    "--portfolio",
+                    str(pool_10c_path),
+                    "--nav",
+                    str(ROOT / "data" / "fund_universe_nav.csv"),
+                    "--json",
+                ],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(analyze_pool.returncode, 0, analyze_pool.stderr)
+
     def test_export_error_cases(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             missing_nav = Path(tmp) / "subset_nav.csv"
@@ -393,7 +624,13 @@ class TestModelsWeb(unittest.TestCase):
 
         status, _, body = self.get("/api/models")
         self.assertEqual(status, 200)
-        self.assertEqual(len(json.loads(body)["models"]), 5)
+        self.assertEqual(len(json.loads(body)["models"]), 7)
+        status, _, body = self.get("/api/models?target=10")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            {m["id"] for m in json.loads(body)["models"]},
+            {"10a", "10b", "10c", "10d"},
+        )
         from urllib.parse import quote
 
         status, _, body = self.get("/api/models?target=8&risk=" + quote("平衡"))
@@ -420,6 +657,32 @@ class TestModelsWeb(unittest.TestCase):
         self.assertIn("模型组合 10a", dashboard["portfolio"]["name"])
         self.assertEqual(len(dashboard["allocation"]["funds"]), 5)
 
+        status, _, body = self.get("/api/models/export?id=10c&format=dashboard")
+        self.assertEqual(status, 200)
+        dashboard_10c = json.loads(body)
+        self.assertEqual(dashboard_10c["model"]["id"], "10c")
+        self.assertIn("模型组合 10c", dashboard_10c["portfolio"]["name"])
+        self.assertEqual(len(dashboard_10c["allocation"]["funds"]), 4)
+        self.assertEqual(
+            dashboard_10c["model"]["exported_portfolio"]["sub_allocation"]["纳斯达克100"],
+            0.25,
+        )
+
+        status, _, body = self.get("/api/models/export?id=10d")
+        self.assertEqual(status, 200)
+        exported_10d = json.loads(body)
+        self.assertEqual(exported_10d["model_id"], "10d")
+        self.assertEqual(len(exported_10d["funds"]), 2)
+        self.assertAlmostEqual(
+            sum(f["target_weight"] for f in exported_10d["funds"]), 1.0
+        )
+
+        status, _, body = self.get("/api/models/export?id=10c&pool=1&format=dashboard")
+        self.assertEqual(status, 200)
+        pool_dashboard = json.loads(body)
+        self.assertEqual(pool_dashboard["model"]["id"], "10c")
+        self.assertTrue(pool_dashboard["model"]["used_pool"])
+
         status, _, body = self.get("/api/models/export")
         self.assertEqual(status, 400)
         self.assertIn("error", json.loads(body))
@@ -436,6 +699,11 @@ class TestModelsWeb(unittest.TestCase):
             "models-grid",
             "稳健固收+",
             "核心卫星（A股为主）",
+            "美股红利·压舱石",
+            "纯三标的进取",
+            "纳斯达克100",
+            "标普500",
+            "红利低波",
             "载入此组合",
         ):
             self.assertIn(expected, body)

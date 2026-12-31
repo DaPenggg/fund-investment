@@ -42,7 +42,7 @@
 - **投研报告 `report`**：一键生成 Markdown 报告（配置、类别分布、绩效、相关性、分散度提示、再平衡建议）。
 - **Web 仪表盘 `serve`**：标准库 `ThreadingHTTPServer` 提供本地单页仪表盘与 JSON/Markdown 接口，内联 CSS/JS、无外部 CDN、离线可用。
 - **自我进化 `evolve`**：可审计决策账本、5/20/60 交易日前瞻评分、regime 识别、lessons 隔离区与证据门控、策略基因遗传进化、Meta-evolution（进化机制自身进化）、版本晋升/回滚与 Markdown 报告。
-- **模型组合推荐 `models`**：内置目标年化 6%（6a/6b）、8%（8a 平衡档）、10%（10a/10b）共 5 套模型，支持按目标收益/风险筛选、导出可直接分析/再平衡的组合配置；Web 仪表盘可直接载入模型组合。
+- **模型组合推荐 `models`**：内置目标年化 6%（6a/6b）、8%（8a 平衡档）、10%（10a/10b/10c/10d，含美股红利与纯三标的进取）共 7 套模型，支持按目标收益/风险筛选、导出可直接分析/再平衡的组合配置；Web 仪表盘可直接载入模型组合。
 - **基金筛选 / 基金池 `screen`**：硬性门槛、4433 / 4433 严选同类排名、综合打分、相关性去重与 `fund_pool.json` 导出；支持 `models --export --pool` 与 Web「选基 / 基金池」界面。
 - **机器可读输出**：所有子命令支持 `--json`（`evolve` 部分子命令支持）。
 - **零第三方依赖**：仅使用 Python 3.10+ 标准库，可离线运行。
@@ -307,7 +307,7 @@ curl 'http://127.0.0.1:8765/api/models/export?id=6a&pool=1'
 
 完整方法论、字段说明、规则配置与复核纪律见 [docs/fund-selection.md](docs/fund-selection.md)。核心链路是**先资产配置（模型组合）→ 再同类选基（4433 排名 + 硬性门槛 + 综合打分）→ 组合层相关性去重 → 模型组合按基金池生成配置**。
 
-- **合成示例基金池**：`data/fund_metadata.csv`（25 只合成基金，四类：股票型 9 / 混合型 4 / 债券型 8 / 货币型 4；含故意淘汰样本：规模过小/过大、成立不足 3 年、经理年限短、在管基金过多、跟踪误差大、高费率、机构持有过高、回撤大等）与 `data/fund_universe_nav.csv`（约 5 年日频 31,947 行，约 812KB，随机种子固定，可重复生成）；脚本为 `scripts/generate_fund_universe.py`。**数据为合成示例，非真实基金净值，不构成投资建议。**
+- **合成示例基金池**：`data/fund_metadata.csv`（28 只合成基金，四类：股票型 12 / 混合型 4 / 债券型 8 / 货币型 4；含故意淘汰样本：规模过小/过大、成立不足 3 年、经理年限短、在管基金过多、跟踪误差大、高费率、机构持有过高、回撤大等，以及 10c/10d 对应的合成示例标的 513100 纳指100ETF、513500 标普500ETF、515080 红利低波ETF）与 `data/fund_universe_nav.csv`（约 5 年日频 35,856 行，约 911KB，随机种子固定，可重复生成）；脚本为 `scripts/generate_fund_universe.py`。**数据为合成示例，非真实基金净值，不构成投资建议。**
 - **硬性门槛（`data/screening_config.json` 可配置）**：成立满 3 年、历史净值 ≥ 750 个交易日；一般规模 2–50 亿（货币 20–500 亿）；指数基金跟踪误差 ≤ 2%、费率 ≤ 0.8%、折溢价约束（字段存在时）；主动权益/混合经理任职 ≥ 5 年、在管 ≤ 10 只、最大回撤/夏普不差于同类中位数或阈值；债券优先纯债/中短债、最大回撤 ≤ 8%、机构持有 ≤ 80%、费率 ≤ 0.8%；货币规模 ≥ 20 亿、费率 ≤ 0.5%、回撤约束。
 - **4433 法则 / 4433 严选**：先通过硬门槛的同类别基金池内排名；`1y/2y/3y/5y/YTD` 前 1/4，`6m/3m` 前 1/3（名次截止 `ceil(peer_count × fraction)`，至少 1）；缺窗口数据时跳过该窗口并记录说明，不崩溃。`4433_strict` 额外要求经理任职 ≥ 5 年、规模 2–50 亿；`all` 仅做硬门槛。
 - **综合打分与去重**：夏普、Calmar、近 1 年收益、最大回撤、稳定性、费率、经理年限、规模、跟踪误差按同类百分位加权（权重可配置，债券子类型偏好有加分）；同类别内相关系数 > 0.85 时保留综合得分更高者并记录原因。
@@ -340,6 +340,8 @@ Web 入口：仪表盘新增「选基 / 基金池」区块，可按类别与规�
 | 8% | `8a` | 平衡配置 | 平衡 | 45% | 10% | 40% | 5% | 7%-8.5% | 11%-13% | 12%-16% | 3-5 年 |
 | 10% | `10a` | 核心卫星（A股为主） | 进取 | 70% | 10% | 15% | 5% | 8.5%-11% | 15%-18% | 20%-25% | 5 年以上 |
 | 10% | `10b` | 全球分散 | 进取 | 65% | 10% | 20% | 5% | 8%-10% | 13%-16% | 15%-20% | 5 年以上 |
+| 10% | `10c` | 美股红利·压舱石 | 进取 | 85% | 0% | 10% | 5% | 8%-10% | 15%-18% | 20%-28% | 3-5 年 |
+| 10% | `10d` | 纯三标的进取 | 进取 | 100% | 0% | 0% | 0% | 9%-12% | 18%-22% | 30%-40% | 5 年以上 |
 
 说明（子类参考占比见 `data/model_portfolios.json`）：
 
@@ -348,11 +350,14 @@ Web 入口：仪表盘新增「选基 / 基金池」区块，可按类别与规�
 - `8a` 平衡配置：股债相对均衡，权益端宽基为主并加入少量行业/主题与海外 QDII 分散。
 - `10a` 核心卫星（A股为主）：股票型 70% 内部参考为 A 股宽基 40%、行业/主题 15%、海外 QDII 15%。
 - `10b` 全球分散：股票型 65% 内部参考为 A 股宽基 35%、海外 20%、行业/主题 10%。
+- `10c` 美股红利·压舱石：纳斯达克100 25% + 标普500 35% + 红利低波 25% 为权益核心，另配 10% 债券 + 5% 货币压舱石降低回撤；纳指与标普500 高重叠，均为美元资产，存在汇率与 QDII 溢价/限购风险。
+- `10d` 纯三标的进取：纳斯达克100 30% + 标普500 40% + 红利低波 30%，纯权益三标的组合，长期收益潜力高但波动/回撤大，需能承受 30%+ 回撤并长期持有；纳指与标普500 重叠度高，需按年再平衡。
 
 ### 设计思路
 
-- **目标收益倒推 + 风险预算**：先按目标年化收益（6%/8%/10%）与可承受回撤确定股/混/债/货的类别权重，再用子类参考占比（宽基/行业主题/海外/纯债/中短债/偏债混合/货币）细化风险来源。
-- **分散约束**：模型层面单一类别权重 ≤70%（如 10a 股票型 70%）；具体选基时单一基金目标权重建议 ≤35%，同一类别内多只基金等权或按基金池评分分配，避免单只基金主导组合。
+- **目标收益倒推 + 风险预算**：先按目标年化收益（6%/8%/10%）与可承受回撤确定股/混/债/货的类别权重，再用子类参考占比（宽基/行业主题/海外/纯债/中短债/偏债混合/货币，以及 10c/10d 的纳指100/标普500/红利低波）细化风险来源。
+- **分散约束**：模型层面单一类别权重 ≤70%（如 10a 股票型 70%）；具体选基时单一基金目标权重建议 ≤35%，同一类别内多只基金等权或按基金池评分分配，避免单只基金主导组合。`10c` 标普500 35% 与 `10d` 标普500 40% 为三标的模型的明确子类设计；基金池按子类匹配（纳指100/标普500/红利低波）时按模型子类权重分配，缺失对应标的时按股票型类别回退并给出提示。
+- **美股 + 红利的历史与风险**：美股与红利低波长期历史年化收益较高，但估值处于高位时回撤可能很大，且存在汇率波动、QDII 溢价/限购、纳指与标普500 高重叠等问题；10c/10d 预期收益/波动/回撤均为基于长期假设的区间估计，不保证未来表现；建议至少每年检查并按目标再平衡。
 - **再平衡纪律**：模型导出后可直接用 `analyze` / `rebalance` 计算当前权重偏差与买卖金额；建议定期检查并按目标权重再平衡，控制交易成本与风格漂移。
 - **免责声明**：模型仅用于研究与资产配置参考，不构成投资建议；预期收益/波动/回撤是基于长期假设的区间估计，不保证未来表现。
 
@@ -369,6 +374,8 @@ python3 -m fund_portfolio models --target 6 --json
 # 导出模型为可被 analyze/rebalance 直接使用的 portfolio JSON
 python3 -m fund_portfolio models --export 6a --nav data/sample_nav.csv --out data/models/6a.json
 python3 -m fund_portfolio models --export 10a --nav data/sample_nav.csv --out data/models/10a.json --json
+python3 -m fund_portfolio models --export 10c --nav data/sample_nav.csv --out data/models/10c.json
+python3 -m fund_portfolio models --export 10d --pool data/fund_pool.json --out data/models/10d_pool.json
 
 # 用现有命令分析/再平衡导出的组合
 python3 -m fund_portfolio analyze --portfolio data/models/6a.json --nav data/sample_nav.csv
@@ -529,8 +536,8 @@ fund-investment/
 ├── data/
 │   ├── sample_portfolio.json        # 示例组合（5 只基金，权重合计 100%）
 │   ├── sample_nav.csv               # 合成的 2 年日频样本净值
-│   ├── model_portfolios.json        # 6%/8%/10% 模型组合库（5 套资产配置模板）
-│   ├── fund_metadata.csv            # 25 只合成基金元数据（四类，含淘汰样本）
+│   ├── model_portfolios.json        # 6%/8%/10% 模型组合库（7 套资产配置模板）
+│   ├── fund_metadata.csv            # 28 只合成基金元数据（四类，含淘汰样本与 10c/10d 标的）
 │   ├── fund_universe_nav.csv        # 合成的 5 年日频基金池净值
 │   ├── screening_config.json        # 选基规则、门控阈值、打分权重与相关性配置
 │   └── fund_pool.json               # 4433 严选示例基金池（由 screen --out 生成）
@@ -603,8 +610,8 @@ MVP、Web 仪表盘、自我进化（RSI）研究引擎、模型组合推荐与�
 - 示例数据：`data/sample_portfolio.json`、`data/sample_nav.csv`（确定性合成，2 年日频）
 - RSI 演示产物：`evolution_demo/`（含账本、lessons、v0/v1 版本、`evolution_report.md`）
 - 文档：[docs/rsi-research.md](docs/rsi-research.md)、[docs/rsi-architecture.md](docs/rsi-architecture.md)
-- 模型组合：`data/model_portfolios.json`（5 套模型：6a/6b/8a/10a/10b），支持 CLI 筛选/导出、基金池优选与 Web 筛选/载入
-- 基金池与选基：`fund_portfolio/screening.py` + `data/fund_metadata.csv`（25 只合成基金）+ `data/fund_universe_nav.csv`（5 年日频）+ `data/screening_config.json`，支持 4433/4433 严选、相关性去重、`models --export --pool` 与 Web `/api/screen`
-- 测试：`python3 -m unittest discover -s tests -v`，共 120 项测试全部通过（含 56 项原有测试、34 项进化引擎测试、10 项模型组合测试与 20 项基金筛选测试）
+- 模型组合：`data/model_portfolios.json`（7 套模型：6a/6b/8a/10a/10b/10c/10d），支持 CLI 筛选/导出、基金池优选、子类目标映射与 Web 筛选/载入
+- 基金池与选基：`fund_portfolio/screening.py` + `data/fund_metadata.csv`（28 只合成基金）+ `data/fund_universe_nav.csv`（5 年日频）+ `data/screening_config.json`，支持 4433/4433 严选、相关性去重、`models --export --pool` 与 Web `/api/screen`
+- 测试：`python3 -m unittest discover -s tests -v`，共 122 项测试全部通过（含 56 项原有测试、34 项进化引擎测试、12 项模型组合测试与 20 项基金筛选测试）
 - 入口：`python3 -m fund_portfolio {analyze,rebalance,report,serve,evolve,models,screen} ...`
 - 后续可迭代：持仓穿透与行业分布、定投/再平衡回测、数据源插件、把选基规则参数接入 RSI 证据门控进化。

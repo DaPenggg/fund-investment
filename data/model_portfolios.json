@@ -219,6 +219,88 @@
         "债券型": "纯债与中短债基金",
         "货币型": "货币市场基金"
       }
+    },
+    {
+      "id": "10c",
+      "name": "美股红利·压舱石",
+      "target_annual_return": 10,
+      "risk_level": "进取",
+      "category_weights": {
+        "股票型": 0.85,
+        "混合型": 0.0,
+        "债券型": 0.1,
+        "货币型": 0.05
+      },
+      "sub_allocation": {
+        "纳斯达克100": 0.25,
+        "标普500": 0.35,
+        "红利低波": 0.25,
+        "债券": 0.1,
+        "货币": 0.05
+      },
+      "expected_annual_return": "8%-10%",
+      "expected_annual_return_range": {
+        "min": 8,
+        "max": 10
+      },
+      "expected_volatility": "15%-18%",
+      "expected_volatility_range": {
+        "min": 15,
+        "max": 18
+      },
+      "expected_max_drawdown": "20%-28%",
+      "expected_max_drawdown_range": {
+        "min": 20,
+        "max": 28
+      },
+      "horizon": "3-5年",
+      "description": "纳斯达克100、标普500、红利低波三标的为权益核心，另配 10% 债券 + 5% 货币作为压舱石，降低回撤；注意纳指与标普500 高重叠，均为美元资产，存在汇率与 QDII 溢价/限购风险。",
+      "fund_type_hints": {
+        "股票型": "纳斯达克100约25%、标普500约35%、红利低波约25%（QDII/ETF，注意溢价与限购）",
+        "混合型": "本模型不配置混合型基金（0%）",
+        "债券型": "纯债/中短债基金约10%，作为压舱石",
+        "货币型": "货币市场基金约5%"
+      }
+    },
+    {
+      "id": "10d",
+      "name": "纯三标的进取",
+      "target_annual_return": 10,
+      "risk_level": "进取",
+      "category_weights": {
+        "股票型": 1.0,
+        "混合型": 0.0,
+        "债券型": 0.0,
+        "货币型": 0.0
+      },
+      "sub_allocation": {
+        "纳斯达克100": 0.3,
+        "标普500": 0.4,
+        "红利低波": 0.3
+      },
+      "expected_annual_return": "9%-12%",
+      "expected_annual_return_range": {
+        "min": 9,
+        "max": 12
+      },
+      "expected_volatility": "18%-22%",
+      "expected_volatility_range": {
+        "min": 18,
+        "max": 22
+      },
+      "expected_max_drawdown": "30%-40%",
+      "expected_max_drawdown_range": {
+        "min": 30,
+        "max": 40
+      },
+      "horizon": "5年以上",
+      "description": "纯权益三标的组合（纳斯达克100、标普500、红利低波），长期收益潜力高但波动/回撤大，需能承受 30%+ 回撤并长期持有；纳指与标普500 重叠度高，需按年再平衡。",
+      "fund_type_hints": {
+        "股票型": "纳斯达克100约30%、标普500约40%、红利低波约30%，纯权益三标的",
+        "混合型": "本模型不配置混合型基金（0%）",
+        "债券型": "本模型不配置债券型基金（0%）",
+        "货币型": "本模型不配置货币型基金（0%）"
+      }
     }
   ]
 }
