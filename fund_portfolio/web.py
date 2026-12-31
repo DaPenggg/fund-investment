@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from .analysis import analyze_portfolio
-from .data import align_nav_series
+from .data import align_nav_series, load_nav_csv
 from .metrics import portfolio_nav_from_returns, returns_from_navs
 from .model_portfolios import (
     ModelLibraryError,
@@ -23,6 +23,13 @@ from .model_portfolios import (
 from .models import Fund, NavSeries, Portfolio
 from .rebalance import rebalance_portfolio
 from .report import build_markdown_report
+from .screening import (
+    CATEGORIES as SCREEN_CATEGORIES,
+    DEFAULT_NAV_PATH as SCREEN_DEFAULT_NAV_PATH,
+    DEFAULT_RULES as SCREEN_RULES,
+    build_fund_pool,
+    run_default_screening,
+)
 from .templates import render_dashboard_html
 
 DEFAULT_RISK_FREE_RATE = 0.02
@@ -131,6 +138,43 @@ def _portfolio_from_model_dict(data: dict[str, Any]) -> Portfolio:
         funds=funds,
         base_currency=str(data.get("base_currency", "CNY")),
     )
+
+
+def _model_export_context(
+    model_id: str,
+    *,
+    server_nav_data: dict[str, NavSeries],
+    server_portfolio: Portfolio,
+    use_pool: bool,
+    pool_rule: str,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, NavSeries]]:
+    """生成模型组合导出数据，并返回对应可用的 NAV 数据与模型定义。"""
+    library = load_model_library()
+    model = get_model(model_id, library)
+    if use_pool:
+        if pool_rule not in SCREEN_RULES:
+            raise ValueError(f"未知筛选规则: {pool_rule}（支持 {SCREEN_RULES}）")
+        screen_result = run_default_screening(rule=pool_rule)
+        pool_data = build_fund_pool(screen_result)
+        exported = export_model_portfolio(
+            model_id,
+            pool_data=pool_data,
+            nav_data=None,
+            catalog_portfolio=None,
+            total_assets=DEFAULT_MODEL_TOTAL_ASSETS,
+            library=library,
+        )
+        dashboard_nav = load_nav_csv(SCREEN_DEFAULT_NAV_PATH)
+    else:
+        exported = export_model_portfolio(
+            model_id,
+            nav_data=server_nav_data,
+            catalog_portfolio=server_portfolio,
+            total_assets=DEFAULT_MODEL_TOTAL_ASSETS,
+            library=library,
+        )
+        dashboard_nav = server_nav_data
+    return exported, model, dashboard_nav
 
 
 def build_dashboard_data(
@@ -244,6 +288,12 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         "placeholder_note": "",
                         "error": str(exc),
                     }
+                try:
+                    initial_data["screening"] = run_default_screening(
+                        rule="4433_strict"
+                    )
+                except (ValueError, OSError) as exc:
+                    initial_data["screening"] = {"error": str(exc)}
                 html = render_dashboard_html(initial_data)
                 self._send_bytes(
                     HTTPStatus.OK, html.encode("utf-8"), "text/html; charset=utf-8"
@@ -252,12 +302,46 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
 
             if path == "/api/dashboard":
                 risk_free_rate, cash = parse_dashboard_params(params)
-                data = build_dashboard_data(
-                    self.server.portfolio,
-                    self.server.nav_data,
-                    risk_free_rate,
-                    cash,
-                )
+                model_id = params.get("model_id", [""])[-1].strip()
+                if model_id:
+                    use_pool_raw = params.get(
+                        "use_pool", params.get("pool", ["0"])
+                    )[-1].strip().lower()
+                    use_pool = use_pool_raw in ("1", "true", "yes", "pool", "use")
+                    pool_rule = params.get("pool_rule", ["4433_strict"])[-1].strip()
+                    try:
+                        exported, model, dashboard_nav = _model_export_context(
+                            model_id,
+                            server_nav_data=self.server.nav_data,
+                            server_portfolio=self.server.portfolio,
+                            use_pool=use_pool,
+                            pool_rule=pool_rule,
+                        )
+                    except ModelLibraryError as exc:
+                        self._send_error_json(HTTPStatus.NOT_FOUND, str(exc))
+                        return
+                    model_portfolio = _portfolio_from_model_dict(exported)
+                    data = build_dashboard_data(
+                        model_portfolio,
+                        dashboard_nav,
+                        risk_free_rate,
+                        cash,
+                    )
+                    data["model"] = {
+                        "id": model["id"],
+                        "name": model["name"],
+                        "target_annual_return": model["target_annual_return"],
+                        "risk_level": model["risk_level"],
+                        "used_pool": use_pool,
+                        "exported_portfolio": exported,
+                    }
+                else:
+                    data = build_dashboard_data(
+                        self.server.portfolio,
+                        self.server.nav_data,
+                        risk_free_rate,
+                        cash,
+                    )
                 self._send_json(HTTPStatus.OK, data)
                 return
 
@@ -267,23 +351,37 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, payload)
                 return
 
+            if path == "/api/screen":
+                category = params.get("category", [""])[-1].strip() or None
+                if category is not None and category not in SCREEN_CATEGORIES:
+                    raise ValueError(
+                        f"未知基金类别: {category}（支持 {SCREEN_CATEGORIES}）"
+                    )
+                rule = params.get("rule", ["4433_strict"])[-1].strip()
+                if rule not in SCREEN_RULES:
+                    raise ValueError(f"未知筛选规则: {rule}（支持 {SCREEN_RULES}）")
+                result = run_default_screening(category=category, rule=rule)
+                self._send_json(HTTPStatus.OK, result)
+                return
+
             if path == "/api/models/export":
                 model_id = params.get("id", [""])[-1].strip()
                 if not model_id:
                     raise ValueError("缺少参数 id（模型组合 id，如 6a）")
-                library = load_model_library()
+                use_pool_raw = params.get("pool", ["0"])[-1].strip().lower()
+                use_pool = use_pool_raw in ("1", "true", "yes", "pool", "use")
+                pool_rule = params.get("pool_rule", ["4433_strict"])[-1].strip()
                 try:
-                    model = get_model(model_id, library)
+                    exported, model, dashboard_nav = _model_export_context(
+                        model_id,
+                        server_nav_data=self.server.nav_data,
+                        server_portfolio=self.server.portfolio,
+                        use_pool=use_pool,
+                        pool_rule=pool_rule,
+                    )
                 except ModelLibraryError as exc:
                     self._send_error_json(HTTPStatus.NOT_FOUND, str(exc))
                     return
-                exported = export_model_portfolio(
-                    model_id,
-                    nav_data=self.server.nav_data,
-                    catalog_portfolio=self.server.portfolio,
-                    total_assets=DEFAULT_MODEL_TOTAL_ASSETS,
-                    library=library,
-                )
                 fmt = params.get("format", ["portfolio"])[-1].strip().lower()
                 dashboard_flag = params.get("dashboard", ["0"])[-1].strip().lower()
                 if fmt == "dashboard" or dashboard_flag in ("1", "true", "yes"):
@@ -291,7 +389,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     model_portfolio = _portfolio_from_model_dict(exported)
                     dashboard = build_dashboard_data(
                         model_portfolio,
-                        self.server.nav_data,
+                        dashboard_nav,
                         risk_free_rate,
                         cash,
                     )
@@ -300,6 +398,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         "name": model["name"],
                         "target_annual_return": model["target_annual_return"],
                         "risk_level": model["risk_level"],
+                        "used_pool": use_pool,
                         "exported_portfolio": exported,
                     }
                     self._send_json(HTTPStatus.OK, dashboard)

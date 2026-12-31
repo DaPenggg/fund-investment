@@ -11,6 +11,7 @@ from typing import Any, Mapping, Sequence
 
 from .data import load_nav_csv, load_portfolio
 from .models import NavSeries, Portfolio
+from .screening import load_fund_pool
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_LIBRARY_PATH = ROOT / "data" / "model_portfolios.json"
@@ -21,6 +22,7 @@ RISK_LEVELS = ("保守", "稳健", "平衡", "进取")
 REQUIRED_TARGETS = (6, 8, 10)
 DEFAULT_EXPORT_TARGETS = (6, 10)
 TOTAL_ASSETS_DEFAULT = 100000.0
+MAX_SINGLE_FUND_WEIGHT = 0.35
 
 # 风险等级与目标年化收益的合理映射约束（用于校验模型库）
 ALLOWED_RISK_BY_TARGET: dict[int, tuple[str, ...]] = {
@@ -345,6 +347,165 @@ def build_model_portfolio(
     }
 
 
+def _allocate_category_weights(
+    category_weight: float,
+    candidates: Sequence[Mapping[str, Any]],
+    cap: float = MAX_SINGLE_FUND_WEIGHT,
+) -> tuple[list[float], list[str]]:
+    """类别内按综合得分加权分配，并尽量满足单一基金 <= cap 的上限。"""
+    count = len(candidates)
+    warnings: list[str] = []
+    if count == 0:
+        return [], warnings
+    scores = []
+    for item in candidates:
+        try:
+            score = max(0.0, float(item.get("score", 0.0)))
+        except (TypeError, ValueError):
+            score = 0.0
+        scores.append(score)
+    if count == 1:
+        return [category_weight], warnings
+    if category_weight > count * cap + 1e-12:
+        equal = category_weight / count
+        if equal > cap + 1e-12:
+            warnings.append(
+                f"类别可用基金仅 {count} 只，单只基金权重 {equal:.2%} 无法压到 {cap:.0%} 以下"
+            )
+        return [equal] * count, warnings
+    if sum(scores) <= 0:
+        scores = [1.0] * count
+    weights = [0.0] * count
+    remaining = category_weight
+    active = set(range(count))
+    while active:
+        total_score = sum(max(scores[i], 1e-12) for i in active)
+        raw = {
+            i: remaining * max(scores[i], 1e-12) / total_score for i in active
+        }
+        over = [i for i in active if raw[i] > cap + 1e-12]
+        if not over:
+            for i in active:
+                weights[i] = raw[i]
+            break
+        for i in over:
+            weights[i] = cap
+            remaining -= cap
+            active.remove(i)
+        if remaining <= 1e-12:
+            break
+    total = sum(weights)
+    if total > 0:
+        weights = [value * category_weight / total for value in weights]
+    return weights, warnings
+
+
+def build_model_portfolio_from_pool(
+    model: Mapping[str, Any],
+    pool: Mapping[str, Any],
+    *,
+    nav_data: Mapping[str, NavSeries] | None = None,
+    total_assets: float = TOTAL_ASSETS_DEFAULT,
+    disclaimer: str = "",
+    placeholder_note: str = "",
+    max_single_fund_weight: float = MAX_SINGLE_FUND_WEIGHT,
+) -> dict[str, Any]:
+    """从筛选后的基金池生成模型组合：类别内按综合得分加权，单一基金上限 35%。"""
+    if not math.isfinite(total_assets) or total_assets <= 0:
+        raise ModelLibraryError("总资产必须为正数")
+    model_id = str(model["id"])
+    category_weights = {str(key): float(value) for key, value in model["category_weights"].items()}
+    pool_categories = pool.get("categories")
+    if not isinstance(pool_categories, Mapping):
+        raise ModelLibraryError("基金池缺少 categories 对象")
+    funds: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    missing_categories: list[str] = []
+    for category in CATEGORIES:
+        category_weight = category_weights.get(category, 0.0)
+        if category_weight <= 1e-12:
+            continue
+        raw_candidates = pool_categories.get(category) or []
+        candidates: list[dict[str, Any]] = []
+        seen_codes: set[str] = set()
+        if isinstance(raw_candidates, Mapping):
+            raw_candidates = raw_candidates.get("selected", [])
+        for item in raw_candidates:
+            if not isinstance(item, Mapping):
+                continue
+            if item.get("status") and item.get("status") != "pass":
+                continue
+            code = str(item.get("fund_code") or item.get("code") or "")
+            if not code or code in seen_codes:
+                continue
+            seen_codes.add(code)
+            candidates.append(dict(item))
+        if not candidates:
+            missing_categories.append(category)
+            continue
+        weights, category_warnings = _allocate_category_weights(
+            category_weight, candidates, max_single_fund_weight
+        )
+        warnings.extend(category_warnings)
+        for candidate, weight in zip(candidates, weights):
+            code = str(candidate.get("fund_code") or candidate.get("code"))
+            metrics = candidate.get("metrics") or {}
+            latest_nav = candidate.get("latest_nav")
+            if latest_nav is None:
+                latest_nav = metrics.get("latest_nav")
+            if latest_nav is None and nav_data is not None and code in nav_data:
+                latest_nav = nav_data[code].navs[-1]
+            if latest_nav is None or float(latest_nav) <= 0:
+                raise ModelLibraryError(
+                    f"基金池中的 {code} 缺少最新净值（latest_nav），无法计算份额；请提供 --nav 或重新生成基金池"
+                )
+            if weight > max_single_fund_weight + 1e-9:
+                warnings.append(
+                    f"类别「{category}」中的 {code} 目标权重 {weight:.2%} 超过 {max_single_fund_weight:.0%} 上限"
+                )
+            shares = round(total_assets * weight / float(latest_nav), 6)
+            funds.append(
+                {
+                    "code": code,
+                    "name": str(candidate.get("name", code)),
+                    "category": category,
+                    "sub_type": candidate.get("sub_type"),
+                    "score": candidate.get("score"),
+                    "target_weight": round(weight, 8),
+                    "shares": shares,
+                }
+            )
+    if missing_categories:
+        raise ModelLibraryError(
+            f"基金池缺少类别 {'、'.join(missing_categories)} 的通过基金，无法生成模型组合 {model_id}；"
+            "请先运行 screen 生成包含四类基金的基金池"
+        )
+    if funds:
+        total = sum(float(item["target_weight"]) for item in funds)
+        residual = round(1.0 - total, 8)
+        if abs(residual) > 1e-10:
+            funds[-1]["target_weight"] = round(float(funds[-1]["target_weight"]) + residual, 8)
+    if abs(sum(float(item["target_weight"]) for item in funds) - 1.0) > 1e-6:
+        raise ModelLibraryError("由基金池生成的模型组合目标权重合计不等于 100%")
+    return {
+        "name": f"模型组合 {model_id} · {model['name']}",
+        "base_currency": "CNY",
+        "model_id": model_id,
+        "target_annual_return": model["target_annual_return"],
+        "risk_level": model["risk_level"],
+        "description": model["description"],
+        "placeholder_note": placeholder_note,
+        "disclaimer": disclaimer,
+        "pool_rule": pool.get("rule"),
+        "allocation_rule": (
+            "从基金池各类别通过筛选中按综合得分加权分配，单一基金权重上限 "
+            f"{max_single_fund_weight:.0%}；按最新净值与总资产计算份额"
+        ),
+        "warnings": warnings,
+        "funds": funds,
+    }
+
+
 def export_model_portfolio(
     model_id: str,
     *,
@@ -352,38 +513,49 @@ def export_model_portfolio(
     nav_data: Mapping[str, NavSeries] | None = None,
     catalog_portfolio: Portfolio | None = None,
     catalog_path: str | Path | None = None,
+    pool_data: Mapping[str, Any] | None = None,
     out_path: str | Path | None = None,
     total_assets: float = TOTAL_ASSETS_DEFAULT,
     library: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """导出模型组合 JSON；可传入已有 nav_data / catalog_portfolio 供 Web 复用。"""
+    """导出模型组合 JSON；可传入已有 nav_data / catalog_portfolio / pool_data 供 Web 复用。"""
     library_data = library if library is not None else load_model_library()
     model = get_model(model_id, library_data)
-    if nav_data is None:
-        source = Path(nav_path) if nav_path is not None else _resolve_path("data/sample_nav.csv")
-        if not source.exists():
-            raise ModelLibraryError(f"找不到 NAV 数据文件: {nav_path}")
-        nav_data = load_nav_csv(source)
-    if catalog_portfolio is None:
-        catalog_file = (
-            _resolve_path(catalog_path)
-            if catalog_path is not None
-            else _resolve_path("data/sample_portfolio.json")
+    if pool_data is not None:
+        portfolio_dict = build_model_portfolio_from_pool(
+            model,
+            pool_data,
+            nav_data=nav_data,
+            total_assets=total_assets,
+            disclaimer=str(library_data.get("disclaimer", "")),
+            placeholder_note=str(library_data.get("placeholder_note", "")),
         )
-        if catalog_file.exists():
-            catalog_portfolio = load_portfolio(catalog_file)
-        else:
-            raise ModelLibraryError(
-                f"找不到基金类别映射文件: {catalog_file}；请提供包含类别信息的组合配置或基金池"
+    else:
+        if nav_data is None:
+            source = Path(nav_path) if nav_path is not None else _resolve_path("data/sample_nav.csv")
+            if not source.exists():
+                raise ModelLibraryError(f"找不到 NAV 数据文件: {nav_path}")
+            nav_data = load_nav_csv(source)
+        if catalog_portfolio is None:
+            catalog_file = (
+                _resolve_path(catalog_path)
+                if catalog_path is not None
+                else _resolve_path("data/sample_portfolio.json")
             )
-    portfolio_dict = build_model_portfolio(
-        model,
-        nav_data,
-        _catalog_from_portfolio(catalog_portfolio),
-        total_assets=total_assets,
-        disclaimer=str(library_data.get("disclaimer", "")),
-        placeholder_note=str(library_data.get("placeholder_note", "")),
-    )
+            if catalog_file.exists():
+                catalog_portfolio = load_portfolio(catalog_file)
+            else:
+                raise ModelLibraryError(
+                    f"找不到基金类别映射文件: {catalog_file}；请提供包含类别信息的组合配置或基金池"
+                )
+        portfolio_dict = build_model_portfolio(
+            model,
+            nav_data,
+            _catalog_from_portfolio(catalog_portfolio),
+            total_assets=total_assets,
+            disclaimer=str(library_data.get("disclaimer", "")),
+            placeholder_note=str(library_data.get("placeholder_note", "")),
+        )
     if out_path is not None:
         path = Path(out_path)
         if path.parent and str(path.parent) not in ("", "."):
@@ -410,6 +582,11 @@ def add_models_parser(subparsers: Any) -> None:
     parser.add_argument("--export", default=None, metavar="MODEL_ID", help="导出指定模型 id，如 6a")
     parser.add_argument("--out", default=None, help="导出文件路径，默认 data/models/<model_id>.json")
     parser.add_argument("--nav", default=None, help="导出时使用的 NAV CSV，默认 data/sample_nav.csv")
+    parser.add_argument(
+        "--pool",
+        default=None,
+        help="可选：基金池 JSON（由 screen --out 生成）；提供后按基金池各类别优选基金生成组合",
+    )
     parser.add_argument("--total-assets", type=float, default=TOTAL_ASSETS_DEFAULT, help="导出时总资产，默认 100000")
     parser.add_argument("--library", default=None, help="模型库 JSON 路径，默认 data/model_portfolios.json")
 
@@ -419,26 +596,46 @@ def handle_models_command(args: argparse.Namespace) -> int:
         library = load_model_library(args.library)
         if args.export:
             out_path = args.out or str(Path("data") / "models" / f"{args.export}.json")
-            portfolio_dict = export_model_portfolio(
-                args.export,
-                nav_path=args.nav or str(_resolve_path("data/sample_nav.csv")),
-                out_path=out_path,
-                total_assets=args.total_assets,
-                library=library,
-            )
+            pool_data = None
+            if args.pool:
+                pool_data = load_fund_pool(args.pool)
+                portfolio_dict = export_model_portfolio(
+                    args.export,
+                    pool_data=pool_data,
+                    out_path=out_path,
+                    total_assets=args.total_assets,
+                    library=library,
+                )
+            else:
+                portfolio_dict = export_model_portfolio(
+                    args.export,
+                    nav_path=args.nav or str(_resolve_path("data/sample_nav.csv")),
+                    out_path=out_path,
+                    total_assets=args.total_assets,
+                    library=library,
+                )
             if args.json:
                 print(json.dumps(portfolio_dict, ensure_ascii=False, indent=2))
             else:
                 print(f"已导出模型组合 {args.export} -> {out_path}")
+                if args.pool:
+                    print(f"基金池来源: {args.pool}（{portfolio_dict.get('allocation_rule', '')}）")
                 print(
                     f"组合名称: {portfolio_dict['name']} | 基金数: {len(portfolio_dict['funds'])} | "
                     f"目标权重合计: {sum(f['target_weight'] for f in portfolio_dict['funds']) * 100:.2f}%"
                 )
                 for fund in portfolio_dict["funds"]:
+                    score_text = (
+                        f" | 得分 {float(fund['score']):.2f}"
+                        if fund.get("score") is not None
+                        else ""
+                    )
                     print(
                         f"  {fund['code']} {fund['name']} ({fund['category']}) "
-                        f"目标权重 {fund['target_weight'] * 100:.2f}% | 份额 {fund['shares']:.4f}"
+                        f"目标权重 {fund['target_weight'] * 100:.2f}% | 份额 {fund['shares']:.4f}{score_text}"
                     )
+                for warning in portfolio_dict.get("warnings") or []:
+                    print(f"提示: {warning}")
                 print(f"免责声明: {library['disclaimer']}")
             return 0
 

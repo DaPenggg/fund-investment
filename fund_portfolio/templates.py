@@ -415,8 +415,26 @@ td.num { font-variant-numeric: tabular-nums; }
 .model-hints ul { margin: 6px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
 .model-card .btn { margin-top: auto; width: 100%; }
 .model-disclaimer { color: var(--muted); font-size: 11px; margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px; }
+.model-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.pool-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
+.pool-toggle input { accent-color: var(--accent); width: 14px; height: 14px; }
 .inline-note { border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 12px; background: var(--info-bg); color: var(--info); }
 .inline-note.error { background: var(--negative-bg); color: var(--negative); }
+.screen-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.screen-cat-block { margin-top: 14px; }
+.screen-cat-block:first-child { margin-top: 0; }
+.screen-cat-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.screen-cat-head h3 { font-size: 14px; }
+.screen-cat-head .sub { font-size: 11.5px; }
+#screen-results .table-wrap { border-radius: 10px; }
+.screen-table { min-width: 920px; }
+.screen-table td.reasons-cell { white-space: normal; min-width: 170px; max-width: 280px; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.pass-tag { display: inline-block; background: var(--positive-bg); color: var(--positive); border-radius: 5px; padding: 1px 5px; font-size: 10.5px; margin: 1px 3px 1px 0; white-space: nowrap; }
+.reject-details { margin-top: 8px; border: 1px dashed var(--border); border-radius: 10px; padding: 8px 12px; background: var(--surface-2); }
+.reject-details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.reject-list { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+.reject-list strong { color: var(--text); font-weight: 600; }
+.reject-list .reason-line { color: var(--negative); }
 .footer { color: var(--muted); font-size: 11px; text-align: center; padding-top: 4px; }
 
 @media (max-width: 1120px) {
@@ -523,16 +541,45 @@ td.num { font-variant-numeric: tabular-nums; }
         <h2 id="models-title">模型组合推荐</h2>
         <p>按目标年化收益与风险等级给出的资产配置参考模板；点击卡片按钮可载入分析</p>
       </div>
-      <div class="chip-row" id="model-filter" role="group" aria-label="模型目标收益筛选">
-        <button type="button" class="chip active" data-model-filter="all">全部</button>
-        <button type="button" class="chip" data-model-filter="6">6%</button>
-        <button type="button" class="chip" data-model-filter="8">8%</button>
-        <button type="button" class="chip" data-model-filter="10">10%</button>
+      <div class="model-controls">
+        <div class="chip-row" id="model-filter" role="group" aria-label="模型目标收益筛选">
+          <button type="button" class="chip active" data-model-filter="all">全部</button>
+          <button type="button" class="chip" data-model-filter="6">6%</button>
+          <button type="button" class="chip" data-model-filter="8">8%</button>
+          <button type="button" class="chip" data-model-filter="10">10%</button>
+        </div>
+        <label class="pool-toggle"><input type="checkbox" id="model-use-pool"> 使用基金池优选（类别内按得分加权，单一基金≤35%）</label>
       </div>
     </div>
     <div id="model-status" class="inline-note hidden" role="status"></div>
     <div id="models-grid" class="models-grid"></div>
     <div id="model-disclaimer" class="model-disclaimer"></div>
+  </section>
+
+  <section class="card" aria-labelledby="screening-title">
+    <div class="section-head">
+      <div>
+        <h2 id="screening-title">选基 / 基金池</h2>
+        <p>先硬性门槛，再 4433 / 4433 严选同类排名、综合打分与组合层相关性去重（合成示例数据）</p>
+      </div>
+      <div class="chip-row" id="screen-rule-filter" role="group" aria-label="筛选规则">
+        <button type="button" class="chip" data-screen-rule="4433">4433 法则</button>
+        <button type="button" class="chip active" data-screen-rule="4433_strict">4433 严选</button>
+        <button type="button" class="chip" data-screen-rule="all">仅硬门槛</button>
+      </div>
+    </div>
+    <div class="screen-toolbar">
+      <div class="chip-row" id="screen-category-filter" role="group" aria-label="基金类别筛选">
+        <button type="button" class="chip active" data-screen-category="all">全部类别</button>
+        <button type="button" class="chip" data-screen-category="股票型">股票型</button>
+        <button type="button" class="chip" data-screen-category="混合型">混合型</button>
+        <button type="button" class="chip" data-screen-category="债券型">债券型</button>
+        <button type="button" class="chip" data-screen-category="货币型">货币型</button>
+      </div>
+    </div>
+    <div id="screen-status" class="inline-note hidden" role="status"></div>
+    <div id="screen-results"></div>
+    <div id="screen-disclaimer" class="model-disclaimer"></div>
   </section>
 
   <section class="card" aria-labelledby="holdings-title">
@@ -653,7 +700,13 @@ td.num { font-variant-numeric: tabular-nums; }
     requestSeq: 0,
     debounceTimer: null,
     modelsPayload: null,
-    modelFilter: 'all'
+    modelFilter: 'all',
+    screening: null,
+    screenCategory: 'all',
+    screenRule: '4433_strict',
+    screenSeq: 0,
+    activeModelId: null,
+    activeModelUsePool: false
   };
 
   function $(id) { return document.getElementById(id); }
@@ -1264,10 +1317,12 @@ td.num { font-variant-numeric: tabular-nums; }
   function loadModelPortfolio(modelId) {
     if (!modelId) return;
     var status = $('model-status');
-    status.textContent = '正在载入模型组合 ' + modelId + ' …';
+    var usePool = !!($('model-use-pool') && $('model-use-pool').checked);
+    status.textContent = '正在载入模型组合 ' + modelId + (usePool ? '（基金池优选）' : '') + ' …';
     status.classList.remove('hidden');
     status.classList.remove('error');
-    var url = '/api/models/export?id=' + encodeURIComponent(modelId) + '&format=dashboard';
+    var url = '/api/models/export?id=' + encodeURIComponent(modelId) + '&format=dashboard' +
+      (usePool ? '&pool=1' : '');
     fetch(url, { headers: { 'Accept': 'application/json' } })
       .then(function (response) {
         return response.json().catch(function () { return {}; }).then(function (body) {
@@ -1278,19 +1333,161 @@ td.num { font-variant-numeric: tabular-nums; }
         });
       })
       .then(function (data) {
+        state.activeModelId = modelId;
+        state.activeModelUsePool = usePool;
         renderAll(data, false);
         syncInputsFromData(data);
         updateDownloadLink({
           cash: data.query && num(data.query.cash) !== null ? data.query.cash : 0,
           riskFreeRate: data.query && num(data.query.risk_free_rate) !== null ? data.query.risk_free_rate : 0.02
         });
-        status.textContent = '已载入模型组合 ' + modelId + '：' + ((data.portfolio && data.portfolio.name) || '');
+        var extra = usePool ? '（使用基金池优选）' : '';
+        status.textContent = '已载入模型组合 ' + modelId + extra + '：' + ((data.portfolio && data.portfolio.name) || '');
         status.classList.remove('error');
       })
       .catch(function (err) {
         status.textContent = '载入失败：' + (err && err.message ? err.message : '未知错误');
         status.classList.add('error');
       });
+  }
+
+  function screenRuleLabel(rule) {
+    return { '4433': '4433 法则', '4433_strict': '4433 严选', 'all': '仅硬门槛' }[rule] || rule;
+  }
+
+  function screenCandidateRow(item) {
+    var metrics = item.metrics || {};
+    var returns = metrics.returns || {};
+    var reasons = (item.pass_reasons || []).map(function (reason) {
+      return '<span class="pass-tag">' + esc(reason) + '</span>';
+    }).join('');
+    return '<tr>' +
+      '<td><code>' + esc(item.fund_code || item.code) + '</code></td>' +
+      '<td class="name-cell" title="' + esc(item.name) + '">' + esc(item.name) + '</td>' +
+      '<td>' + esc(item.sub_type || '-') + '</td>' +
+      '<td class="num"><strong>' + esc(fmtNum(item.score, 2)) + '</strong></td>' +
+      '<td class="num ' + signClass(returns['1y']) + '">' + esc(fmtPct(returns['1y'])) + '</td>' +
+      '<td class="num">' + esc(fmtPct(metrics.max_drawdown)) + '</td>' +
+      '<td class="num">' + esc(fmtNum(metrics.sharpe, 2)) + '</td>' +
+      '<td class="num">' + esc(fmtNum(metrics.calmar, 2)) + '</td>' +
+      '<td class="num">' + esc(fmtNum(item.scale_billion, 2)) + '</td>' +
+      '<td class="num">' + esc(fmtNum(item.manager_tenure_years, 2)) + '</td>' +
+      '<td class="num">' + esc(fmtNum(item.tracking_error_pct, 2)) + '</td>' +
+      '<td class="reasons-cell">' + (reasons || '-') + '</td>' +
+    '</tr>';
+  }
+
+  function renderScreening(result) {
+    state.screening = result || {};
+    var container = $('screen-results');
+    var disclaimerEl = $('screen-disclaimer');
+    if (!result || result.error) {
+      container.innerHTML = '<div class="empty">基金池筛选暂不可用：' + esc((result && result.error) || '无数据') + '</div>';
+      disclaimerEl.textContent = '';
+      return;
+    }
+    var categories = result.categories || {};
+    var names = Object.keys(categories);
+    if (!names.length) {
+      container.innerHTML = '<div class="empty">当前筛选条件下没有结果</div>';
+    } else {
+      container.innerHTML = names.map(function (cat) {
+        var group = categories[cat] || {};
+        var selected = group.selected || [];
+        var rejected = group.rejected || [];
+        var head = '<div class="screen-cat-head"><h3>' + esc(cat) + '</h3>' +
+          '<span class="sub">通过 ' + selected.length + ' 只 / 被拒 ' + rejected.length + ' 只</span></div>';
+        var table = '';
+        if (selected.length) {
+          table = '<div class="table-wrap"><table class="screen-table">' +
+            '<thead><tr><th>代码</th><th>名称</th><th>子类型</th><th class="right">综合得分</th>' +
+            '<th class="right">近1年</th><th class="right">最大回撤</th><th class="right">夏普</th>' +
+            '<th class="right">Calmar</th><th class="right">规模(亿)</th><th class="right">经理年限</th>' +
+            '<th class="right">跟踪误差%</th><th>通过原因</th></tr></thead>' +
+            '<tbody>' + selected.map(screenCandidateRow).join('') + '</tbody></table></div>';
+        } else {
+          table = '<div class="empty">该类别暂无通过筛选的基金</div>';
+        }
+        var rejectedHtml = '';
+        if (rejected.length) {
+          rejectedHtml = '<details class="reject-details"><summary>查看被拒基金（' + rejected.length + ' 只）与原因</summary>' +
+            '<ul class="reject-list">' + rejected.map(function (item) {
+              var reasons = (item.reasons || []).map(function (reason) {
+                return '<div class="reason-line">' + esc(reason) + '</div>';
+              }).join('');
+              return '<li><strong>' + esc(item.fund_code || item.code) + ' ' + esc(item.name) + '</strong>' +
+                ' [' + esc(item.sub_type || '-') + '] 得分 ' + esc(fmtNum(item.score, 2)) +
+                reasons + '</li>';
+            }).join('') + '</ul></details>';
+        }
+        return '<div class="screen-cat-block">' + head + table + rejectedHtml + '</div>';
+      }).join('');
+    }
+    var hints = result.hints || [];
+    var hintHtml = hints.length ? '<div class="hint-list" style="margin-top:12px">' + hints.map(function (hint) {
+      return '<div class="hint-item info"><span class="hint-icon">i</span><span class="hint-text">' + esc(hint) + '</span></div>';
+    }).join('') + '</div>' : '';
+    container.innerHTML += hintHtml;
+    disclaimerEl.textContent = '筛选规则：' + screenRuleLabel(result.rule) + ' · 截至 ' + (result.as_of || '-') +
+      ' · ' + (result.disclaimer || '');
+  }
+
+  function fetchScreening() {
+    var status = $('screen-status');
+    status.textContent = '正在刷新基金池筛选结果…';
+    status.classList.remove('hidden');
+    status.classList.remove('error');
+    var seq = ++state.screenSeq;
+    var url = '/api/screen?rule=' + encodeURIComponent(state.screenRule);
+    if (state.screenCategory !== 'all') {
+      url += '&category=' + encodeURIComponent(state.screenCategory);
+    }
+    fetch(url, { headers: { 'Accept': 'application/json' } })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (body) {
+          if (!response.ok) {
+            throw new Error(body && body.error ? body.error : '请求失败（HTTP ' + response.status + '）');
+          }
+          return body;
+        });
+      })
+      .then(function (data) {
+        if (seq !== state.screenSeq) return;
+        renderScreening(data);
+        status.classList.add('hidden');
+      })
+      .catch(function (err) {
+        if (seq !== state.screenSeq) return;
+        status.textContent = '筛选刷新失败：' + (err && err.message ? err.message : '未知错误');
+        status.classList.add('error');
+      });
+  }
+
+  function initScreenFilters() {
+    var catContainer = $('screen-category-filter');
+    if (catContainer) {
+      catContainer.querySelectorAll('button[data-screen-category]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          state.screenCategory = button.getAttribute('data-screen-category') || 'all';
+          catContainer.querySelectorAll('button[data-screen-category]').forEach(function (item) {
+            item.classList.toggle('active', item === button);
+          });
+          fetchScreening();
+        });
+      });
+    }
+    var ruleContainer = $('screen-rule-filter');
+    if (ruleContainer) {
+      ruleContainer.querySelectorAll('button[data-screen-rule]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          state.screenRule = button.getAttribute('data-screen-rule') || '4433_strict';
+          ruleContainer.querySelectorAll('button[data-screen-rule]').forEach(function (item) {
+            item.classList.toggle('active', item === button);
+          });
+          fetchScreening();
+        });
+      });
+    }
   }
 
   function initModelFilter() {
@@ -1396,6 +1593,10 @@ td.num { font-variant-numeric: tabular-nums; }
     var seq = ++state.requestSeq;
     var url = '/api/dashboard?risk_free_rate=' + encodeURIComponent(String(params.riskFreeRate)) +
       '&cash=' + encodeURIComponent(String(params.cash));
+    if (state.activeModelId) {
+      url += '&model_id=' + encodeURIComponent(state.activeModelId);
+      if (state.activeModelUsePool) url += '&pool=1';
+    }
     setLoading(true);
     fetch(url, { headers: { 'Accept': 'application/json' } })
       .then(function (response) {
@@ -1436,6 +1637,8 @@ td.num { font-variant-numeric: tabular-nums; }
       syncInputsFromData(initial);
       initModelFilter();
       if (initial.model_portfolios) renderModels(initial.model_portfolios);
+      initScreenFilters();
+      if (initial.screening) renderScreening(initial.screening);
       var query = initial.query || {};
       updateDownloadLink({
         cash: num(query.cash) === null ? 0 : query.cash,

@@ -1,0 +1,892 @@
+{
+  "schema_version": "1.0",
+  "rule": "4433_strict",
+  "as_of": "2025-12-31",
+  "allocator_hint": "同类别多只基金按 score 得分加权分配，单一基金权重上限 35%；类别内基金不足时退化为等权并给出提示",
+  "config": {
+    "schema_version": "1.0",
+    "risk_free_rate": 0.02,
+    "as_of": null,
+    "min_inception_years": 3.0,
+    "min_history_days": 750,
+    "scale_billion": {
+      "min": 2.0,
+      "max": 50.0,
+      "money_min": 20.0,
+      "money_max": 500.0
+    },
+    "fees_max_pct": {
+      "股票型": 1.5,
+      "混合型": 1.5,
+      "债券型": 0.8,
+      "货币型": 0.5,
+      "指数基金": 0.8
+    },
+    "index": {
+      "max_tracking_error_pct": 2.0,
+      "require_tracking_index": false,
+      "max_abs_premium_discount_pct": 0.5
+    },
+    "active": {
+      "min_manager_tenure_years": 5.0,
+      "max_manager_fund_count": 10,
+      "max_drawdown_threshold": {
+        "股票型": 0.45,
+        "混合型": 0.3
+      },
+      "min_sharpe_threshold": {
+        "股票型": -0.2,
+        "混合型": -0.2
+      }
+    },
+    "bond": {
+      "preferred_sub_types": [
+        "纯债",
+        "中短债"
+      ],
+      "require_preferred_sub_type": false,
+      "preferred_sub_type_bonus": 4.0,
+      "max_drawdown_max": 0.08,
+      "max_institutional_holding_pct": 80.0,
+      "max_fee_pct": 0.8
+    },
+    "money": {
+      "min_scale_billion": 20.0,
+      "max_scale_billion": 500.0,
+      "max_fee_pct": 0.5,
+      "max_drawdown_max": 0.01
+    },
+    "ranking": {
+      "quarter_fraction": 0.25,
+      "third_fraction": 0.3333333333333333,
+      "quarter_windows": [
+        "1y",
+        "2y",
+        "3y",
+        "5y",
+        "ytd"
+      ],
+      "third_windows": [
+        "6m",
+        "3m"
+      ],
+      "windows_days": {
+        "3m": 63,
+        "6m": 126,
+        "1y": 252,
+        "2y": 504,
+        "3y": 756,
+        "5y": 1260
+      },
+      "strict": {
+        "min_manager_tenure_years": 5.0,
+        "min_scale_billion": 2.0,
+        "max_scale_billion": 50.0
+      }
+    },
+    "score_weights": {
+      "sharpe": 0.25,
+      "calmar": 0.15,
+      "return_1y": 0.15,
+      "max_drawdown": 0.15,
+      "stability": 0.1,
+      "fee_rate_pct": 0.05,
+      "manager_tenure_years": 0.05,
+      "scale_billion": 0.05,
+      "tracking_error_pct": 0.05
+    },
+    "correlation": {
+      "enabled": true,
+      "threshold": 0.85,
+      "window_days": 252
+    },
+    "top_n": 5
+  },
+  "categories": {
+    "股票型": [
+      {
+        "fund_code": "510300",
+        "code": "510300",
+        "name": "示例沪深300ETF联接A",
+        "category": "股票型",
+        "sub_type": "宽基指数",
+        "is_index": true,
+        "tracking_index": "沪深300",
+        "inception_date": "2012-05-08",
+        "scale_billion": 35.0,
+        "fee_rate_pct": 0.5,
+        "manager_name": "张明",
+        "manager_tenure_years": 7.2,
+        "manager_fund_count": 4.0,
+        "company": "示例基金公司A",
+        "tracking_error_pct": 0.8,
+        "institutional_holding_pct": 35.0,
+        "turnover_pct": 60.0,
+        "metrics": {
+          "history_days": 1303,
+          "latest_nav": 2.5073,
+          "as_of": "2025-12-31",
+          "returns": {
+            "3m": 0.107905,
+            "6m": 0.071175,
+            "1y": 0.162401,
+            "2y": 0.577514,
+            "3y": 0.780879,
+            "5y": 1.356264,
+            "ytd": 0.154268
+          },
+          "annualized_return": 0.194626,
+          "annualized_volatility": 0.099241,
+          "max_drawdown": 0.113575,
+          "sharpe": 1.759622,
+          "calmar": 1.713631,
+          "stability": 0.529954
+        },
+        "reasons": [],
+        "pass_reasons": [
+          "硬性门槛通过",
+          "4433 排名通过",
+          "4433 严选通过"
+        ],
+        "ranking": {
+          "passed": true,
+          "windows": [
+            {
+              "window": "1y",
+              "value": 0.162401,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "2y",
+              "value": 0.577514,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "3y",
+              "value": 0.780879,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "5y",
+              "value": 1.356264,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "ytd",
+              "value": 0.154268,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "6m",
+              "value": 0.071175,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.3333333333333333,
+              "passed": true
+            },
+            {
+              "window": "3m",
+              "value": 0.107905,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.3333333333333333,
+              "passed": true
+            }
+          ],
+          "reasons": [],
+          "notes": [],
+          "evaluated_windows": 7
+        },
+        "status": "pass",
+        "score": 93.75,
+        "score_components": {
+          "sharpe": 100.0,
+          "calmar": 100.0,
+          "return_1y": 75.0,
+          "max_drawdown": 100.0,
+          "stability": 87.5,
+          "fee_rate_pct": 87.5,
+          "manager_tenure_years": 100.0,
+          "scale_billion": 87.5,
+          "tracking_error_pct": 100.0
+        }
+      },
+      {
+        "fund_code": "900102",
+        "code": "900102",
+        "name": "示例消费行业股票A",
+        "category": "股票型",
+        "sub_type": "行业主题",
+        "is_index": false,
+        "tracking_index": null,
+        "inception_date": "2018-01-12",
+        "scale_billion": 8.5,
+        "fee_rate_pct": 1.2,
+        "manager_name": "陈晨",
+        "manager_tenure_years": 6.5,
+        "manager_fund_count": 3.0,
+        "company": "示例基金公司C",
+        "tracking_error_pct": null,
+        "institutional_holding_pct": 18.0,
+        "turnover_pct": 150.0,
+        "metrics": {
+          "history_days": 1303,
+          "latest_nav": 2.5118,
+          "as_of": "2025-12-31",
+          "returns": {
+            "3m": 0.15104,
+            "6m": 0.173135,
+            "1y": 0.329769,
+            "2y": 0.4825,
+            "3y": 0.535518,
+            "5y": 1.418215,
+            "ytd": 0.353632
+          },
+          "annualized_return": 0.19451,
+          "annualized_volatility": 0.117665,
+          "max_drawdown": 0.148421,
+          "sharpe": 1.483113,
+          "calmar": 1.310528,
+          "stability": 0.529186
+        },
+        "reasons": [],
+        "pass_reasons": [
+          "硬性门槛通过",
+          "4433 排名通过",
+          "4433 严选通过"
+        ],
+        "ranking": {
+          "passed": true,
+          "windows": [
+            {
+              "window": "1y",
+              "value": 0.329769,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "2y",
+              "value": 0.4825,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "3y",
+              "value": 0.535518,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "5y",
+              "value": 1.418215,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "ytd",
+              "value": 0.353632,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "6m",
+              "value": 0.173135,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.3333333333333333,
+              "passed": true
+            },
+            {
+              "window": "3m",
+              "value": 0.15104,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.3333333333333333,
+              "passed": true
+            }
+          ],
+          "reasons": [],
+          "notes": [],
+          "evaluated_windows": 7
+        },
+        "status": "pass",
+        "score": 80.26,
+        "score_components": {
+          "sharpe": 87.5,
+          "calmar": 87.5,
+          "return_1y": 100.0,
+          "max_drawdown": 75.0,
+          "stability": 75.0,
+          "fee_rate_pct": 37.5,
+          "manager_tenure_years": 87.5,
+          "scale_billion": 25.0
+        }
+      }
+    ],
+    "混合型": [
+      {
+        "fund_code": "600001",
+        "code": "600001",
+        "name": "示例平衡混合A",
+        "category": "混合型",
+        "sub_type": "平衡混合",
+        "is_index": false,
+        "tracking_index": null,
+        "inception_date": "2014-06-10",
+        "scale_billion": 18.0,
+        "fee_rate_pct": 1.2,
+        "manager_name": "孙悦",
+        "manager_tenure_years": 8.1,
+        "manager_fund_count": 4.0,
+        "company": "示例基金公司E",
+        "tracking_error_pct": null,
+        "institutional_holding_pct": 28.0,
+        "turnover_pct": 110.0,
+        "metrics": {
+          "history_days": 1303,
+          "latest_nav": 1.7899,
+          "as_of": "2025-12-31",
+          "returns": {
+            "3m": 0.058173,
+            "6m": 0.032238,
+            "1y": 0.054806,
+            "2y": 0.269073,
+            "3y": 0.407154,
+            "5y": 0.693217,
+            "ytd": 0.044831
+          },
+          "annualized_return": 0.119616,
+          "annualized_volatility": 0.061135,
+          "max_drawdown": 0.063993,
+          "sharpe": 1.629455,
+          "calmar": 1.869205,
+          "stability": 0.542243
+        },
+        "reasons": [],
+        "pass_reasons": [
+          "硬性门槛通过",
+          "4433 排名通过",
+          "4433 严选通过"
+        ],
+        "ranking": {
+          "passed": true,
+          "windows": [
+            {
+              "window": "1y",
+              "value": 0.054806,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "2y",
+              "value": 0.269073,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "3y",
+              "value": 0.407154,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "5y",
+              "value": 0.693217,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "ytd",
+              "value": 0.044831,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "6m",
+              "value": 0.032238,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.3333333333333333,
+              "passed": true
+            },
+            {
+              "window": "3m",
+              "value": 0.058173,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.3333333333333333,
+              "passed": true
+            }
+          ],
+          "reasons": [],
+          "notes": [],
+          "evaluated_windows": 7
+        },
+        "status": "pass",
+        "score": 83.33,
+        "score_components": {
+          "sharpe": 100.0,
+          "calmar": 100.0,
+          "return_1y": 66.6667,
+          "max_drawdown": 66.6667,
+          "stability": 100.0,
+          "fee_rate_pct": 50.0,
+          "manager_tenure_years": 100.0,
+          "scale_billion": 33.3333
+        }
+      }
+    ],
+    "债券型": [
+      {
+        "fund_code": "700001",
+        "code": "700001",
+        "name": "示例纯债债券A",
+        "category": "债券型",
+        "sub_type": "纯债",
+        "is_index": false,
+        "tracking_index": null,
+        "inception_date": "2013-08-15",
+        "scale_billion": 30.0,
+        "fee_rate_pct": 0.6,
+        "manager_name": "何静",
+        "manager_tenure_years": 7.0,
+        "manager_fund_count": 3.0,
+        "company": "示例基金公司G",
+        "tracking_error_pct": null,
+        "institutional_holding_pct": 45.0,
+        "turnover_pct": 30.0,
+        "metrics": {
+          "history_days": 1303,
+          "latest_nav": 1.383,
+          "as_of": "2025-12-31",
+          "returns": {
+            "3m": 0.015568,
+            "6m": 0.031782,
+            "1y": 0.064583,
+            "2y": 0.129902,
+            "3y": 0.202504,
+            "5y": 0.366196,
+            "ytd": 0.065896
+          },
+          "annualized_return": 0.064811,
+          "annualized_volatility": 0.004956,
+          "max_drawdown": 0.001002,
+          "sharpe": 9.041043,
+          "calmar": 64.675951,
+          "stability": 0.746544
+        },
+        "reasons": [],
+        "pass_reasons": [
+          "硬性门槛通过",
+          "4433 排名通过",
+          "4433 严选通过"
+        ],
+        "ranking": {
+          "passed": true,
+          "windows": [
+            {
+              "window": "1y",
+              "value": 0.064583,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "2y",
+              "value": 0.129902,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "3y",
+              "value": 0.202504,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "5y",
+              "value": 0.366196,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "ytd",
+              "value": 0.065896,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "6m",
+              "value": 0.031782,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.3333333333333333,
+              "passed": true
+            },
+            {
+              "window": "3m",
+              "value": 0.015568,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.3333333333333333,
+              "passed": true
+            }
+          ],
+          "reasons": [],
+          "notes": [],
+          "evaluated_windows": 7
+        },
+        "status": "pass",
+        "score": 97.23,
+        "score_components": {
+          "sharpe": 100.0,
+          "calmar": 100.0,
+          "return_1y": 100.0,
+          "max_drawdown": 85.7143,
+          "stability": 100.0,
+          "fee_rate_pct": 14.2857,
+          "manager_tenure_years": 100.0,
+          "scale_billion": 100.0
+        }
+      },
+      {
+        "fund_code": "700002",
+        "code": "700002",
+        "name": "示例中短债债券A",
+        "category": "债券型",
+        "sub_type": "中短债",
+        "is_index": false,
+        "tracking_index": null,
+        "inception_date": "2018-05-20",
+        "scale_billion": 25.0,
+        "fee_rate_pct": 0.4,
+        "manager_name": "林峰",
+        "manager_tenure_years": 5.2,
+        "manager_fund_count": 2.0,
+        "company": "示例基金公司G",
+        "tracking_error_pct": null,
+        "institutional_holding_pct": 65.0,
+        "turnover_pct": 50.0,
+        "metrics": {
+          "history_days": 1303,
+          "latest_nav": 1.3181,
+          "as_of": "2025-12-31",
+          "returns": {
+            "3m": 0.016347,
+            "6m": 0.028641,
+            "1y": 0.056001,
+            "2y": 0.113354,
+            "3y": 0.166667,
+            "5y": 0.305179,
+            "ytd": 0.057611
+          },
+          "annualized_return": 0.054789,
+          "annualized_volatility": 0.004041,
+          "max_drawdown": 0.000937,
+          "sharpe": 8.6088,
+          "calmar": 58.474288,
+          "stability": 0.74424
+        },
+        "reasons": [],
+        "pass_reasons": [
+          "硬性门槛通过",
+          "4433 排名通过",
+          "4433 严选通过"
+        ],
+        "ranking": {
+          "passed": true,
+          "windows": [
+            {
+              "window": "1y",
+              "value": 0.056001,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "2y",
+              "value": 0.113354,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "3y",
+              "value": 0.166667,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "5y",
+              "value": 0.305179,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "ytd",
+              "value": 0.057611,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "6m",
+              "value": 0.028641,
+              "rank": 2,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.3333333333333333,
+              "passed": true
+            },
+            {
+              "window": "3m",
+              "value": 0.016347,
+              "rank": 1,
+              "peer_count": 5,
+              "cutoff": 2,
+              "fraction": 0.3333333333333333,
+              "passed": true
+            }
+          ],
+          "reasons": [],
+          "notes": [],
+          "evaluated_windows": 7
+        },
+        "status": "pass",
+        "score": 87.83,
+        "score_components": {
+          "sharpe": 85.7143,
+          "calmar": 85.7143,
+          "return_1y": 85.7143,
+          "max_drawdown": 100.0,
+          "stability": 85.7143,
+          "fee_rate_pct": 64.2857,
+          "manager_tenure_years": 28.5714,
+          "scale_billion": 85.7143
+        }
+      }
+    ],
+    "货币型": [
+      {
+        "fund_code": "800001",
+        "code": "800001",
+        "name": "示例现金宝货币A",
+        "category": "货币型",
+        "sub_type": "货币",
+        "is_index": false,
+        "tracking_index": null,
+        "inception_date": "2011-09-01",
+        "scale_billion": 48.0,
+        "fee_rate_pct": 0.25,
+        "manager_name": "唐宁",
+        "manager_tenure_years": 9.5,
+        "manager_fund_count": 5.0,
+        "company": "示例基金公司I",
+        "tracking_error_pct": null,
+        "institutional_holding_pct": null,
+        "turnover_pct": null,
+        "metrics": {
+          "history_days": 1303,
+          "latest_nav": 1.1201,
+          "as_of": "2025-12-31",
+          "returns": {
+            "3m": 0.005656,
+            "6m": 0.011194,
+            "1y": 0.022176,
+            "2y": 0.044772,
+            "3y": 0.067982,
+            "5y": 0.115749,
+            "ytd": 0.023109
+          },
+          "annualized_return": 0.022175,
+          "annualized_volatility": 0.000514,
+          "max_drawdown": 0.0,
+          "sharpe": 4.227746,
+          "calmar": null,
+          "stability": 0.898618
+        },
+        "reasons": [],
+        "pass_reasons": [
+          "硬性门槛通过",
+          "4433 排名通过",
+          "4433 严选通过"
+        ],
+        "ranking": {
+          "passed": true,
+          "windows": [
+            {
+              "window": "1y",
+              "value": 0.022176,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "2y",
+              "value": 0.044772,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "3y",
+              "value": 0.067982,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "5y",
+              "value": 0.115749,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "ytd",
+              "value": 0.023109,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.25,
+              "passed": true
+            },
+            {
+              "window": "6m",
+              "value": 0.011194,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.3333333333333333,
+              "passed": true
+            },
+            {
+              "window": "3m",
+              "value": 0.005656,
+              "rank": 1,
+              "peer_count": 2,
+              "cutoff": 1,
+              "fraction": 0.3333333333333333,
+              "passed": true
+            }
+          ],
+          "reasons": [],
+          "notes": [],
+          "evaluated_windows": 7
+        },
+        "status": "pass",
+        "score": 86.46,
+        "score_components": {
+          "sharpe": 100.0,
+          "return_1y": 100.0,
+          "max_drawdown": 50.0,
+          "stability": 100.0,
+          "fee_rate_pct": 66.6667,
+          "manager_tenure_years": 100.0,
+          "scale_billion": 66.6667
+        }
+      }
+    ]
+  },
+  "dedup": {
+    "enabled": true,
+    "threshold": 0.85,
+    "window_days": 252,
+    "removed": [],
+    "hints": []
+  },
+  "hints": [],
+  "disclaimer": "本基金池数据为确定性合成示例数据（非真实基金净值），仅用于演示与测试筛选方法，不构成任何投资建议或基金推荐。"
+}

@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "risk_free_rate": 0.02,
+  "as_of": null,
+  "min_inception_years": 3.0,
+  "min_history_days": 750,
+  "scale_billion": {
+    "min": 2.0,
+    "max": 50.0,
+    "money_min": 20.0,
+    "money_max": 500.0
+  },
+  "fees_max_pct": {
+    "股票型": 1.5,
+    "混合型": 1.5,
+    "债券型": 0.8,
+    "货币型": 0.5,
+    "指数基金": 0.8
+  },
+  "index": {
+    "max_tracking_error_pct": 2.0,
+    "require_tracking_index": false,
+    "max_abs_premium_discount_pct": 0.5
+  },
+  "active": {
+    "min_manager_tenure_years": 5.0,
+    "max_manager_fund_count": 10,
+    "max_drawdown_threshold": {
+      "股票型": 0.45,
+      "混合型": 0.30
+    },
+    "min_sharpe_threshold": {
+      "股票型": -0.2,
+      "混合型": -0.2
+    }
+  },
+  "bond": {
+    "preferred_sub_types": ["纯债", "中短债"],
+    "require_preferred_sub_type": false,
+    "preferred_sub_type_bonus": 4.0,
+    "max_drawdown_max": 0.08,
+    "max_institutional_holding_pct": 80.0,
+    "max_fee_pct": 0.8
+  },
+  "money": {
+    "min_scale_billion": 20.0,
+    "max_scale_billion": 500.0,
+    "max_fee_pct": 0.5,
+    "max_drawdown_max": 0.01
+  },
+  "ranking": {
+    "quarter_fraction": 0.25,
+    "third_fraction": 0.3333333333333333,
+    "quarter_windows": ["1y", "2y", "3y", "5y", "ytd"],
+    "third_windows": ["6m", "3m"],
+    "windows_days": {
+      "3m": 63,
+      "6m": 126,
+      "1y": 252,
+      "2y": 504,
+      "3y": 756,
+      "5y": 1260
+    },
+    "strict": {
+      "min_manager_tenure_years": 5.0,
+      "min_scale_billion": 2.0,
+      "max_scale_billion": 50.0
+    }
+  },
+  "score_weights": {
+    "sharpe": 0.25,
+    "calmar": 0.15,
+    "return_1y": 0.15,
+    "max_drawdown": 0.15,
+    "stability": 0.10,
+    "fee_rate_pct": 0.05,
+    "manager_tenure_years": 0.05,
+    "scale_billion": 0.05,
+    "tracking_error_pct": 0.05
+  },
+  "correlation": {
+    "enabled": true,
+    "threshold": 0.85,
+    "window_days": 252
+  },
+  "top_n": 5
+}

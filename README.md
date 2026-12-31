@@ -43,6 +43,7 @@
 - **Web 仪表盘 `serve`**：标准库 `ThreadingHTTPServer` 提供本地单页仪表盘与 JSON/Markdown 接口，内联 CSS/JS、无外部 CDN、离线可用。
 - **自我进化 `evolve`**：可审计决策账本、5/20/60 交易日前瞻评分、regime 识别、lessons 隔离区与证据门控、策略基因遗传进化、Meta-evolution（进化机制自身进化）、版本晋升/回滚与 Markdown 报告。
 - **模型组合推荐 `models`**：内置目标年化 6%（6a/6b）、8%（8a 平衡档）、10%（10a/10b）共 5 套模型，支持按目标收益/风险筛选、导出可直接分析/再平衡的组合配置；Web 仪表盘可直接载入模型组合。
+- **基金筛选 / 基金池 `screen`**：硬性门槛、4433 / 4433 严选同类排名、综合打分、相关性去重与 `fund_pool.json` 导出；支持 `models --export --pool` 与 Web「选基 / 基金池」界面。
 - **机器可读输出**：所有子命令支持 `--json`（`evolve` 部分子命令支持）。
 - **零第三方依赖**：仅使用 Python 3.10+ 标准库，可离线运行。
 
@@ -73,6 +74,10 @@ python3 -m fund_portfolio models
 python3 -m fund_portfolio models --target 8
 python3 -m fund_portfolio models --export 6a --nav data/sample_nav.csv --out data/models/6a.json
 
+# 基金筛选 / 基金池：4433 严选并导出基金池，再按基金池生成模型组合
+python3 -m fund_portfolio screen --nav data/fund_universe_nav.csv --meta data/fund_metadata.csv --rule 4433_strict --top 5 --show-rejected --out data/fund_pool.json
+python3 -m fund_portfolio models --export 6a --pool data/fund_pool.json --out data/models/6a_pool.json
+
 # 自我进化（RSI）完整演示流程（产物可写入 evolution_demo/）
 python3 -m fund_portfolio evolve init --root evolution_demo --portfolio data/sample_portfolio.json --nav data/sample_nav.csv
 python3 -m fund_portfolio evolve score --root evolution_demo
@@ -96,6 +101,7 @@ python3 -m fund_portfolio <command> [options]
   serve      启动本地 Web 仪表盘
   evolve     自我进化（RSI）研究引擎（init/score/review/approve/reject/run/promote/rollback/report/status）
   models     查看模型组合推荐并导出为组合配置
+  screen     基金筛选 / 基金池：硬门槛、4433、综合打分与相关性去重
 ```
 
 | 子命令 | 参数 | 说明 |
@@ -105,7 +111,8 @@ python3 -m fund_portfolio <command> [options]
 | `report` | `--portfolio PATH`（必填）、`--nav PATH`（必填）、`--out PATH`（必填）、`--risk-free-rate FLOAT`（默认 0.02）、`--cash FLOAT`（默认 0）、`--json` | 生成 Markdown 报告并写入 `--out` 路径 |
 | `serve` | `--portfolio PATH`（必填）、`--nav PATH`（必填）、`--host HOST`（默认 127.0.0.1）、`--port PORT`（默认 8765） | 启动本地 Web 仪表盘，Ctrl+C 正常退出 |
 | `evolve` | 子命令 `init/score/review/approve/reject/run/promote/rollback/report/status`，公共 `--root PATH`（默认 `evolution`） | 自我进化（RSI）研究引擎，详见「自我进化（RSI）」章节 |
-| `models` | `--target FLOAT`、`--risk 保守/稳健/平衡/进取`、`--all`、`--json`、`--export MODEL_ID`、`--out PATH`、`--nav PATH`、`--total-assets FLOAT` | 查看/筛选模型组合，或导出可被 `analyze`/`rebalance` 使用的组合 JSON |
+| `models` | `--target FLOAT`、`--risk 保守/稳健/平衡/进取`、`--all`、`--json`、`--export MODEL_ID`、`--pool PATH`、`--out PATH`、`--nav PATH`、`--total-assets FLOAT` | 查看/筛选模型组合，或导出可被 `analyze`/`rebalance` 使用的组合 JSON；带 `--pool` 时从基金池优选基金按得分加权生成 |
+| `screen` | `--nav PATH`、`--meta PATH`、`--category 股票型/混合型/债券型/货币型`、`--rule 4433/4433_strict/all`、`--top N`、`--show-rejected`、`--out PATH`、`--json`、`--config PATH` | 基金筛选 / 基金池：输出每类 Top 通过基金与被拒原因 |
 
 错误输入（文件缺失、权重合计不为 1、净值缺失等）会返回非零退出码并在 stderr 输出中文错误信息。
 
@@ -267,7 +274,8 @@ python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav dat
 - **持仓明细表**：代码、名称、类别、目标/当前权重、偏差、最新净值、当前市值、区间收益、年化收益、年化波动、最大回撤、夏普比率，窄屏可横向滚动。
 - **相关性热力图**：矩阵网格展示基金间相关系数，红色表示正相关、蓝色表示负相关、颜色越深绝对值越大，单元格显示两位小数并附颜色图例。
 - **再平衡面板**：可输入「可用现金（元）」与「无风险利率（%）」，输入变化后防抖调用 `/api/dashboard` 实时刷新再平衡表（当前市值、目标市值、买入/卖出/持有、金额）以及买入合计、卖出合计、净投入、现金使用与剩余现金；输入非法时展示友好错误提示。
-- **模型组合推荐**：卡片展示 6%/8%/10% 模型（ID、风险等级、目标年化、建议持有期、四类权重堆叠条、子类参考、预期年化/波动/回撤、基金类型提示与免责声明），支持按目标收益筛选；点击「载入此组合」调用导出接口并把该模型组合的分析与再平衡结果载入仪表盘。
+- **模型组合推荐**：卡片展示 6%/8%/10% 模型（ID、风险等级、目标年化、建议持有期、四类权重堆叠条、子类参考、预期年化/波动/回撤、基金类型提示与免责声明），支持按目标收益筛选；可勾选「使用基金池优选」；点击「载入此组合」调用导出接口并把该模型组合的分析与再平衡结果载入仪表盘（后续输入现金/无风险利率刷新也保持当前模型组合）。
+- **选基 / 基金池**：按类别与筛选规则（4433 法则 / 4433 严选 / 仅硬门槛）展示各类通过基金表格（综合得分、近 1 年收益、最大回撤、夏普、Calmar、规模、经理年限、跟踪误差、通过原因）及可折叠的被拒基金列表与原因；默认加载 4433 严选结果。
 - **分散度与风险提示**：列表展示提示，info 与 warn 使用不同颜色图标区分。
 - **下载 Markdown 报告**：右上角按钮携带当前参数请求 `/api/report?...&download=1` 下载 `fund_portfolio_report.md`。
 
@@ -279,8 +287,10 @@ python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav dat
 | `GET /api/dashboard?risk_free_rate=0.02&cash=0` | 返回 JSON：`portfolio`、`allocation`（配置与类别分布）、`performance`（组合与各基金绩效）、`correlation`、`diversification`、`nav_series`（日期、组合与各基金净值曲线）、`rebalance`（给定 `cash` 的再平衡结果）与 `query` |
 | `GET /api/report?risk_free_rate=0.02&cash=0` | 返回 `text/markdown` 投研报告文本（复用 `report` 逻辑）；追加 `download=1` 时带 `Content-Disposition: attachment` 下载 |
 | `GET /api/models?target=6&risk=稳健` | 返回模型组合列表（可按目标年化/风险等级筛选）、类别权重、子类参考、预期区间、基金类型提示与免责声明 |
-| `GET /api/models/export?id=6a` | 返回由模型生成的 portfolio JSON（同类别等权映射，按最新净值与 100000 元总资产计算份额）；`&format=dashboard` 返回可直接载入仪表盘的分析+再平衡数据 |
-| 其它路径 / 非 GET 方法 | 返回 JSON 错误（404 / 405）；参数非法（如 `cash<0`、风险利率非数字或超出范围、模型 id 不存在）返回 400/404 JSON `{"error": "..."}` |
+| `GET /api/models/export?id=6a` | 返回由模型生成的 portfolio JSON（同类别等权映射，按最新净值与 100000 元总资产计算份额）；`&format=dashboard` 返回可直接载入仪表盘的分析+再平衡数据；加 `&pool=1` 时从基金池通过基金按得分加权（单一基金 ≤35%）生成 |
+| `GET /api/screen?category=股票型&rule=4433_strict` | 读取默认合成基金池数据并执行筛选，返回分类通过/被拒基金、指标、原因、得分、相关性矩阵与配置；规则支持 `4433` / `4433_strict` / `all` |
+| `GET /api/dashboard?model_id=6a&pool=1&risk_free_rate=0.02&cash=10000` | 可选按模型组合（可叠加基金池优选）计算分析+再平衡数据 |
+| 其它路径 / 非 GET 方法 | 返回 JSON 错误（404 / 405）；参数非法（如 `cash<0`、风险利率非数字或超出范围、模型 id/类别/规则不存在）返回 400/404 JSON `{"error": "..."}` |
 
 示例：
 
@@ -289,7 +299,35 @@ curl 'http://127.0.0.1:8765/api/dashboard?risk_free_rate=0.02&cash=10000'
 curl -OJ 'http://127.0.0.1:8765/api/report?risk_free_rate=0.02&cash=0&download=1'
 curl 'http://127.0.0.1:8765/api/models?target=6'
 curl 'http://127.0.0.1:8765/api/models/export?id=6a'
+curl 'http://127.0.0.1:8765/api/screen?category=股票型&rule=4433_strict'
+curl 'http://127.0.0.1:8765/api/models/export?id=6a&pool=1'
 ```
+
+## 基金池与选基
+
+完整方法论、字段说明、规则配置与复核纪律见 [docs/fund-selection.md](docs/fund-selection.md)。核心链路是**先资产配置（模型组合）→ 再同类选基（4433 排名 + 硬性门槛 + 综合打分）→ 组合层相关性去重 → 模型组合按基金池生成配置**。
+
+- **合成示例基金池**：`data/fund_metadata.csv`（25 只合成基金，四类：股票型 9 / 混合型 4 / 债券型 8 / 货币型 4；含故意淘汰样本：规模过小/过大、成立不足 3 年、经理年限短、在管基金过多、跟踪误差大、高费率、机构持有过高、回撤大等）与 `data/fund_universe_nav.csv`（约 5 年日频 31,947 行，约 812KB，随机种子固定，可重复生成）；脚本为 `scripts/generate_fund_universe.py`。**数据为合成示例，非真实基金净值，不构成投资建议。**
+- **硬性门槛（`data/screening_config.json` 可配置）**：成立满 3 年、历史净值 ≥ 750 个交易日；一般规模 2–50 亿（货币 20–500 亿）；指数基金跟踪误差 ≤ 2%、费率 ≤ 0.8%、折溢价约束（字段存在时）；主动权益/混合经理任职 ≥ 5 年、在管 ≤ 10 只、最大回撤/夏普不差于同类中位数或阈值；债券优先纯债/中短债、最大回撤 ≤ 8%、机构持有 ≤ 80%、费率 ≤ 0.8%；货币规模 ≥ 20 亿、费率 ≤ 0.5%、回撤约束。
+- **4433 法则 / 4433 严选**：先通过硬门槛的同类别基金池内排名；`1y/2y/3y/5y/YTD` 前 1/4，`6m/3m` 前 1/3（名次截止 `ceil(peer_count × fraction)`，至少 1）；缺窗口数据时跳过该窗口并记录说明，不崩溃。`4433_strict` 额外要求经理任职 ≥ 5 年、规模 2–50 亿；`all` 仅做硬门槛。
+- **综合打分与去重**：夏普、Calmar、近 1 年收益、最大回撤、稳定性、费率、经理年限、规模、跟踪误差按同类百分位加权（权重可配置，债券子类型偏好有加分）；同类别内相关系数 > 0.85 时保留综合得分更高者并记录原因。
+- **输出**：`--out` 导出按类别分组的 `fund_pool.json`（含指标、得分、通过/被拒原因、配置、相关性矩阵与免责声明）。
+- **与模型组合集成**：`models --export <id> --pool data/fund_pool.json --out <path>` 从基金池每类通过基金按综合得分加权生成组合（单一基金权重上限 35%，类别基金不足时给出提示），生成结果可直接用对应 NAV 执行 `analyze`/`rebalance`。
+
+```bash
+# 筛选（4433 严选），展示每类 Top 5 与被拒原因，并导出基金池
+python3 -m fund_portfolio screen \
+  --nav data/fund_universe_nav.csv --meta data/fund_metadata.csv \
+  --rule 4433_strict --top 5 --show-rejected --out data/fund_pool.json
+
+# 按基金池生成模型组合并分析（使用基金池对应 NAV）
+python3 -m fund_portfolio models --export 6a --pool data/fund_pool.json --out data/models/6a_pool.json
+python3 -m fund_portfolio analyze --portfolio data/models/6a_pool.json --nav data/fund_universe_nav.csv
+```
+
+`4433_strict` 示例结果（合成数据）：股票型通过 510300、900102（被拒示例：512100 跟踪误差 2.80% > 2%，900101 经理任职 3.2 年/在管 12 只，900103 成立不足 3 年）；混合型通过 600001（600003 规模 60 亿超限，600004 经理任职 2.5 年）；债券型通过 700001、700002（700003 机构持有 85% > 80%，700004 费率/回撤超限，700005 规模 1.2 亿）；货币型通过 800001（800003 规模 8 亿 < 20 亿，800004 费率 0.90% > 0.5%）。
+
+Web 入口：仪表盘新增「选基 / 基金池」区块，可按类别与规则筛选、查看通过基金表格与通过原因、展开被拒基金原因；`GET /api/screen?category=股票型&rule=4433_strict` 返回筛选 JSON，`GET /api/models/export?id=6a&pool=1&format=dashboard` 支持按基金池生成模型组合并载入分析。
 
 ## 模型组合推荐
 
@@ -486,11 +524,16 @@ fund-investment/
 ├── docs/
 │   ├── research.md                  # 竞品调研与 MVP 范围
 │   ├── rsi-research.md              # 自我进化（RSI）调研与升级方案
-│   └── rsi-architecture.md          # RSI 模块、数据流、门控与 meta-evolution 架构
+│   ├── rsi-architecture.md          # RSI 模块、数据流、门控与 meta-evolution 架构
+│   └── fund-selection.md            # 基金池与选基方法论、字段、规则与用法
 ├── data/
 │   ├── sample_portfolio.json        # 示例组合（5 只基金，权重合计 100%）
 │   ├── sample_nav.csv               # 合成的 2 年日频样本净值
-│   └── model_portfolios.json        # 6%/8%/10% 模型组合库（5 套资产配置模板）
+│   ├── model_portfolios.json        # 6%/8%/10% 模型组合库（5 套资产配置模板）
+│   ├── fund_metadata.csv            # 25 只合成基金元数据（四类，含淘汰样本）
+│   ├── fund_universe_nav.csv        # 合成的 5 年日频基金池净值
+│   ├── screening_config.json        # 选基规则、门控阈值、打分权重与相关性配置
+│   └── fund_pool.json               # 4433 严选示例基金池（由 screen --out 生成）
 ├── evolution_demo/                  # RSI 演示运行产物（账本、lesson、版本、报告）
 │   ├── events.jsonl / decisions.jsonl / outcomes.jsonl
 │   ├── lessons.json / genes.json / production.json / meta.json
@@ -498,7 +541,8 @@ fund-investment/
 │   ├── inputs/portfolio.json / inputs/nav.csv
 │   └── evolution_report.md
 ├── scripts/
-│   └── generate_sample_data.py      # 确定性样本数据生成脚本
+│   ├── generate_sample_data.py      # 确定性样本数据生成脚本
+│   └── generate_fund_universe.py    # 确定性合成基金池数据生成脚本
 ├── fund_portfolio/
 │   ├── __init__.py                  # 包导出
 │   ├── __main__.py                  # python3 -m fund_portfolio 入口
@@ -508,8 +552,9 @@ fund-investment/
 │   ├── analysis.py                  # 组合分析：配置、类别、绩效、相关性、分散度
 │   ├── rebalance.py                 # 再平衡与新增现金分配（分级精度守恒）
 │   ├── report.py                    # Markdown 投研报告生成
-│   ├── model_portfolios.py          # 模型组合库校验、筛选、CLI 与导出
-│   ├── web.py                       # 标准库 HTTP 服务与 /api/dashboard、/api/report、/api/models 接口
+│   ├── model_portfolios.py          # 模型组合库校验、筛选、CLI 与导出（支持基金池）
+│   ├── screening.py                 # 基金筛选：硬门槛、4433、综合打分、相关性去重与基金池
+│   ├── web.py                       # 标准库 HTTP 服务与 /api/dashboard、/api/report、/api/models、/api/screen 接口
 │   ├── templates.py                 # 内联 CSS/JS 的单页仪表盘 HTML 模板
 │   ├── evolution/                   # 自我进化（RSI）研究引擎
 │   │   ├── storage.py               # JSON/JSONL、事件哈希链、校验与重放
@@ -530,6 +575,7 @@ fund-investment/
     ├── test_cli.py                  # CLI 端到端 smoke test
     ├── test_web.py                  # Web 仪表盘接口与页面端到端测试
     ├── test_models.py               # 模型组合库、CLI 导出与 Web 接口测试
+    ├── test_screening.py            # 4433、硬门槛、缺数据、去重、打分、CLI 与 Web 测试
     └── test_evolution_*.py          # 账本/regime/回测/基因/门控/进化与 CLI 测试
 ```
 
@@ -552,12 +598,13 @@ fund-investment/
 
 ## 状态
 
-MVP、Web 仪表盘与自我进化（RSI）研究引擎已实现并提交：支持组合配置校验、组合分析（配置/类别分布/绩效/相关性/分散度提示）、再平衡（含新增现金只买不卖分配）、Markdown 投研报告、`--json` 输出、`serve` 本地 Web 仪表盘，以及 `evolve` 决策账本/前瞻评分/lesson 证据门控/遗传进化/Meta-evolution/版本晋升回滚与报告；纯 Python 3.10 标准库实现，无第三方依赖。
+MVP、Web 仪表盘、自我进化（RSI）研究引擎、模型组合推荐与基金池选基已实现并提交：支持组合配置校验、组合分析（配置/类别分布/绩效/相关性/分散度提示）、再平衡（含新增现金只买不卖分配）、Markdown 投研报告、`--json` 输出、`serve` 本地 Web 仪表盘、`evolve` 决策账本/前瞻评分/lesson 证据门控/遗传进化/Meta-evolution/版本晋升回滚与报告、`models` 模型组合（6%/8%/10%）筛选导出与 `screen` 4433/严选/硬门槛/去重基金池；纯 Python 3.10 标准库实现，无第三方依赖。
 
 - 示例数据：`data/sample_portfolio.json`、`data/sample_nav.csv`（确定性合成，2 年日频）
 - RSI 演示产物：`evolution_demo/`（含账本、lessons、v0/v1 版本、`evolution_report.md`）
 - 文档：[docs/rsi-research.md](docs/rsi-research.md)、[docs/rsi-architecture.md](docs/rsi-architecture.md)
-- 模型组合：`data/model_portfolios.json`（5 套模型：6a/6b/8a/10a/10b），支持 CLI 筛选/导出与 Web 筛选/载入
-- 测试：`python3 -m unittest discover -s tests -v`，共 100 项测试全部通过（含 56 项原有测试、34 项进化引擎测试与 10 项模型组合测试）
-- 入口：`python3 -m fund_portfolio {analyze,rebalance,report,serve,evolve,models} ...`
-- 后续可迭代：持仓穿透与行业分布、基金筛选/基金池、定投/再平衡回测、数据源插件。
+- 模型组合：`data/model_portfolios.json`（5 套模型：6a/6b/8a/10a/10b），支持 CLI 筛选/导出、基金池优选与 Web 筛选/载入
+- 基金池与选基：`fund_portfolio/screening.py` + `data/fund_metadata.csv`（25 只合成基金）+ `data/fund_universe_nav.csv`（5 年日频）+ `data/screening_config.json`，支持 4433/4433 严选、相关性去重、`models --export --pool` 与 Web `/api/screen`
+- 测试：`python3 -m unittest discover -s tests -v`，共 120 项测试全部通过（含 56 项原有测试、34 项进化引擎测试、10 项模型组合测试与 20 项基金筛选测试）
+- 入口：`python3 -m fund_portfolio {analyze,rebalance,report,serve,evolve,models,screen} ...`
+- 后续可迭代：持仓穿透与行业分布、定投/再平衡回测、数据源插件、把选基规则参数接入 RSI 证据门控进化。
