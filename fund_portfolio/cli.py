@@ -1,0 +1,292 @@
+"""命令行接口：analyze / rebalance / report。"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import unicodedata
+from typing import Any, Sequence
+
+from .analysis import analyze_portfolio
+from .data import PortfolioValidationError, load_nav_csv, load_portfolio
+from .rebalance import rebalance_portfolio
+from .report import write_markdown_report
+
+
+def _display_width(text: str) -> int:
+    width = 0
+    for char in text:
+        width += 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
+    return width
+
+
+def _pad(text: str, width: int) -> str:
+    return text + " " * max(0, width - _display_width(text))
+
+
+def _render_table(headers: list[str], rows: list[list[str]], right_align: set[int] | None = None) -> list[str]:
+    right_align = right_align or set()
+    str_rows = [[str(cell) for cell in row] for row in rows]
+    widths = [
+        max([_display_width(headers[i])] + [_display_width(row[i]) for row in str_rows])
+        for i in range(len(headers))
+    ]
+    def fmt_row(cells: list[str], is_header: bool = False) -> str:
+        parts = []
+        for i, cell in enumerate(cells):
+            if i in right_align and not is_header:
+                pad = " " * max(0, widths[i] - _display_width(cell))
+                parts.append(pad + cell)
+            else:
+                parts.append(_pad(cell, widths[i]))
+        return "  ".join(parts).rstrip()
+
+    lines = [fmt_row(headers, is_header=True)]
+    lines.append("  ".join("-" * widths[i] for i in range(len(headers))))
+    for row in str_rows:
+        lines.append(fmt_row(row))
+    return lines
+
+
+def _pct(value: float, digits: int = 2, signed: bool = False) -> str:
+    if signed:
+        return f"{value * 100:+.{digits}f}%"
+    return f"{value * 100:.{digits}f}%"
+
+
+def _num(value: float | None) -> str:
+    return "-" if value is None else f"{value:.2f}"
+
+
+def _money(value: float) -> str:
+    return f"{value:,.2f}"
+
+
+def format_analysis(analysis: dict[str, Any]) -> str:
+    """把分析结果渲染为可读文本。"""
+    meta = analysis["portfolio"]
+    allocation = analysis["allocation"]
+    performance = analysis["performance"]
+    correlation = analysis["correlation"]
+    frequency_label = "日频" if meta["frequency"] == "daily" else "周频"
+
+    lines: list[str] = []
+    lines.append(f"=== 基金组合分析：{meta['name']} ===")
+    lines.append(
+        f"数据区间: {meta['start_date']} ~ {meta['as_of']} | "
+        f"频率: {frequency_label} (年化因子 {meta['annualization_factor']}) | "
+        f"无风险利率: {_pct(meta['risk_free_rate'])}"
+    )
+    lines.append(f"当前总市值: {_money(allocation['total_value'])} {meta['base_currency']}")
+    lines.append("")
+    lines.append("[组合配置]")
+    rows = []
+    for row in allocation["funds"]:
+        rows.append(
+            [
+                row["code"],
+                row["name"],
+                row["category"],
+                _pct(row["target_weight"]),
+                _pct(row["current_weight"]),
+                _pct(row["weight_deviation"], signed=True),
+                f"{row['latest_nav']:.4f}",
+                _money(row["current_value"]),
+            ]
+        )
+    lines.extend(
+        _render_table(
+            ["代码", "名称", "类别", "目标权重", "当前权重", "偏差", "最新净值", "当前市值"],
+            rows,
+            right_align={3, 4, 5, 6, 7},
+        )
+    )
+    lines.append("")
+    lines.append("[类别分布]")
+    cat_rows = [
+        [
+            item["category"],
+            _pct(item["target_weight"]),
+            _pct(item["current_weight"]),
+            _pct(item["weight_deviation"], signed=True),
+            _money(item["current_value"]),
+        ]
+        for item in allocation["category_distribution"]
+    ]
+    lines.extend(
+        _render_table(
+            ["类别", "目标权重", "当前权重", "偏差", "当前市值"],
+            cat_rows,
+            right_align={1, 2, 3, 4},
+        )
+    )
+    lines.append("")
+    lines.append("[绩效]")
+    port = performance["portfolio"]
+    perf_rows = [
+        [
+            "组合",
+            _pct(port["period_return"]),
+            _pct(port["annualized_return"]),
+            _pct(port["annualized_volatility"]),
+            _pct(port["max_drawdown"]),
+            _num(port["sharpe_ratio"]),
+        ]
+    ]
+    for row in performance["funds"]:
+        perf_rows.append(
+            [
+                f"{row['code']} {row['name']}",
+                _pct(row["period_return"]),
+                _pct(row["annualized_return"]),
+                _pct(row["annualized_volatility"]),
+                _pct(row["max_drawdown"]),
+                _num(row["sharpe_ratio"]),
+            ]
+        )
+    lines.extend(
+        _render_table(
+            ["对象", "区间收益", "年化收益", "年化波动", "最大回撤", "夏普比率"],
+            perf_rows,
+            right_align={1, 2, 3, 4, 5},
+        )
+    )
+    lines.append("")
+    lines.append("[相关性矩阵]")
+    codes = correlation["codes"]
+    corr_rows = []
+    for i, code in enumerate(codes):
+        row = [code]
+        for j in range(len(codes)):
+            row.append("1.00" if i == j else _num(correlation["matrix"][i][j]))
+        corr_rows.append(row)
+    lines.extend(
+        _render_table([""] + codes, corr_rows, right_align=set(range(1, len(codes) + 1)))
+    )
+    lines.append("")
+    lines.append("[分散度提示]")
+    for hint in analysis["diversification"]["hints"]:
+        lines.append(f"- {hint}")
+    return "\n".join(lines)
+
+
+def format_rebalance(result: dict[str, Any]) -> str:
+    """把再平衡结果渲染为可读文本。"""
+    summary = result["summary"]
+    lines: list[str] = []
+    title = "新增现金分配" if result["mode"] == "cash" else "组合再平衡"
+    lines.append(f"=== {title}：{result['portfolio']['name']} ===")
+    lines.append(f"当前总市值: {_money(result['total_value'])} {result['portfolio']['base_currency']}")
+    if result["mode"] == "cash":
+        lines.append(
+            f"新增现金: {_money(result['cash_input'])}（按正缺口比例分配，只买不卖，卖出金额为 0）"
+        )
+    else:
+        lines.append("按目标权重再平衡：卖出高配、买入低配。")
+    lines.append("")
+    rows = []
+    action_label = {"buy": "买入", "sell": "卖出", "hold": "持有"}
+    for row in result["funds"]:
+        rows.append(
+            [
+                row["code"],
+                row["name"],
+                _pct(row["current_weight"]),
+                _pct(row["target_weight"]),
+                _money(row["current_value"]),
+                _money(row["target_value"]),
+                action_label[row["action"]],
+                _money(row["amount"]),
+            ]
+        )
+    lines.extend(
+        _render_table(
+            ["代码", "名称", "当前权重", "目标权重", "当前市值", "目标市值", "操作", "金额"],
+            rows,
+            right_align={2, 3, 4, 5, 7},
+        )
+    )
+    lines.append("")
+    lines.append(f"买入合计: {_money(summary['buy_total'])}")
+    lines.append(f"卖出合计: {_money(summary['sell_total'])}")
+    lines.append(f"净投入: {_money(summary['net_amount'])}")
+    if result["mode"] == "cash":
+        lines.append(
+            f"现金使用: {_money(summary['cash_used'])} | 剩余现金: {_money(summary['cash_left'])}"
+        )
+    return "\n".join(lines)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python3 -m fund_portfolio",
+        description="基金组合分析、再平衡与投研报告工具（纯 Python 标准库）",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    analyze = subparsers.add_parser("analyze", help="分析组合配置、绩效、相关性与分散度")
+    analyze.add_argument("--portfolio", required=True, help="组合配置 JSON 路径")
+    analyze.add_argument("--nav", required=True, help="净值数据 CSV 路径")
+    analyze.add_argument(
+        "--risk-free-rate", type=float, default=0.02, help="无风险利率（年化，小数），默认 0.02"
+    )
+    analyze.add_argument("--json", action="store_true", help="输出机器可读的 JSON")
+
+    rebalance = subparsers.add_parser("rebalance", help="生成再平衡或新增现金分配建议")
+    rebalance.add_argument("--portfolio", required=True, help="组合配置 JSON 路径")
+    rebalance.add_argument("--nav", required=True, help="净值数据 CSV 路径")
+    rebalance.add_argument("--cash", type=float, default=0.0, help="新增现金金额，默认 0")
+    rebalance.add_argument("--json", action="store_true", help="输出机器可读的 JSON")
+
+    report = subparsers.add_parser("report", help="生成 Markdown 投研报告")
+    report.add_argument("--portfolio", required=True, help="组合配置 JSON 路径")
+    report.add_argument("--nav", required=True, help="净值数据 CSV 路径")
+    report.add_argument("--out", required=True, help="输出 Markdown 文件路径")
+    report.add_argument(
+        "--risk-free-rate", type=float, default=0.02, help="无风险利率（年化，小数），默认 0.02"
+    )
+    report.add_argument("--cash", type=float, default=0.0, help="新增现金金额，默认 0")
+    report.add_argument("--json", action="store_true", help="输出机器可读的 JSON")
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        portfolio = load_portfolio(args.portfolio)
+        nav_data = load_nav_csv(args.nav)
+        if args.command == "analyze":
+            result = analyze_portfolio(portfolio, nav_data, args.risk_free_rate)
+            if args.json:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            else:
+                print(format_analysis(result))
+            return 0
+        if args.command == "rebalance":
+            result = rebalance_portfolio(portfolio, nav_data, args.cash)
+            if args.json:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            else:
+                print(format_rebalance(result))
+            return 0
+        if args.command == "report":
+            out_path = write_markdown_report(
+                portfolio, nav_data, args.out, args.risk_free_rate, args.cash
+            )
+            if args.json:
+                payload = {
+                    "report_path": out_path,
+                    "portfolio": portfolio.name,
+                    "cash": args.cash,
+                }
+                print(json.dumps(payload, ensure_ascii=False, indent=2))
+            else:
+                print(f"报告已生成: {out_path}")
+            return 0
+    except (PortfolioValidationError, ValueError) as exc:
+        print(f"错误: {exc}", file=sys.stderr)
+        return 2
+    return 1
