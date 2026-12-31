@@ -143,6 +143,7 @@ def site_nav(active: str) -> str:
     links = [
         ("index.html", "首页"),
         ("dashboard.html", "仪表盘"),
+        ("forecast.html", "前瞻预测"),
         ("research.html", "调研报告"),
         ("rsi-research.html", "RSI 调研"),
     ]
@@ -506,6 +507,11 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         <h3>📊 纯指数基金仪表盘</h3>
         <p>内联真实指数基金数据的静态交互页：组合配置、7 套指数模型、净值走势、持仓、相关性、再平衡与指数基金池筛选结果。</p>
         <a class="btn" href="dashboard.html">打开静态仪表盘 →</a>
+      </div>
+      <div class="card">
+        <h3>🔮 前瞻预测 / 情景与概率</h3>
+        <p>2027-01-01 前瞻视角：透明收益 building blocks、真实数据协方差、Student-t 肥尾蒙特卡洛与 bull/base/bear 三情景、6%/10% 达标概率与目标规划。</p>
+        <a class="btn" href="forecast.html">打开前瞻预测 →</a>
       </div>
       <div class="card">
         <h3>🧬 自我进化（RSI）面板</h3>

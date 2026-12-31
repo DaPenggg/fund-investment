@@ -680,6 +680,7 @@ td.num { font-variant-numeric: tabular-nums; }
           <input id="forecast-target" type="number" min="0.1" max="100" step="0.5" value="10" inputmode="decimal" autocomplete="off">
         </label>
         <button id="forecast-run" class="btn secondary" type="button">运行预测</button>
+        <a id="forecast-page-link" class="btn secondary hidden" href="forecast.html">打开完整预测页 →</a>
       </div>
     </div>
     <div id="forecast-status" class="inline-note hidden" role="status"></div>
@@ -2298,6 +2299,10 @@ __STATIC_BOOTSTRAP__
     var yearsEl = byId('forecast-years');
     var targetEl = byId('forecast-target');
     if (!modelEl || !yearsEl || !targetEl) return;
+    if (window.__STATIC_MODE__) {
+      setStatus('静态站点模式：完整前瞻预测（2027-01-01 视角、真实数据协方差、三情景与假设）请打开 forecast.html 页面。', false);
+      return;
+    }
     var model = modelEl.value || '10c';
     var years = yearsEl.value || '5';
     var targetPct = Number(targetEl.value);
@@ -2340,6 +2345,8 @@ __STATIC_BOOTSTRAP__
   function initForecast() {
     var runBtn = byId('forecast-run');
     if (!runBtn) return;
+    var pageLink = byId('forecast-page-link');
+    if (pageLink && window.__STATIC_MODE__) pageLink.classList.remove('hidden');
     runBtn.addEventListener('click', loadForecast);
     ['forecast-model', 'forecast-years'].forEach(function (id) {
       var el = byId(id);
