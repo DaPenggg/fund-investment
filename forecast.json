@@ -61,7 +61,7 @@
       "conditional_display": [],
       "valuation_meta": {
         "as_of": "2026-12-31",
-        "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+        "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
         "threshold": 0.3,
         "high_threshold": 0.7,
         "fallback_category": "货币指数",
@@ -89,8 +89,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/dovekie/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/dovekie/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -123,7 +123,7 @@
         "label": "估值回归情景（仅红利/创业板/科创50；当前真实估值分位按期限敏感度向 50% 中位回归；美股不纳入）",
         "percentile_policy": "snapshot",
         "snapshot_as_of": "2026-12-31",
-        "snapshot_source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+        "snapshot_source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
         "snapshot_fetched_at": "2027-01-01T01:45:10+08:00",
         "formula": "总效果_h = -full_reversion_impact × clamp((percentile - neutral_percentile)/denom, -1, 1) × horizon_sensitivity[h]；年化调整_h = (1 + 总效果_h)^(1/h) - 1，并截断到 ±max_annual_adjustment；高估为负拖累、低估为正增益；仅对 included_in_mean_reversion=true 的资产（红利/创业板/科创50）应用",
         "assets": {
@@ -1001,7 +1001,7 @@
           },
           "source": "中证红利/红利低波长期股息率与盈利增长假设；高股息策略长期收益主要来自股息再投资（2027-01-01 整理）",
           "as_of": "2027-01-01",
-          "notes": "股息率按当前偏高水平假设，未来若股息率回落或盈利下滑将压低收益；真实估值分位（中证红利 000922，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史 2022–2026 红利顺风不代表未来。",
+          "notes": "股息率按当前偏高水平假设，未来若股息率回落或盈利下滑将压低收益；真实估值分位（中证红利 000922，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史 2022–2026 红利顺风不代表未来。 默认红利标的 021550.OF 跟踪 930955.CSI；本 10 年模型假设沿用原口径近似并明确标注差异，不把 H30269 估值分位当成 930955 分位。",
           "included_in_mean_reversion": true,
           "valuation_adjustment": {
             "enabled": true,
@@ -1253,7 +1253,7 @@
       ],
       "assumptions_meta": {
         "as_of": "2027-01-01",
-        "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上，仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致，PE/分位仅作信息展示与风险提示；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、纳指100/标普500、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。",
+        "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上，仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致，PE/分位仅作信息展示与风险提示；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、纳指100/标普500、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。 红利/红利低波默认标的为 021550.OF（博时中证红利低波动100ETF联接A，场外联接，跟踪 930955.CSI）；因 021550 成立 2024-07-19 历史仅约 2.5 年，10 年模型前瞻/回测沿用原红利指数/红利低波假设与长历史代表性基金作为近似，页面/文档明确标注指数与历史口径差异；930955 估值在 valuation_snapshot.json 单列（官方 factsheet PE/PB/股息率，历史分位 pending_data），不把 H30269 的估值分位当成 930955 的。",
         "risk_notes": [
           "美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械回归会系统性偏离；PE/分位仅作信息展示与风险提示，三情景下美股预期收益只用 building-block 基础假设并保持一致。",
           "历史 2022–2026 是红利与美股相对顺风的窗口：不能把这段高收益线性外推到 10 年；红利真实估值分位处于高估（上证红利 000015、中证红利 000922、红利低波 H30269 均 >= 0.70），10 年预测已计入估值均值回归拖累。",
@@ -1263,7 +1263,11 @@
           "估值数据具有滞后性，且高估值可能长期持续；估值均值回归的时点与幅度均不确定；当前估值快照来自蛋卷基金公开 API（真实抓取），若抓取失败/manual_overrides 缺失则为 pending_data，按中性/不调整处理并在页面如实标注。",
           "模型假设会随宏观环境变化，应定期（如每季度）更新本文件、重跑 scripts/fetch_valuation.py 或通过 CLI 覆盖。",
           "上述假设为长期情景，不保证未来实现；概率推演不是预测或承诺，不构成投资建议。",
-          "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。"
+          "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。",
+          "021550.OF（博时中证红利低波动100ETF联接A）为场外联接基金：申购 T+1 确认份额、赎回确认 T+1，赎回到账时间以销售机构为准（通常 T+1~T+3 或更长），不同于场内 ETF；无场内折溢价但存在跟踪误差、申赎与费率风险。",
+          "021550.OF 成立于 2024-07-19，至 2026-12-31 真实净值仅约 2.45 年（590 个净值日），仅做短历史验证，不伪造 10 年历史；5 套模型 10 年回测/前瞻沿用原长历史红利/红利低波代表性基金与 H30269/红利指数估值假设近似。",
+          "021550.OF 跟踪 930955.CSI 中证红利低波动100（100 只样本），与 512890 跟踪的 H30269 中证红利低波动（50 只样本）不是同一指数；valuation_snapshot 中 930955 单独列示（中证官方 factsheet PE 9.36/PB 0.79/股息率 4.90%，as_of 2026-11-30；历史分位 pending_data），不把 H30269 分位当成 930955 分位。",
+          "同花顺 fund MCP 与天天基金 F10 当前显示 021550.OF 赎回费 <7天 1.50%、≥7天 0.00%；用户截图中的 7-30天 0.30%/≥30天 0.05% 未在真实来源中核实到，实际以基金合同/销售机构为准。"
         ],
         "scenario_definitions": {
           "bear": "保守情景：估值回落、盈利不及预期、风险溢价上升、地缘/汇率逆风",
@@ -1343,7 +1347,7 @@
       "conditional_display": [],
       "valuation_meta": {
         "as_of": "2026-12-31",
-        "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+        "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
         "threshold": 0.3,
         "high_threshold": 0.7,
         "fallback_category": "货币指数",
@@ -1371,8 +1375,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/dovekie/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/dovekie/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -1409,7 +1413,7 @@
         "label": "估值回归情景（仅红利/创业板/科创50；当前真实估值分位按期限敏感度向 50% 中位回归；美股不纳入）",
         "percentile_policy": "snapshot",
         "snapshot_as_of": "2026-12-31",
-        "snapshot_source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+        "snapshot_source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
         "snapshot_fetched_at": "2027-01-01T01:45:10+08:00",
         "formula": "总效果_h = -full_reversion_impact × clamp((percentile - neutral_percentile)/denom, -1, 1) × horizon_sensitivity[h]；年化调整_h = (1 + 总效果_h)^(1/h) - 1，并截断到 ±max_annual_adjustment；高估为负拖累、低估为正增益；仅对 included_in_mean_reversion=true 的资产（红利/创业板/科创50）应用",
         "assets": {
@@ -2395,7 +2399,7 @@
           },
           "source": "中证红利/红利低波长期股息率与盈利增长假设；高股息策略长期收益主要来自股息再投资（2027-01-01 整理）",
           "as_of": "2027-01-01",
-          "notes": "股息率按当前偏高水平假设，未来若股息率回落或盈利下滑将压低收益；真实估值分位（中证红利 000922，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史 2022–2026 红利顺风不代表未来。",
+          "notes": "股息率按当前偏高水平假设，未来若股息率回落或盈利下滑将压低收益；真实估值分位（中证红利 000922，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史 2022–2026 红利顺风不代表未来。 默认红利标的 021550.OF 跟踪 930955.CSI；本 10 年模型假设沿用原口径近似并明确标注差异，不把 H30269 估值分位当成 930955 分位。",
           "included_in_mean_reversion": true,
           "valuation_adjustment": {
             "enabled": true,
@@ -2861,7 +2865,7 @@
       ],
       "assumptions_meta": {
         "as_of": "2027-01-01",
-        "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上，仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致，PE/分位仅作信息展示与风险提示；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、纳指100/标普500、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。",
+        "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上，仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致，PE/分位仅作信息展示与风险提示；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、纳指100/标普500、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。 红利/红利低波默认标的为 021550.OF（博时中证红利低波动100ETF联接A，场外联接，跟踪 930955.CSI）；因 021550 成立 2024-07-19 历史仅约 2.5 年，10 年模型前瞻/回测沿用原红利指数/红利低波假设与长历史代表性基金作为近似，页面/文档明确标注指数与历史口径差异；930955 估值在 valuation_snapshot.json 单列（官方 factsheet PE/PB/股息率，历史分位 pending_data），不把 H30269 的估值分位当成 930955 的。",
         "risk_notes": [
           "美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械回归会系统性偏离；PE/分位仅作信息展示与风险提示，三情景下美股预期收益只用 building-block 基础假设并保持一致。",
           "历史 2022–2026 是红利与美股相对顺风的窗口：不能把这段高收益线性外推到 10 年；红利真实估值分位处于高估（上证红利 000015、中证红利 000922、红利低波 H30269 均 >= 0.70），10 年预测已计入估值均值回归拖累。",
@@ -2871,7 +2875,11 @@
           "估值数据具有滞后性，且高估值可能长期持续；估值均值回归的时点与幅度均不确定；当前估值快照来自蛋卷基金公开 API（真实抓取），若抓取失败/manual_overrides 缺失则为 pending_data，按中性/不调整处理并在页面如实标注。",
           "模型假设会随宏观环境变化，应定期（如每季度）更新本文件、重跑 scripts/fetch_valuation.py 或通过 CLI 覆盖。",
           "上述假设为长期情景，不保证未来实现；概率推演不是预测或承诺，不构成投资建议。",
-          "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。"
+          "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。",
+          "021550.OF（博时中证红利低波动100ETF联接A）为场外联接基金：申购 T+1 确认份额、赎回确认 T+1，赎回到账时间以销售机构为准（通常 T+1~T+3 或更长），不同于场内 ETF；无场内折溢价但存在跟踪误差、申赎与费率风险。",
+          "021550.OF 成立于 2024-07-19，至 2026-12-31 真实净值仅约 2.45 年（590 个净值日），仅做短历史验证，不伪造 10 年历史；5 套模型 10 年回测/前瞻沿用原长历史红利/红利低波代表性基金与 H30269/红利指数估值假设近似。",
+          "021550.OF 跟踪 930955.CSI 中证红利低波动100（100 只样本），与 512890 跟踪的 H30269 中证红利低波动（50 只样本）不是同一指数；valuation_snapshot 中 930955 单独列示（中证官方 factsheet PE 9.36/PB 0.79/股息率 4.90%，as_of 2026-11-30；历史分位 pending_data），不把 H30269 分位当成 930955 分位。",
+          "同花顺 fund MCP 与天天基金 F10 当前显示 021550.OF 赎回费 <7天 1.50%、≥7天 0.00%；用户截图中的 7-30天 0.30%/≥30天 0.05% 未在真实来源中核实到，实际以基金合同/销售机构为准。"
         ],
         "scenario_definitions": {
           "bear": "保守情景：估值回落、盈利不及预期、风险溢价上升、地缘/汇率逆风",
@@ -2998,7 +3006,7 @@
       ],
       "valuation_meta": {
         "as_of": "2026-12-31",
-        "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+        "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
         "threshold": 0.3,
         "high_threshold": 0.7,
         "fallback_category": "货币指数",
@@ -3026,8 +3034,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/dovekie/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/dovekie/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -3068,7 +3076,7 @@
         "label": "估值回归情景（仅红利/创业板/科创50；当前真实估值分位按期限敏感度向 50% 中位回归；美股不纳入）",
         "percentile_policy": "snapshot",
         "snapshot_as_of": "2026-12-31",
-        "snapshot_source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+        "snapshot_source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
         "snapshot_fetched_at": "2027-01-01T01:45:10+08:00",
         "formula": "总效果_h = -full_reversion_impact × clamp((percentile - neutral_percentile)/denom, -1, 1) × horizon_sensitivity[h]；年化调整_h = (1 + 总效果_h)^(1/h) - 1，并截断到 ±max_annual_adjustment；高估为负拖累、低估为正增益；仅对 included_in_mean_reversion=true 的资产（红利/创业板/科创50）应用",
         "assets": {
@@ -4148,7 +4156,7 @@
           },
           "source": "中证红利/红利低波长期股息率与盈利增长假设；高股息策略长期收益主要来自股息再投资（2027-01-01 整理）",
           "as_of": "2027-01-01",
-          "notes": "股息率按当前偏高水平假设，未来若股息率回落或盈利下滑将压低收益；真实估值分位（中证红利 000922，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史 2022–2026 红利顺风不代表未来。",
+          "notes": "股息率按当前偏高水平假设，未来若股息率回落或盈利下滑将压低收益；真实估值分位（中证红利 000922，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史 2022–2026 红利顺风不代表未来。 默认红利标的 021550.OF 跟踪 930955.CSI；本 10 年模型假设沿用原口径近似并明确标注差异，不把 H30269 估值分位当成 930955 分位。",
           "included_in_mean_reversion": true,
           "valuation_adjustment": {
             "enabled": true,
@@ -4803,7 +4811,7 @@
       ],
       "assumptions_meta": {
         "as_of": "2027-01-01",
-        "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上，仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致，PE/分位仅作信息展示与风险提示；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、纳指100/标普500、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。",
+        "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上，仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致，PE/分位仅作信息展示与风险提示；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、纳指100/标普500、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。 红利/红利低波默认标的为 021550.OF（博时中证红利低波动100ETF联接A，场外联接，跟踪 930955.CSI）；因 021550 成立 2024-07-19 历史仅约 2.5 年，10 年模型前瞻/回测沿用原红利指数/红利低波假设与长历史代表性基金作为近似，页面/文档明确标注指数与历史口径差异；930955 估值在 valuation_snapshot.json 单列（官方 factsheet PE/PB/股息率，历史分位 pending_data），不把 H30269 的估值分位当成 930955 的。",
         "risk_notes": [
           "美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械回归会系统性偏离；PE/分位仅作信息展示与风险提示，三情景下美股预期收益只用 building-block 基础假设并保持一致。",
           "历史 2022–2026 是红利与美股相对顺风的窗口：不能把这段高收益线性外推到 10 年；红利真实估值分位处于高估（上证红利 000015、中证红利 000922、红利低波 H30269 均 >= 0.70），10 年预测已计入估值均值回归拖累。",
@@ -4813,7 +4821,11 @@
           "估值数据具有滞后性，且高估值可能长期持续；估值均值回归的时点与幅度均不确定；当前估值快照来自蛋卷基金公开 API（真实抓取），若抓取失败/manual_overrides 缺失则为 pending_data，按中性/不调整处理并在页面如实标注。",
           "模型假设会随宏观环境变化，应定期（如每季度）更新本文件、重跑 scripts/fetch_valuation.py 或通过 CLI 覆盖。",
           "上述假设为长期情景，不保证未来实现；概率推演不是预测或承诺，不构成投资建议。",
-          "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。"
+          "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。",
+          "021550.OF（博时中证红利低波动100ETF联接A）为场外联接基金：申购 T+1 确认份额、赎回确认 T+1，赎回到账时间以销售机构为准（通常 T+1~T+3 或更长），不同于场内 ETF；无场内折溢价但存在跟踪误差、申赎与费率风险。",
+          "021550.OF 成立于 2024-07-19，至 2026-12-31 真实净值仅约 2.45 年（590 个净值日），仅做短历史验证，不伪造 10 年历史；5 套模型 10 年回测/前瞻沿用原长历史红利/红利低波代表性基金与 H30269/红利指数估值假设近似。",
+          "021550.OF 跟踪 930955.CSI 中证红利低波动100（100 只样本），与 512890 跟踪的 H30269 中证红利低波动（50 只样本）不是同一指数；valuation_snapshot 中 930955 单独列示（中证官方 factsheet PE 9.36/PB 0.79/股息率 4.90%，as_of 2026-11-30；历史分位 pending_data），不把 H30269 分位当成 930955 分位。",
+          "同花顺 fund MCP 与天天基金 F10 当前显示 021550.OF 赎回费 <7天 1.50%、≥7天 0.00%；用户截图中的 7-30天 0.30%/≥30天 0.05% 未在真实来源中核实到，实际以基金合同/销售机构为准。"
         ],
         "scenario_definitions": {
           "bear": "保守情景：估值回落、盈利不及预期、风险溢价上升、地缘/汇率逆风",
@@ -4903,7 +4915,7 @@
       "conditional_display": [],
       "valuation_meta": {
         "as_of": "2026-12-31",
-        "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+        "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
         "threshold": 0.3,
         "high_threshold": 0.7,
         "fallback_category": "货币指数",
@@ -4931,8 +4943,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/dovekie/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/dovekie/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -4971,7 +4983,7 @@
         "label": "估值回归情景（仅红利/创业板/科创50；当前真实估值分位按期限敏感度向 50% 中位回归；美股不纳入）",
         "percentile_policy": "snapshot",
         "snapshot_as_of": "2026-12-31",
-        "snapshot_source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+        "snapshot_source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
         "snapshot_fetched_at": "2027-01-01T01:45:10+08:00",
         "formula": "总效果_h = -full_reversion_impact × clamp((percentile - neutral_percentile)/denom, -1, 1) × horizon_sensitivity[h]；年化调整_h = (1 + 总效果_h)^(1/h) - 1，并截断到 ±max_annual_adjustment；高估为负拖累、低估为正增益；仅对 included_in_mean_reversion=true 的资产（红利/创业板/科创50）应用",
         "assets": {
@@ -6216,7 +6228,7 @@
           },
           "source": "红利低波指数长期股息率、盈利增长与波动特征假设（2027-01-01 整理）",
           "as_of": "2027-01-01",
-          "notes": "与红利指数高度相关但波动略低；真实估值分位（H30269，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史数据不代表未来。",
+          "notes": "与红利指数高度相关但波动略低；真实估值分位（H30269，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史数据不代表未来。 默认红利标的 021550.OF 跟踪 930955.CSI；本 10 年模型假设沿用原口径近似并明确标注差异，不把 H30269 估值分位当成 930955 分位。",
           "included_in_mean_reversion": true,
           "valuation_adjustment": {
             "enabled": true,
@@ -6559,7 +6571,7 @@
       ],
       "assumptions_meta": {
         "as_of": "2027-01-01",
-        "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上，仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致，PE/分位仅作信息展示与风险提示；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、纳指100/标普500、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。",
+        "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上，仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致，PE/分位仅作信息展示与风险提示；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、纳指100/标普500、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。 红利/红利低波默认标的为 021550.OF（博时中证红利低波动100ETF联接A，场外联接，跟踪 930955.CSI）；因 021550 成立 2024-07-19 历史仅约 2.5 年，10 年模型前瞻/回测沿用原红利指数/红利低波假设与长历史代表性基金作为近似，页面/文档明确标注指数与历史口径差异；930955 估值在 valuation_snapshot.json 单列（官方 factsheet PE/PB/股息率，历史分位 pending_data），不把 H30269 的估值分位当成 930955 的。",
         "risk_notes": [
           "美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械回归会系统性偏离；PE/分位仅作信息展示与风险提示，三情景下美股预期收益只用 building-block 基础假设并保持一致。",
           "历史 2022–2026 是红利与美股相对顺风的窗口：不能把这段高收益线性外推到 10 年；红利真实估值分位处于高估（上证红利 000015、中证红利 000922、红利低波 H30269 均 >= 0.70），10 年预测已计入估值均值回归拖累。",
@@ -6569,7 +6581,11 @@
           "估值数据具有滞后性，且高估值可能长期持续；估值均值回归的时点与幅度均不确定；当前估值快照来自蛋卷基金公开 API（真实抓取），若抓取失败/manual_overrides 缺失则为 pending_data，按中性/不调整处理并在页面如实标注。",
           "模型假设会随宏观环境变化，应定期（如每季度）更新本文件、重跑 scripts/fetch_valuation.py 或通过 CLI 覆盖。",
           "上述假设为长期情景，不保证未来实现；概率推演不是预测或承诺，不构成投资建议。",
-          "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。"
+          "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。",
+          "021550.OF（博时中证红利低波动100ETF联接A）为场外联接基金：申购 T+1 确认份额、赎回确认 T+1，赎回到账时间以销售机构为准（通常 T+1~T+3 或更长），不同于场内 ETF；无场内折溢价但存在跟踪误差、申赎与费率风险。",
+          "021550.OF 成立于 2024-07-19，至 2026-12-31 真实净值仅约 2.45 年（590 个净值日），仅做短历史验证，不伪造 10 年历史；5 套模型 10 年回测/前瞻沿用原长历史红利/红利低波代表性基金与 H30269/红利指数估值假设近似。",
+          "021550.OF 跟踪 930955.CSI 中证红利低波动100（100 只样本），与 512890 跟踪的 H30269 中证红利低波动（50 只样本）不是同一指数；valuation_snapshot 中 930955 单独列示（中证官方 factsheet PE 9.36/PB 0.79/股息率 4.90%，as_of 2026-11-30；历史分位 pending_data），不把 H30269 分位当成 930955 分位。",
+          "同花顺 fund MCP 与天天基金 F10 当前显示 021550.OF 赎回费 <7天 1.50%、≥7天 0.00%；用户截图中的 7-30天 0.30%/≥30天 0.05% 未在真实来源中核实到，实际以基金合同/销售机构为准。"
         ],
         "scenario_definitions": {
           "bear": "保守情景：估值回落、盈利不及预期、风险溢价上升、地缘/汇率逆风",
@@ -6651,7 +6667,7 @@
       "conditional_display": [],
       "valuation_meta": {
         "as_of": "2026-12-31",
-        "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+        "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
         "threshold": 0.3,
         "high_threshold": 0.7,
         "fallback_category": "货币指数",
@@ -6679,8 +6695,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/dovekie/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/dovekie/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -6713,7 +6729,7 @@
         "label": "估值回归情景（仅红利/创业板/科创50；当前真实估值分位按期限敏感度向 50% 中位回归；美股不纳入）",
         "percentile_policy": "snapshot",
         "snapshot_as_of": "2026-12-31",
-        "snapshot_source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+        "snapshot_source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
         "snapshot_fetched_at": "2027-01-01T01:45:10+08:00",
         "formula": "总效果_h = -full_reversion_impact × clamp((percentile - neutral_percentile)/denom, -1, 1) × horizon_sensitivity[h]；年化调整_h = (1 + 总效果_h)^(1/h) - 1，并截断到 ±max_annual_adjustment；高估为负拖累、低估为正增益；仅对 included_in_mean_reversion=true 的资产（红利/创业板/科创50）应用",
         "assets": {
@@ -7823,7 +7839,7 @@
           },
           "source": "红利低波指数长期股息率、盈利增长与波动特征假设（2027-01-01 整理）",
           "as_of": "2027-01-01",
-          "notes": "与红利指数高度相关但波动略低；真实估值分位（H30269，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史数据不代表未来。",
+          "notes": "与红利指数高度相关但波动略低；真实估值分位（H30269，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史数据不代表未来。 默认红利标的 021550.OF 跟踪 930955.CSI；本 10 年模型假设沿用原口径近似并明确标注差异，不把 H30269 估值分位当成 930955 分位。",
           "included_in_mean_reversion": true,
           "valuation_adjustment": {
             "enabled": true,
@@ -7893,7 +7909,7 @@
       ],
       "assumptions_meta": {
         "as_of": "2027-01-01",
-        "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上，仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致，PE/分位仅作信息展示与风险提示；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、纳指100/标普500、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。",
+        "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上，仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致，PE/分位仅作信息展示与风险提示；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、纳指100/标普500、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。 红利/红利低波默认标的为 021550.OF（博时中证红利低波动100ETF联接A，场外联接，跟踪 930955.CSI）；因 021550 成立 2024-07-19 历史仅约 2.5 年，10 年模型前瞻/回测沿用原红利指数/红利低波假设与长历史代表性基金作为近似，页面/文档明确标注指数与历史口径差异；930955 估值在 valuation_snapshot.json 单列（官方 factsheet PE/PB/股息率，历史分位 pending_data），不把 H30269 的估值分位当成 930955 的。",
         "risk_notes": [
           "美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械回归会系统性偏离；PE/分位仅作信息展示与风险提示，三情景下美股预期收益只用 building-block 基础假设并保持一致。",
           "历史 2022–2026 是红利与美股相对顺风的窗口：不能把这段高收益线性外推到 10 年；红利真实估值分位处于高估（上证红利 000015、中证红利 000922、红利低波 H30269 均 >= 0.70），10 年预测已计入估值均值回归拖累。",
@@ -7903,7 +7919,11 @@
           "估值数据具有滞后性，且高估值可能长期持续；估值均值回归的时点与幅度均不确定；当前估值快照来自蛋卷基金公开 API（真实抓取），若抓取失败/manual_overrides 缺失则为 pending_data，按中性/不调整处理并在页面如实标注。",
           "模型假设会随宏观环境变化，应定期（如每季度）更新本文件、重跑 scripts/fetch_valuation.py 或通过 CLI 覆盖。",
           "上述假设为长期情景，不保证未来实现；概率推演不是预测或承诺，不构成投资建议。",
-          "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。"
+          "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。",
+          "021550.OF（博时中证红利低波动100ETF联接A）为场外联接基金：申购 T+1 确认份额、赎回确认 T+1，赎回到账时间以销售机构为准（通常 T+1~T+3 或更长），不同于场内 ETF；无场内折溢价但存在跟踪误差、申赎与费率风险。",
+          "021550.OF 成立于 2024-07-19，至 2026-12-31 真实净值仅约 2.45 年（590 个净值日），仅做短历史验证，不伪造 10 年历史；5 套模型 10 年回测/前瞻沿用原长历史红利/红利低波代表性基金与 H30269/红利指数估值假设近似。",
+          "021550.OF 跟踪 930955.CSI 中证红利低波动100（100 只样本），与 512890 跟踪的 H30269 中证红利低波动（50 只样本）不是同一指数；valuation_snapshot 中 930955 单独列示（中证官方 factsheet PE 9.36/PB 0.79/股息率 4.90%，as_of 2026-11-30；历史分位 pending_data），不把 H30269 分位当成 930955 分位。",
+          "同花顺 fund MCP 与天天基金 F10 当前显示 021550.OF 赎回费 <7天 1.50%、≥7天 0.00%；用户截图中的 7-30天 0.30%/≥30天 0.05% 未在真实来源中核实到，实际以基金合同/销售机构为准。"
         ],
         "scenario_definitions": {
           "bear": "保守情景：估值回落、盈利不及预期、风险溢价上升、地缘/汇率逆风",
@@ -7933,7 +7953,7 @@
   "valuation": {
     "as_of": "2026-12-31",
     "fetched_at": "2027-01-01T01:45:10+08:00",
-    "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+    "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
     "percentile_convention": "percentile 统一为 0-1 历史估值分位（0=极低估，1=极高估），= (pe_percentile + pb_percentile) / 2；条件卫星沿用 399006/000688 的 percentile <= 0.30 规则；state 为展示口径（<=0.30 低估 / >=0.70 高估 / 其余中性 / 无数据待数据）。",
     "threshold": 0.3,
     "high_threshold": 0.7,
@@ -8199,6 +8219,38 @@
         "percentile_window": null,
         "manual_override": false,
         "note": "黄金不产生股息/利息、无 PE 估值；valuation_adjustment 不按 PE/PB 分位调整，前瞻假设采用透明长期名义年化 1.5%-3.5% 区间并明确标注为假设。"
+      },
+      "930955": {
+        "code": "930955",
+        "index_code": "930955",
+        "name": "红利低波100",
+        "index_name": "红利低波100",
+        "category": null,
+        "conditional": false,
+        "kind": "dividend",
+        "tracking_funds": [
+          "021550.OF"
+        ],
+        "pe": 9.36,
+        "pb": 0.79,
+        "pe_percentile": null,
+        "pb_percentile": null,
+        "percentile": null,
+        "threshold": 0.3,
+        "high_threshold": 0.7,
+        "status": "pending_data",
+        "raw_status": "pending_data",
+        "state_label": "待数据",
+        "triggered": false,
+        "has_data": false,
+        "label": "待估值数据",
+        "fallback_category": null,
+        "as_of": "2026-11-30",
+        "source": "中证指数有限公司官方 factsheet（930955factsheet.pdf，as_of 2026-11-30）提供 PE/PB/股息率；蛋卷指数估值 API 未覆盖 930955，历史分位未获取，标 pending_data，不编造",
+        "source_url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/930955factsheet.pdf",
+        "percentile_window": null,
+        "manual_override": false,
+        "note": "021550.OF 跟踪 930955.CSI 中证红利低波动100（100 只样本），与 512890 跟踪的 H30269 中证红利低波动（50 只样本）不是同一指数；不得把 H30269 的综合分位/估值当作 930955 的估值。PE 9.36 / PB 0.79 / 股息率 4.90% 为中证指数官方 factsheet 2026-11-30 数据；官方 index-perf API 2026-12-31 最新 PE 字段为 9.20；历史估值分位未获取，按 pending_data 处理，不参与估值均值回归与条件触发。"
       }
     },
     "conditions": {
@@ -8365,6 +8417,38 @@
         "percentile_window": "2016-09-19 至 2026-12-31（丹卷指数估值历史分位窗口）",
         "manual_override": false,
         "note": "percentile=0.7268 为 PE/PB 综合历史分位（0=低估，1=高估）；pe_percentile=0.798，pb_percentile=0.6556；来源 eva_type=high。历史分位不代表未来。"
+      },
+      "930955": {
+        "code": "930955",
+        "index_code": "930955",
+        "name": "红利低波100",
+        "index_name": "红利低波100",
+        "category": null,
+        "conditional": false,
+        "kind": "dividend",
+        "tracking_funds": [
+          "021550.OF"
+        ],
+        "pe": 9.36,
+        "pb": 0.79,
+        "pe_percentile": null,
+        "pb_percentile": null,
+        "percentile": null,
+        "threshold": 0.3,
+        "high_threshold": 0.7,
+        "status": "pending_data",
+        "raw_status": "pending_data",
+        "state_label": "待数据",
+        "triggered": false,
+        "has_data": false,
+        "label": "待估值数据",
+        "fallback_category": null,
+        "as_of": "2026-11-30",
+        "source": "中证指数有限公司官方 factsheet（930955factsheet.pdf，as_of 2026-11-30）提供 PE/PB/股息率；蛋卷指数估值 API 未覆盖 930955，历史分位未获取，标 pending_data，不编造",
+        "source_url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/930955factsheet.pdf",
+        "percentile_window": null,
+        "manual_override": false,
+        "note": "021550.OF 跟踪 930955.CSI 中证红利低波动100（100 只样本），与 512890 跟踪的 H30269 中证红利低波动（50 只样本）不是同一指数；不得把 H30269 的综合分位/估值当作 930955 的估值。PE 9.36 / PB 0.79 / 股息率 4.90% 为中证指数官方 factsheet 2026-11-30 数据；官方 index-perf API 2026-12-31 最新 PE 字段为 9.20；历史估值分位未获取，按 pending_data 处理，不参与估值均值回归与条件触发。"
       }
     },
     "high_valuation_dividend_codes": [
@@ -8910,7 +8994,7 @@
   },
   "cycle_analysis": {
     "data": {
-      "nav_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_universe_nav_10y.csv",
+      "nav_path": "/home/pengys/orca/workspaces/fund-investment/dovekie/data/fund_universe_nav_10y.csv",
       "nav_source": "天天基金/东方财富（真实复权净值）",
       "period": [
         "2016-01-04",
@@ -9031,15 +9115,93 @@
           "rows": 1499,
           "start": "2020-09-28",
           "end": "2026-12-31"
+        },
+        "021550.OF": {
+          "name": "博时中证红利低波动100ETF联接A",
+          "rows": 590,
+          "start": "2024-07-19",
+          "end": "2026-12-31"
         }
       },
-      "nav_rows": 42681,
-      "report_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fetch_report_10y.json"
+      "nav_rows": 43271,
+      "report_path": "/home/pengys/orca/workspaces/fund-investment/dovekie/data/fetch_report_10y.json"
     },
     "assets": {
+      "021550.OF": {
+        "available": true,
+        "name": "博时红利低波100 A（021550.OF，2024-07 成立）",
+        "group": "红利默认/短历史",
+        "full": {
+          "available": true,
+          "start": "2024-07-19",
+          "end": "2026-12-31",
+          "years": 2.45,
+          "observations": 590,
+          "total_return": 0.2607999999999999,
+          "annualized_return": 0.09919253557239216,
+          "annualized_volatility": 0.14109895828336844,
+          "max_drawdown": 0.12062696937868622,
+          "sharpe": 0.5612552816538172,
+          "annual_returns": {
+            "2024": 0.1382,
+            "2025": 0.038306,
+            "2026": 0.066847
+          }
+        },
+        "short_2022_2026": {
+          "available": true,
+          "start": "2024-07-19",
+          "end": "2026-12-31",
+          "years": 2.45,
+          "observations": 590,
+          "total_return": 0.2607999999999999,
+          "annualized_return": 0.09919253557239216,
+          "annualized_volatility": 0.14109895828336844,
+          "max_drawdown": 0.12062696937868622,
+          "sharpe": 0.5612552816538172,
+          "annual_returns": {
+            "2024": 0.1382,
+            "2025": 0.038306,
+            "2026": 0.066847
+          }
+        },
+        "cycles": {
+          "2016–2018": {
+            "available": false,
+            "observations": 0
+          },
+          "2019–2021": {
+            "available": false,
+            "observations": 0
+          },
+          "2022–2024": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2024-12-31",
+            "observations": 105,
+            "cumulative_return": 0.1382000000000001,
+            "annualized_return": 0.33182602100648206,
+            "partial": true
+          },
+          "2025–2026": {
+            "available": true,
+            "start": "2025-01-02",
+            "end": "2026-12-31",
+            "observations": 485,
+            "cumulative_return": 0.13106665470530188,
+            "annualized_return": 0.0637411024796175,
+            "partial": false
+          }
+        },
+        "annual_returns": {
+          "2024": 0.1382,
+          "2025": 0.038306,
+          "2026": 0.066847
+        }
+      },
       "510880": {
         "available": true,
-        "name": "上证红利ETF（510880）",
+        "name": "上证红利ETF（510880，备选）",
         "group": "红利",
         "full": {
           "available": true,
@@ -9139,7 +9301,7 @@
       },
       "515080": {
         "available": true,
-        "name": "中证红利ETF（515080）",
+        "name": "中证红利ETF（515080，备选）",
         "group": "红利",
         "full": {
           "available": true,
@@ -9228,7 +9390,7 @@
       },
       "512890": {
         "available": true,
-        "name": "红利低波ETF（512890）",
+        "name": "红利低波ETF（512890，原场内备选，H30269）",
         "group": "红利",
         "full": {
           "available": true,
@@ -10450,14 +10612,1652 @@
       "note": "黄金无股息/利息、无 PE 估值；仅作 10a/10c 的 5% 小仓位避险卫星，不重仓不追高。"
     },
     "conclusion": "周期结论：上证红利 510880 长周期年化 +5.1%、最大回撤约 -20.2%；创业板 159915 在 2019–2021 成长牛累计 +173.2%，2022–2024 成长熊累计 -33.3%，2025–2026 累计 +11.0%；纳指100 513100 2022–2024 累计 +42.4%（美股并非没有熊市/回撤）；黄金 518880 2022–2026 年化 +15.0%、波动 18.5%、最大回撤 -39.4%、2026 年 -21.7%。红利不是一直赢、美股也有熊市与大幅回撤、成长在低估买入后才体现弹性；2022–2026 是红利/美股/黄金相对顺风的短窗口，不能线性外推到 10 年。10 年预测已通过估值分位均值回归反映红利高估拖累与成长低估增益；历史不代表未来，不构成投资建议。",
-    "disclaimer": "以上为真实复权净值历史统计（天天基金/东方财富，2016-01-04 ~ 2026-12-31，各基金从实际成立日起；历史业绩不代表未来，短窗口表现可能严重偏离长期；仅研究演示，不构成投资建议）。"
+    "disclaimer": "以上为真实复权净值历史统计（天天基金/东方财富，2016-01-04 ~ 2026-12-31，各基金从实际成立日起；021550.OF 默认红利标的成立于 2024-07-19，仅约 2.45 年真实历史，只能短历史验证，不伪造更早历史；历史业绩不代表未来，短窗口表现可能严重偏离长期；仅研究演示，不构成投资建议）。"
   },
-  "preference_note": "用户偏好范围：A股仅认可红利指数与「低估时的创业板/科创50」，不配置沪深300/中证500/中证1000/中证A500/上证50等A股宽基；美股只认可纳斯达克100与标普500；防守仓位保留债券指数与货币指数；黄金（518880）仅作为 10a/10c 各 5% 的小仓位避险卫星（不加入 6a/8a/10d，不重仓、不追高）；不配置主动基金。",
+  "preference_note": "用户偏好范围：A股仅认可红利指数与「低估时的创业板/科创50」，不配置沪深300/中证500/中证1000/中证A500/上证50等A股宽基；红利/红利低波默认标的为博时中证红利低波动100ETF联接A（博时红利低波100 A，021550.OF，场外联接，跟踪 930955.CSI；原场内 510880/512890/515080 保留为备选/对比）；美股只认可纳斯达克100与标普500；防守仓位保留债券指数与货币指数；黄金（518880）仅作为 10a/10c 各 5% 的小仓位避险卫星（不加入 6a/8a/10d，不重仓、不追高）；不配置主动基金。",
   "conditional_note": "创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 阈值（默认 0.30）时配置，未触发/数据未知/高估时目标权重为 0 并转入货币指数；两者相关性约 0.85，只做小仓位卫星。",
+  "dividend_fund": {
+    "code": "021550.OF",
+    "name": "博时中证红利低波动100ETF联接A",
+    "short_name": "博时红利低波100 A",
+    "tracking_index": "930955.CSI",
+    "tracking_index_name": "中证红利低波动100指数",
+    "profile": {
+      "schema_version": "1.0",
+      "fund_code": "021550.OF",
+      "name": "博时中证红利低波动100ETF联接A",
+      "short_name": "博时红利低波100 A",
+      "mcp_fund_name": "低波动A",
+      "ticker": "021550",
+      "company": "博时基金管理有限公司",
+      "company_id": "00010223",
+      "manager": {
+        "name": "杨振建",
+        "manager_id": "T141064500",
+        "start_date": "2024-07-19",
+        "tenure_days": 896,
+        "tenure_return_pct": 26.09
+      },
+      "inception_date": "2024-07-19",
+      "tracking_index": {
+        "code": "930955.CSI",
+        "name": "中证红利低波动100指数",
+        "short_name": "红利低波100",
+        "different_from": [
+          {
+            "code": "H30269",
+            "name": "中证红利低波动指数",
+            "fund": "512890 华泰柏瑞红利低波ETF",
+            "note": "021550 跟踪 930955.CSI（红利低波100，100 只样本），与 512890 跟踪的 H30269（红利低波，50 只样本）不是同一指数。"
+          }
+        ]
+      },
+      "underlying_etf": {
+        "code": "159307.SZ",
+        "name": "博时中证红利低波100ETF",
+        "holding_ratio_pct": 94.53,
+        "market_value": 3039882155.49,
+        "end_date": "2026-09-30",
+        "total_fund_ratio_pct": 94.53,
+        "asset_allocation_latest": {
+          "other_ratio_pct": 0.44,
+          "report_date_ms": null,
+          "stock_ratio_pct": 0,
+          "bond_ratio_pct": 0,
+          "deposit_ratio_pct": 6.31
+        }
+      },
+      "history": {
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "nav_count": 590,
+        "years": 2.45,
+        "is_short_history": true,
+        "note": "成立日 2024-07-19，至 2026-12-31 仅约 2.45 年（590 个净值日）；不能用于 10 年长期回测，不伪造更早净值。"
+      },
+      "scale": {
+        "value_billion": 29.78,
+        "raw_yuan": 2978081021.8,
+        "as_of": "2026-09-30",
+        "source": "同花顺 fund MCP get_fund_profile_detail + 天天基金 F10（净资产规模 29.78 亿元，截止 2026-09-30）；与用户截图 29.78 亿一致",
+        "cross_check": {
+          "sina_latest_billion": 31.63,
+          "sina_note": "新浪财经 021550 页面显示最新规模 31.63 亿（页面口径/日期可能更晚），与 MCP/F10 的 2026-09-30 29.78 亿不同；页面主口径采用同花顺 MCP/天天基金 29.78 亿并标注日期。"
+        }
+      },
+      "fees": {
+        "ongoing": {
+          "management_pct": 0.15,
+          "custody_pct": 0.05,
+          "sales_service_pct": 0.0,
+          "ongoing_total_pct": 0.2,
+          "note": "年运营费 = 管理费 0.15% + 托管费 0.05% + 销售服务费 0.00% = 0.20%/年，从基金资产每日计提；与截图 0.20% 一致。"
+        },
+        "purchase": [
+          {
+            "condition": "100万元以下",
+            "standard_rate": "1.00%",
+            "discounted_rate": "0.10%",
+            "discount": "1折"
+          },
+          {
+            "condition": "100万元(含)-500万元",
+            "standard_rate": "0.80%",
+            "discounted_rate": "0.08%",
+            "discount": "1折"
+          },
+          {
+            "condition": "500万元(含)以上",
+            "standard_rate": "1000元/笔",
+            "discounted_rate": "1000元/笔"
+          }
+        ],
+        "recurring_investment": [
+          {
+            "condition": "100万元以下",
+            "standard_rate": "1.00%",
+            "discounted_rate": "0.10%"
+          },
+          {
+            "condition": "100万元(含)-500万元",
+            "standard_rate": "0.80%",
+            "discounted_rate": "0.08%"
+          },
+          {
+            "condition": "500万元(含)以上",
+            "standard_rate": "1000元/笔",
+            "discounted_rate": "1000元/笔"
+          }
+        ],
+        "redemption": [
+          {
+            "condition": "小于7天",
+            "standard_rate": "1.50%"
+          },
+          {
+            "condition": "大于等于7天",
+            "standard_rate": "0.00%"
+          }
+        ],
+        "screenshot_discrepancy": {
+          "screenshot_claim": "赎回 <7天 1.5%、7-30天 0.30%、≥30天 0.05%",
+          "verified": "同花顺 fund MCP get_fund_profile_detail 与天天基金 F10 费率页均显示：<7天 1.50%，≥7天 0.00%（无 7-30 天 0.30%/≥30 天 0.05% 档位）。",
+          "handling": "页面/文档以本次真实来源为准，并标注与截图差异；实际费率以基金合同/销售机构最新公告为准。"
+        },
+        "trade_rule": [
+          {
+            "title": "买入提交",
+            "time_ms": 1798732800000,
+            "display_time": "今日15点后"
+          },
+          {
+            "title": "确认份额",
+            "time_ms": 1798992000000,
+            "display_time": "01-04(星期一)"
+          },
+          {
+            "title": "查询收益",
+            "time_ms": 1799078400000,
+            "display_time": "01-05(星期二)"
+          }
+        ],
+        "confirmation": {
+          "buy": "T+1",
+          "sell": "T+1"
+        },
+        "eastmoney_fee_page": {
+          "url": "https://fundf10.eastmoney.com/jjfl_021550.html",
+          "fetched_at": "2027-01-01T15:16:05+08:00",
+          "management_fee_pct": "0.15",
+          "custody_fee_pct": "0.05",
+          "sales_service_fee_pct": "0.00",
+          "purchase_under_1m": "1.00%",
+          "purchase_1m_to_5m": "0.80%",
+          "redemption_under_7d": "1.50%",
+          "redemption_ge_7d": "0.00%",
+          "confirmation": {
+            "buy": "T+1",
+            "sell": "T+1"
+          },
+          "raw_note": "天天基金 F10 基金费率页当前展示：申购<100万 原费率1.00%/优惠0.10%（1折）；赎回<7天1.50%、≥7天0.00%；管理费0.15%/年、托管费0.05%/年、销售服务费0.00%/年。"
+        },
+        "mcp_rate_info": [
+          {
+            "charge_mode": "front",
+            "condition": "100万元以下",
+            "standard_rate": "1.00%",
+            "discounted_rate": "0.10%",
+            "rate_type": "purchase"
+          },
+          {
+            "charge_mode": "front",
+            "condition": "100万元(包含)-500万元",
+            "standard_rate": "0.80%",
+            "discounted_rate": "0.08%",
+            "rate_type": "purchase"
+          },
+          {
+            "charge_mode": "front",
+            "condition": "500万元以上(包含)",
+            "standard_rate": "1000元/笔",
+            "discounted_rate": "1000元/笔",
+            "rate_type": "purchase"
+          },
+          {
+            "standard_rate": "1.50%",
+            "charge_mode": "default",
+            "condition": "7天以下",
+            "rate_type": "redemption"
+          },
+          {
+            "standard_rate": "0.00%",
+            "charge_mode": "default",
+            "condition": "7天以上(包含)",
+            "rate_type": "redemption"
+          },
+          {
+            "charge_mode": "front",
+            "condition": "100万元以下",
+            "standard_rate": "1.00%",
+            "discounted_rate": "0.10%",
+            "rate_type": "recurring_investment"
+          },
+          {
+            "charge_mode": "front",
+            "condition": "100万元(包含)-500万元",
+            "standard_rate": "0.80%",
+            "discounted_rate": "0.08%",
+            "rate_type": "recurring_investment"
+          },
+          {
+            "charge_mode": "front",
+            "condition": "500万元以上(包含)",
+            "standard_rate": "1000元/笔",
+            "discounted_rate": "1000元/笔",
+            "rate_type": "recurring_investment"
+          },
+          {
+            "charge_mode": "ongoing",
+            "standard_rate": "0.15%",
+            "rate_type": "management"
+          },
+          {
+            "charge_mode": "ongoing",
+            "standard_rate": "0.05%",
+            "rate_type": "custody"
+          }
+        ]
+      },
+      "latest_nav": {
+        "date": "2026-12-31",
+        "unit_nav": 1.1467,
+        "adj_nav": 1.2608,
+        "chg_pct": -0.37,
+        "cumulative_nav_with_dividends": 1.2535,
+        "source": "同花顺 fund MCP get_fund_performance_nav_snapshot / get_fund_performance_nav"
+      },
+      "returns_pct": {
+        "week": 1.28,
+        "month": 3.76,
+        "3m": 7.49,
+        "6m": 15.85,
+        "ytd": 6.69,
+        "1y": 6.69,
+        "2y": 10.78,
+        "3y": null,
+        "since_inception": 26.08,
+        "source": "同花顺 fund MCP get_fund_performance_returns（截至 2026-12-31；1y 6.69% / 2y 10.78% / 3y 无 as 成立不足3年）"
+      },
+      "drawdowns_pct": {
+        "week": 0.3736,
+        "month": 1.9376,
+        "3m": 2.6687,
+        "6m": 5.1506,
+        "1y": 11.8271,
+        "2y": 12.0629,
+        "since_inception": 12.0629,
+        "source": "同花顺 fund MCP get_fund_performance_drawdowns（最大回撤为非负幅度；1y 11.83% 与截图一致）"
+      },
+      "dividends": {
+        "count": 8,
+        "total_per_unit": 0.1068,
+        "computed_total_per_unit": 0.1068,
+        "frequency": "按季（约每 3 个月一次；2025-03 至 2026-12 共 8 次）",
+        "records": [
+          {
+            "ex_dividend_date": "2025-03-11",
+            "payment_date": "2025-03-13",
+            "per_ten_cash": 0.133,
+            "per_unit_cash": 0.0133
+          },
+          {
+            "ex_dividend_date": "2025-06-16",
+            "payment_date": "2025-06-18",
+            "per_ten_cash": 0.137,
+            "per_unit_cash": 0.0137
+          },
+          {
+            "ex_dividend_date": "2025-09-09",
+            "payment_date": "2025-09-11",
+            "per_ten_cash": 0.131,
+            "per_unit_cash": 0.0131
+          },
+          {
+            "ex_dividend_date": "2025-12-08",
+            "payment_date": "2025-12-10",
+            "per_ten_cash": 0.139,
+            "per_unit_cash": 0.0139
+          },
+          {
+            "ex_dividend_date": "2026-03-10",
+            "payment_date": "2026-03-12",
+            "per_ten_cash": 0.14,
+            "per_unit_cash": 0.014
+          },
+          {
+            "ex_dividend_date": "2026-06-08",
+            "payment_date": "2026-06-10",
+            "per_ten_cash": 0.133,
+            "per_unit_cash": 0.0133
+          },
+          {
+            "ex_dividend_date": "2026-09-08",
+            "payment_date": "2026-09-10",
+            "per_ten_cash": 0.119,
+            "per_unit_cash": 0.0119
+          },
+          {
+            "ex_dividend_date": "2026-12-08",
+            "payment_date": "2026-12-10",
+            "per_ten_cash": 0.136,
+            "per_unit_cash": 0.0136
+          }
+        ],
+        "source": "同花顺 fund MCP get_fund_corporate_actions_dividends；8 次累计 0.1068 元/份与截图一致"
+      },
+      "realized_metrics_from_nav": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 590,
+        "years": 2.45,
+        "total_return": 0.2608,
+        "annualized_return": 0.099193,
+        "annualized_volatility": 0.141099,
+        "max_drawdown": 0.120627,
+        "sharpe": 0.5613,
+        "annual_returns": {
+          "2024": 0.1382,
+          "2025": 0.038306,
+          "2026": 0.066847
+        }
+      },
+      "diagnostics": {
+        "fund_type": "282001002",
+        "peer_code": "000300.SH",
+        "resilience": [
+          {
+            "time_type": "hYear",
+            "sharpe": "2.125915701861",
+            "max_down": "5.1455899389395"
+          },
+          {
+            "time_type": "oYear",
+            "sharpe": "0.466460782335",
+            "max_down": "11.834455055566"
+          },
+          {
+            "time_type": "tYear",
+            "sharpe": "",
+            "max_down": "12.074422057113"
+          }
+        ],
+        "probabilities": [
+          {
+            "time_type": "oMonth",
+            "profits": "0.5591"
+          },
+          {
+            "time_type": "tMonth",
+            "profits": "0.6720"
+          },
+          {
+            "time_type": "hYear",
+            "profits": "0.7417"
+          },
+          {
+            "time_type": "oYear",
+            "profits": "0.8401"
+          },
+          {
+            "time_type": "twoYear",
+            "profits": "1.0000"
+          },
+          {
+            "time_type": "tYear",
+            "profits": null
+          }
+        ]
+      },
+      "financials_latest": {
+        "report_end_date": "2026-09-30",
+        "asset_nav": 2978081021.8,
+        "share_nav": 1.0796,
+        "current_profit": 211828577.22
+      },
+      "valuation_indicator_note": {
+        "indicator": "track_index_pe_ttm_five_year_percentile",
+        "observations": 894,
+        "min": 0,
+        "max": 100,
+        "latest": 0.11,
+        "adopted": false,
+        "note": "同花顺 fund 指标序列在 2026-12 出现 99.89→0.00→0.11 的异常跳变，口径不稳定，不用于 valuation_snapshot 分位；930955 估值另用中证指数官方 factsheet（PE/PB/股息率，无历史分位，pending_data）。"
+      },
+      "as_of": "2026-12-31",
+      "fetched_at": "2027-01-01T15:16:05+08:00",
+      "sources": [
+        "同花顺 fund MCP (/mcp/fund)：get_fund_profile_detail / get_fund_performance_nav / get_fund_performance_returns / get_fund_performance_drawdowns / get_fund_corporate_actions_dividends / get_fund_performance_nav_snapshot / get_fund_performance_indicators_historical / get_fund_portfolio_holdings / get_fund_portfolio_asset_allocation / get_fund_diagnostics_detail / get_fund_financials_indicators",
+        "天天基金 F10 费率页：https://fundf10.eastmoney.com/jjfl_021550.html",
+        "天天基金 021550 页面：https://fund.eastmoney.com/021550.html"
+      ],
+      "notes": [
+        "场外联接基金（ETF 联接）：T+1 确认份额；赎回确认 T+1，赎回到账时间以销售机构为准（通常 T+1~T+3 或更长）。",
+        "021550 成立 2024-07-19，历史仅约 2.45 年；10 年长窗口不能使用其净值，需明确标注为短历史验证。",
+        "021550 跟踪 930955.CSI 中证红利低波动100；512890 跟踪 H30269 中证红利低波动，两者不是同一指数。",
+        "场外基金无场内折溢价/换手率，ETF 折溢价/流动性筛选规则不适用；基金池使用场外联接专属通道。"
+      ],
+      "raw_mcp": {
+        "profile": {
+          "request_id": "4a4e3130876243d48e3a0e2507b947c6",
+          "data": {
+            "item": [
+              {
+                "fund_name": "低波动A",
+                "estab_date": 1721318400000,
+                "company_id": "00010223",
+                "trade_rule": [
+                  {
+                    "title": "买入提交",
+                    "time_ms": 1798732800000,
+                    "display_time": "今日15点后"
+                  },
+                  {
+                    "title": "确认份额",
+                    "time_ms": 1798992000000,
+                    "display_time": "01-04(星期一)"
+                  },
+                  {
+                    "title": "查询收益",
+                    "time_ms": 1799078400000,
+                    "display_time": "01-05(星期二)"
+                  }
+                ],
+                "manager_name": "杨振建",
+                "manager_info": [
+                  {
+                    "tenure_return_pct": 26.09,
+                    "tenure_days": 896,
+                    "start_date_ms": 1721318400000,
+                    "manager_name": "杨振建",
+                    "manager_id": "T141064500"
+                  }
+                ],
+                "rate_info": [
+                  {
+                    "charge_mode": "front",
+                    "condition": "100万元以下",
+                    "standard_rate": "1.00%",
+                    "discounted_rate": "0.10%",
+                    "rate_type": "purchase"
+                  },
+                  {
+                    "charge_mode": "front",
+                    "condition": "100万元(包含)-500万元",
+                    "standard_rate": "0.80%",
+                    "discounted_rate": "0.08%",
+                    "rate_type": "purchase"
+                  },
+                  {
+                    "charge_mode": "front",
+                    "condition": "500万元以上(包含)",
+                    "standard_rate": "1000元/笔",
+                    "discounted_rate": "1000元/笔",
+                    "rate_type": "purchase"
+                  },
+                  {
+                    "standard_rate": "1.50%",
+                    "charge_mode": "default",
+                    "condition": "7天以下",
+                    "rate_type": "redemption"
+                  },
+                  {
+                    "standard_rate": "0.00%",
+                    "charge_mode": "default",
+                    "condition": "7天以上(包含)",
+                    "rate_type": "redemption"
+                  },
+                  {
+                    "charge_mode": "front",
+                    "condition": "100万元以下",
+                    "standard_rate": "1.00%",
+                    "discounted_rate": "0.10%",
+                    "rate_type": "recurring_investment"
+                  },
+                  {
+                    "charge_mode": "front",
+                    "condition": "100万元(包含)-500万元",
+                    "standard_rate": "0.80%",
+                    "discounted_rate": "0.08%",
+                    "rate_type": "recurring_investment"
+                  },
+                  {
+                    "charge_mode": "front",
+                    "condition": "500万元以上(包含)",
+                    "standard_rate": "1000元/笔",
+                    "discounted_rate": "1000元/笔",
+                    "rate_type": "recurring_investment"
+                  },
+                  {
+                    "charge_mode": "ongoing",
+                    "standard_rate": "0.15%",
+                    "rate_type": "management"
+                  },
+                  {
+                    "charge_mode": "ongoing",
+                    "standard_rate": "0.05%",
+                    "rate_type": "custody"
+                  }
+                ],
+                "main_index_thscode": "930955.CSI",
+                "thscode": "021550.OF",
+                "main_index_name": "红利低波100",
+                "unit_nav": 1.1467,
+                "mgmt_name": "博时基金管理有限公司",
+                "fund_scale": 2978081021.8,
+                "ticker": "021550"
+              }
+            ],
+            "timestamp": 1798786820539
+          },
+          "message": "success",
+          "code": 0
+        },
+        "returns": {
+          "code": 0,
+          "request_id": "5a7f990af60d41cf9f946e2386d2071a",
+          "message": "success",
+          "data": {
+            "item": [
+              {
+                "return_year": 6.69,
+                "return_week": 1.28,
+                "return_tyear": null,
+                "return_twoyear": 10.78,
+                "return_tmonth": 7.49,
+                "return_nowyear": 6.69,
+                "return_now": 26.08,
+                "return_month": 3.76,
+                "return_hyear": 15.85,
+                "return_fyear": null,
+                "rank_year": 300,
+                "rank_week": 1987,
+                "rank_tyear": 1082,
+                "rank_twoyear": 1359,
+                "rank_total_year": 5659,
+                "rank_total_week": 5659,
+                "rank_total_tyear": 5659,
+                "rank_total_twoyear": 5659,
+                "rank_total_tmonth": 5659,
+                "rank_total_month": 5659,
+                "rank_total_hyear": 5659,
+                "rank_total_fyear": 5659,
+                "rank_tmonth": 201,
+                "rank_month": 609,
+                "rank_hyear": 299,
+                "rank_fyear": 675,
+                "peer_average_year": -14.35249094,
+                "peer_average_week": -0.53641453,
+                "peer_average_tyear": null,
+                "peer_average_twoyear": 7.260983,
+                "peer_average_tmonth": -11.4356922,
+                "peer_average_month": -4.21177972,
+                "peer_average_hyear": -18.24343843,
+                "peer_average_fyear": null
+              }
+            ],
+            "timestamp": 1798787867728
+          }
+        },
+        "drawdowns": {
+          "request_id": "2a20b4606eea4f3da3c914aa2f2cfc78",
+          "data": {
+            "item": [
+              {
+                "fyear": 12.0629,
+                "now": 12.0629,
+                "nowyear": 11.8271,
+                "tyear": 12.0629,
+                "month": 1.9376,
+                "week": 0.3736,
+                "thscode": "021550.OF",
+                "tmonth": 2.6687,
+                "hyear": 5.1506,
+                "year": 11.8271,
+                "twoyear": 12.0629,
+                "ticker": "021550"
+              }
+            ],
+            "timestamp": 1798787867859
+          },
+          "message": "success",
+          "code": 0
+        },
+        "dividends": {
+          "request_id": "82d2595ce93d446ba53037157f53c95d",
+          "data": {
+            "dividend_total": 0.1068,
+            "item": [
+              {
+                "reinvestment_date_ms": 1796745600000,
+                "profit_base_date_ms": 1795968000000,
+                "in_dividend_date_ms": null,
+                "per_ten_cash_before_tax": 0.136,
+                "per_ten_cash_after_tax": 0.136,
+                "progress": "2",
+                "publish_date_ms": 1796313600000,
+                "registration_date_ms": 1796659200000,
+                "ex_dividend_date_ms": 1796659200000,
+                "payment_date_ms": 1796832000000
+              },
+              {
+                "reinvestment_date_ms": 1788883200000,
+                "profit_base_date_ms": 1788105600000,
+                "in_dividend_date_ms": null,
+                "per_ten_cash_before_tax": 0.119,
+                "per_ten_cash_after_tax": 0.119,
+                "progress": "2",
+                "publish_date_ms": 1788451200000,
+                "registration_date_ms": 1788796800000,
+                "ex_dividend_date_ms": 1788796800000,
+                "payment_date_ms": 1788969600000
+              },
+              {
+                "reinvestment_date_ms": 1780934400000,
+                "profit_base_date_ms": 1779984000000,
+                "in_dividend_date_ms": null,
+                "per_ten_cash_before_tax": 0.133,
+                "per_ten_cash_after_tax": 0.133,
+                "progress": "2",
+                "publish_date_ms": 1780502400000,
+                "registration_date_ms": 1780848000000,
+                "ex_dividend_date_ms": 1780848000000,
+                "payment_date_ms": 1781020800000
+              },
+              {
+                "reinvestment_date_ms": 1773158400000,
+                "profit_base_date_ms": 1772121600000,
+                "in_dividend_date_ms": null,
+                "per_ten_cash_before_tax": 0.14,
+                "per_ten_cash_after_tax": 0.14,
+                "progress": "2",
+                "publish_date_ms": 1772726400000,
+                "registration_date_ms": 1773072000000,
+                "ex_dividend_date_ms": 1773072000000,
+                "payment_date_ms": 1773244800000
+              },
+              {
+                "reinvestment_date_ms": 1765209600000,
+                "profit_base_date_ms": 1764259200000,
+                "in_dividend_date_ms": null,
+                "per_ten_cash_before_tax": 0.139,
+                "per_ten_cash_after_tax": 0.139,
+                "progress": "2",
+                "publish_date_ms": 1764777600000,
+                "registration_date_ms": 1765123200000,
+                "ex_dividend_date_ms": 1765123200000,
+                "payment_date_ms": 1765296000000
+              },
+              {
+                "reinvestment_date_ms": 1757433600000,
+                "profit_base_date_ms": 1756396800000,
+                "in_dividend_date_ms": null,
+                "per_ten_cash_before_tax": 0.131,
+                "per_ten_cash_after_tax": 0.131,
+                "progress": "2",
+                "publish_date_ms": 1757088000000,
+                "registration_date_ms": 1757347200000,
+                "ex_dividend_date_ms": 1757347200000,
+                "payment_date_ms": 1757520000000
+              },
+              {
+                "reinvestment_date_ms": 1750089600000,
+                "profit_base_date_ms": 1748534400000,
+                "in_dividend_date_ms": null,
+                "per_ten_cash_before_tax": 0.137,
+                "per_ten_cash_after_tax": 0.137,
+                "progress": "2",
+                "publish_date_ms": 1749657600000,
+                "registration_date_ms": 1750003200000,
+                "ex_dividend_date_ms": 1750003200000,
+                "payment_date_ms": 1750176000000
+              },
+              {
+                "reinvestment_date_ms": 1741708800000,
+                "profit_base_date_ms": 1740672000000,
+                "in_dividend_date_ms": null,
+                "per_ten_cash_before_tax": 0.133,
+                "per_ten_cash_after_tax": 0.133,
+                "progress": "2",
+                "publish_date_ms": 1741276800000,
+                "registration_date_ms": 1741622400000,
+                "ex_dividend_date_ms": 1741622400000,
+                "payment_date_ms": 1741795200000
+              }
+            ],
+            "timestamp": 1798787867958,
+            "dividend_count": 8
+          },
+          "message": "success",
+          "code": 0
+        },
+        "nav_snapshot": {
+          "code": 0,
+          "message": "success",
+          "data": {
+            "item": [
+              {
+                "thscode": "021550.OF",
+                "unit_nav": 1.1467,
+                "adj_nav": 1.2608,
+                "nav_date": 1798646400000,
+                "chg_pct": -0.37,
+                "chg_pct_date": 1798646400000
+              }
+            ]
+          },
+          "request_id": "c464d945285b45a5964d068a15956008"
+        },
+        "diagnostics": {
+          "code": 0,
+          "request_id": "63a4216055a9487e959aab64670c0bbc",
+          "message": "success",
+          "data": {
+            "item": [
+              {
+                "resilience": [
+                  {
+                    "time_type": "hYear",
+                    "sharpe": "2.125915701861",
+                    "max_down": "5.1455899389395"
+                  },
+                  {
+                    "time_type": "oYear",
+                    "sharpe": "0.466460782335",
+                    "max_down": "11.834455055566"
+                  },
+                  {
+                    "time_type": "tYear",
+                    "sharpe": "",
+                    "max_down": "12.074422057113"
+                  }
+                ],
+                "peer_code": "000300.SH",
+                "dimensions": [
+                  {
+                    "anti_risk_score": "79",
+                    "fundamentals_score": null,
+                    "company_score": "89",
+                    "year": "1",
+                    "integrate_score": "100",
+                    "manager_score": "93",
+                    "performance_capability_score": "93"
+                  },
+                  {
+                    "anti_risk_score": null,
+                    "fundamentals_score": null,
+                    "company_score": "90",
+                    "year": "3",
+                    "integrate_score": null,
+                    "manager_score": "86",
+                    "performance_capability_score": null
+                  },
+                  {
+                    "anti_risk_score": null,
+                    "fundamentals_score": null,
+                    "company_score": "89",
+                    "year": "5",
+                    "integrate_score": null,
+                    "manager_score": "90",
+                    "performance_capability_score": null
+                  },
+                  {
+                    "anti_risk_score": null,
+                    "fundamentals_score": null,
+                    "company_score": null,
+                    "year": null,
+                    "integrate_score": null,
+                    "manager_score": "90",
+                    "performance_capability_score": null
+                  }
+                ],
+                "thscode": "021550.OF",
+                "peer_resilience": [
+                  {
+                    "time_type": "hYear",
+                    "sharpe": "-2.3949443845315",
+                    "max_down": "21.713260193008"
+                  },
+                  {
+                    "time_type": "oYear",
+                    "sharpe": "-0.96617684655388",
+                    "max_down": "22.954566377626"
+                  },
+                  {
+                    "time_type": "tYear",
+                    "sharpe": "0.19947921540951",
+                    "max_down": "22.954566377626"
+                  }
+                ],
+                "ranges": [
+                  {
+                    "time_type": "oMonth",
+                    "profits": "0.0029"
+                  },
+                  {
+                    "time_type": "tMonth",
+                    "profits": "0.0120"
+                  },
+                  {
+                    "time_type": "hYear",
+                    "profits": "0.0285"
+                  },
+                  {
+                    "time_type": "oYear",
+                    "profits": "0.0829"
+                  },
+                  {
+                    "time_type": "twoYear",
+                    "profits": "0.1859"
+                  },
+                  {
+                    "time_type": "tYear",
+                    "profits": null
+                  }
+                ],
+                "ticker": "021550",
+                "fund_type": "282001002",
+                "peer_dimensions": [
+                  {
+                    "anti_risk_score": "50",
+                    "fundamentals_score": "45",
+                    "company_score": "66",
+                    "year": "1",
+                    "integrate_score": null,
+                    "manager_score": "85",
+                    "performance_capability_score": "50"
+                  },
+                  {
+                    "anti_risk_score": "50",
+                    "fundamentals_score": "45",
+                    "company_score": "67",
+                    "year": "3",
+                    "integrate_score": null,
+                    "manager_score": "79",
+                    "performance_capability_score": "50"
+                  },
+                  {
+                    "anti_risk_score": "50",
+                    "fundamentals_score": "42",
+                    "company_score": "65",
+                    "year": "5",
+                    "integrate_score": null,
+                    "manager_score": "85",
+                    "performance_capability_score": "50"
+                  }
+                ],
+                "probabilities": [
+                  {
+                    "time_type": "oMonth",
+                    "profits": "0.5591"
+                  },
+                  {
+                    "time_type": "tMonth",
+                    "profits": "0.6720"
+                  },
+                  {
+                    "time_type": "hYear",
+                    "profits": "0.7417"
+                  },
+                  {
+                    "time_type": "oYear",
+                    "profits": "0.8401"
+                  },
+                  {
+                    "time_type": "twoYear",
+                    "profits": "1.0000"
+                  },
+                  {
+                    "time_type": "tYear",
+                    "profits": null
+                  }
+                ]
+              }
+            ],
+            "timestamp": 1798787868168
+          }
+        },
+        "holdings": {
+          "request_id": "1063506ffb9442918fbbae9a0da21d8c",
+          "data": {
+            "total_stock_ratio_pct": 0,
+            "total_fund_ratio_pct": 94.53,
+            "timestamp": 0,
+            "item": [
+              {
+                "asset_type": "stock",
+                "modify_time_ms": 1793203200000,
+                "stock_name": "南方乳业",
+                "publish_date_ms": 1793030400000,
+                "end_date_ms": 1790697600000,
+                "hold_ratio": 0,
+                "position_count": 400,
+                "position_capital": 5684,
+                "thscode": "920196.BJ",
+                "security_market_value_rate_pct": 0.62066,
+                "period_increase_rate_pct": null,
+                "investment_rank": 1,
+                "start_date_ms": 1782835200000,
+                "ticker": "920196"
+              },
+              {
+                "asset_type": "stock",
+                "modify_time_ms": 1793203200000,
+                "stock_name": "莫森泰克",
+                "publish_date_ms": 1793030400000,
+                "end_date_ms": 1790697600000,
+                "hold_ratio": 0,
+                "position_count": 200,
+                "position_capital": 3474,
+                "thscode": "920162.BJ",
+                "security_market_value_rate_pct": 0.37934,
+                "period_increase_rate_pct": null,
+                "investment_rank": 2,
+                "start_date_ms": 1782835200000,
+                "ticker": "920162"
+              },
+              {
+                "asset_type": "fund",
+                "modify_time_ms": 1793030400000,
+                "stock_name": "博时中证红利低波100ETF",
+                "publish_date_ms": 1793030400000,
+                "end_date_ms": 1790697600000,
+                "hold_ratio": 94.53,
+                "position_count": null,
+                "position_capital": 3039882155.49,
+                "thscode": "159307.SZ",
+                "security_market_value_rate_pct": null,
+                "period_increase_rate_pct": 0.33,
+                "investment_rank": 1,
+                "start_date_ms": 1782835200000,
+                "ticker": "159307"
+              }
+            ],
+            "stock_ratio_pct": 0
+          },
+          "message": "success",
+          "code": 0
+        },
+        "allocation": {
+          "code": 0,
+          "request_id": "30d516a64c024bd78dcc70665778af8f",
+          "message": "success",
+          "data": {
+            "item": [
+              {
+                "other_ratio_pct": 0.44,
+                "report_date_ms": null,
+                "stock_ratio_pct": 0,
+                "bond_ratio_pct": 0,
+                "deposit_ratio_pct": 6.31
+              },
+              {
+                "other_ratio_pct": 0.85,
+                "report_date_ms": null,
+                "stock_ratio_pct": 0,
+                "bond_ratio_pct": 0,
+                "deposit_ratio_pct": 6.07
+              },
+              {
+                "other_ratio_pct": 0.6,
+                "report_date_ms": null,
+                "stock_ratio_pct": 0,
+                "bond_ratio_pct": 0,
+                "deposit_ratio_pct": 5.62
+              },
+              {
+                "other_ratio_pct": 0.52,
+                "report_date_ms": null,
+                "stock_ratio_pct": 0,
+                "bond_ratio_pct": 3.99,
+                "deposit_ratio_pct": 2.4
+              },
+              {
+                "other_ratio_pct": 0.41,
+                "report_date_ms": null,
+                "stock_ratio_pct": 0,
+                "bond_ratio_pct": 3.38,
+                "deposit_ratio_pct": 2.31
+              }
+            ],
+            "timestamp": 1798787868403
+          }
+        },
+        "financials_first_item": {
+          "start_date_ms": 1782835200000,
+          "end_date_ms": 1790697600000,
+          "publish_date_ms": 1793030400000,
+          "distribution_profit": 0,
+          "current_profit": 211828577.22,
+          "current_income": 28548408.23,
+          "distribution_share_profit": 0,
+          "average_nav_profit_margin": 0,
+          "average_share_current_profit": 0.0788,
+          "share_nav": 1.0796,
+          "sum_nav_rate": 0,
+          "asset_nav": 2978081021.8,
+          "sum_share_nav": 0,
+          "nav_rate": 0
+        }
+      }
+    },
+    "comparison": {
+      "schema_version": "1.0",
+      "as_of": "2026-12-31",
+      "fetched_at": "2027-01-01T15:16:06+08:00",
+      "default_dividend_fund": {
+        "code": "021550.OF",
+        "name": "博时中证红利低波动100ETF联接A",
+        "short_name": "博时红利低波100 A",
+        "tracking_index": "930955.CSI",
+        "inception_date": "2024-07-19",
+        "history_note": "真实净值仅 2024-07-19~2026-12-31（590 日，约 2.45 年），短历史验证；不伪造 10 年历史。",
+        "metrics_available_since_inception": {
+          "available": true,
+          "start": "2024-07-19",
+          "end": "2026-12-31",
+          "observations": 590,
+          "years": 2.45,
+          "total_return": 0.2608,
+          "annualized_return": 0.099193,
+          "annualized_volatility": 0.141099,
+          "max_drawdown": 0.120627,
+          "sharpe": 0.5613,
+          "annual_returns": {
+            "2024": 0.1382,
+            "2025": 0.038306,
+            "2026": 0.066847
+          }
+        }
+      },
+      "overlap_window": {
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "note": "以下对比均为同一重叠区间真实复权净值（021550 用同花顺 MCP 复权净值；其他场内 ETF 用天天基金/东方财富 10 年复权净值 CSV）。"
+      },
+      "overlap_comparison": [
+        {
+          "code": "512890",
+          "name": "红利低波ETF华泰柏瑞",
+          "role": "原场内备选/对比",
+          "tracking_index": "中证红利低波动指数",
+          "sub_type": "红利低波",
+          "fee_rate_pct": 0.6,
+          "inception_date": "2018-12-19",
+          "scale_billion": 312.87,
+          "tracking_error_pct": null,
+          "dividends_mcp": {
+            "dividend_count": 0,
+            "dividend_total": 0
+          },
+          "overlap": {
+            "observations": 590,
+            "start": "2024-07-19",
+            "end": "2026-12-31"
+          },
+          "021550": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "observations": 590,
+            "years": 2.45,
+            "total_return": 0.2608,
+            "annualized_return": 0.099193,
+            "annualized_volatility": 0.141099,
+            "max_drawdown": 0.120627,
+            "sharpe": 0.5613,
+            "annual_returns": {
+              "2024": 0.1382,
+              "2025": 0.038306,
+              "2026": 0.066847
+            }
+          },
+          "peer": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "observations": 590,
+            "years": 2.45,
+            "total_return": 0.206173,
+            "annualized_return": 0.079502,
+            "annualized_volatility": 0.149901,
+            "max_drawdown": 0.139816,
+            "sharpe": 0.3969,
+            "annual_returns": {
+              "2024": 0.074763,
+              "2025": 0.047445,
+              "2026": 0.071435
+            }
+          },
+          "paired": {
+            "observations": 590,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "correlation": 0.9061,
+            "tracking_error_annualized": 0.063631,
+            "cumulative_return_diff": 0.054627
+          }
+        },
+        {
+          "code": "510880",
+          "name": "红利ETF华泰柏瑞",
+          "role": "原场内备选/对比",
+          "tracking_index": "上证红利指数",
+          "sub_type": "上证红利",
+          "fee_rate_pct": 0.6,
+          "inception_date": "2006-11-17",
+          "scale_billion": 188.56,
+          "tracking_error_pct": 5.232,
+          "dividends_mcp": {
+            "dividend_count": 19,
+            "dividend_total": 1.576
+          },
+          "overlap": {
+            "observations": 590,
+            "start": "2024-07-19",
+            "end": "2026-12-31"
+          },
+          "021550": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "observations": 590,
+            "years": 2.45,
+            "total_return": 0.2608,
+            "annualized_return": 0.099193,
+            "annualized_volatility": 0.141099,
+            "max_drawdown": 0.120627,
+            "sharpe": 0.5613,
+            "annual_returns": {
+              "2024": 0.1382,
+              "2025": 0.038306,
+              "2026": 0.066847
+            }
+          },
+          "peer": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "observations": 590,
+            "years": 2.45,
+            "total_return": 0.146491,
+            "annualized_return": 0.057375,
+            "annualized_volatility": 0.11428,
+            "max_drawdown": 0.095307,
+            "sharpe": 0.327,
+            "annual_returns": {
+              "2024": 0.044167,
+              "2025": -0.004707,
+              "2026": 0.103188
+            }
+          },
+          "paired": {
+            "observations": 590,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "correlation": 0.8617,
+            "tracking_error_annualized": 0.071966,
+            "cumulative_return_diff": 0.114309
+          }
+        },
+        {
+          "code": "515080",
+          "name": "中证红利ETF招商",
+          "role": "原场内备选/对比",
+          "tracking_index": "中证红利指数",
+          "sub_type": "中证红利",
+          "fee_rate_pct": 0.3,
+          "inception_date": "2019-11-28",
+          "scale_billion": 112.68,
+          "tracking_error_pct": 3.04,
+          "dividends_mcp": {
+            "dividend_count": 19,
+            "dividend_total": 0.455
+          },
+          "overlap": {
+            "observations": 590,
+            "start": "2024-07-19",
+            "end": "2026-12-31"
+          },
+          "021550": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "observations": 590,
+            "years": 2.45,
+            "total_return": 0.2608,
+            "annualized_return": 0.099193,
+            "annualized_volatility": 0.141099,
+            "max_drawdown": 0.120627,
+            "sharpe": 0.5613,
+            "annual_returns": {
+              "2024": 0.1382,
+              "2025": 0.038306,
+              "2026": 0.066847
+            }
+          },
+          "peer": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "observations": 590,
+            "years": 2.45,
+            "total_return": 0.149932,
+            "annualized_return": 0.058669,
+            "annualized_volatility": 0.129557,
+            "max_drawdown": 0.116128,
+            "sharpe": 0.2985,
+            "annual_returns": {
+              "2024": 0.063037,
+              "2025": 0.027708,
+              "2026": 0.052577
+            }
+          },
+          "paired": {
+            "observations": 590,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "correlation": 0.9208,
+            "tracking_error_annualized": 0.055027,
+            "cumulative_return_diff": 0.110868
+          }
+        }
+      ],
+      "same_index_proxy_008114": {
+        "code": "008114.OF",
+        "name": "天弘中证红利低波动100指数A",
+        "role": "930955 同指数较长历史代理（非 021550；不同基金公司/费率/跟踪误差）",
+        "inception_date": "2019-12-10",
+        "tracking_index": "930955.CSI 中证红利低波动100指数",
+        "source": "同花顺 fund MCP get_fund_performance_nav（2022-01-04~2026-12-31 复权净值）+ 天天基金 pingzhongdata 008114.js（2019-12-10~2021-12-31 日增长率回推）",
+        "out_path": "data/index_930955_proxy_008114_nav.csv",
+        "rows": 1702,
+        "start": "2019-12-10",
+        "end": "2026-12-31",
+        "note": "008114 跟踪同一 930955 指数但为另一只基金（非 021550），仅用于展示同指数较长真实历史（2019-12-10 起，约 7 年），不能冒充 021550 业绩。",
+        "overlap_with_021550": {
+          "overlap": {
+            "observations": 590,
+            "start": "2024-07-19",
+            "end": "2026-12-31"
+          },
+          "021550": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "observations": 590,
+            "years": 2.45,
+            "total_return": 0.2608,
+            "annualized_return": 0.099193,
+            "annualized_volatility": 0.141099,
+            "max_drawdown": 0.120627,
+            "sharpe": 0.5613,
+            "annual_returns": {
+              "2024": 0.1382,
+              "2025": 0.038306,
+              "2026": 0.066847
+            }
+          },
+          "peer": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "observations": 590,
+            "years": 2.45,
+            "total_return": 0.220234,
+            "annualized_return": 0.08462,
+            "annualized_volatility": 0.142165,
+            "max_drawdown": 0.128747,
+            "sharpe": 0.4545,
+            "annual_returns": {
+              "2024": 0.114183,
+              "2025": 0.029255,
+              "2026": 0.064053
+            }
+          },
+          "paired": {
+            "observations": 590,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "correlation": 0.9948,
+            "tracking_error_annualized": 0.014487,
+            "cumulative_return_diff": 0.040566
+          }
+        },
+        "long_window_since_inception": {
+          "available": true,
+          "start": "2019-12-10",
+          "end": "2026-12-31",
+          "observations": 1702,
+          "years": 7.058,
+          "total_return": 0.872614,
+          "annualized_return": 0.09295,
+          "annualized_volatility": 0.144899,
+          "max_drawdown": 0.140583,
+          "sharpe": 0.5035,
+          "annual_returns": {
+            "2019": 0.0,
+            "2020": 0.04256,
+            "2021": 0.225474,
+            "2022": 0.018521,
+            "2023": 0.128443,
+            "2024": 0.164412,
+            "2025": 0.029255,
+            "2026": 0.064053
+          }
+        }
+      },
+      "underlying_etf_159307": {
+        "code": "159307.SZ",
+        "name": "博时中证红利低波动100ETF",
+        "overlap_with_021550": {
+          "overlap": {
+            "observations": 590,
+            "start": "2024-07-19",
+            "end": "2026-12-31"
+          },
+          "021550": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "observations": 590,
+            "years": 2.45,
+            "total_return": 0.2608,
+            "annualized_return": 0.099193,
+            "annualized_volatility": 0.141099,
+            "max_drawdown": 0.120627,
+            "sharpe": 0.5613,
+            "annual_returns": {
+              "2024": 0.1382,
+              "2025": 0.038306,
+              "2026": 0.066847
+            }
+          },
+          "peer": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "observations": 590,
+            "years": 2.45,
+            "total_return": 0.261561,
+            "annualized_return": 0.099463,
+            "annualized_volatility": 0.147222,
+            "max_drawdown": 0.127576,
+            "sharpe": 0.5397,
+            "annual_returns": {
+              "2024": 0.129026,
+              "2025": 0.042329,
+              "2026": 0.072011
+            }
+          },
+          "paired": {
+            "observations": 590,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "correlation": 0.9947,
+            "tracking_error_annualized": 0.016042,
+            "cumulative_return_diff": -0.000761
+          }
+        },
+        "note": "021550 持有 159307 约 94.53%（2026-09-30 持仓）；同为博时/同一跟踪指数，可作为联接基金跟踪效果的真实短期参照。"
+      },
+      "index_930955_factsheet": {
+        "schema_version": "1.0",
+        "index_code": "930955.CSI",
+        "index_name": "中证红利低波动100指数",
+        "short_name": "红利低波100",
+        "as_of": "2026-11-30",
+        "source": "中证指数有限公司官方 factsheet（930955factsheet.pdf，2026-11-30 数据）",
+        "source_url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/930955factsheet.pdf",
+        "fetched_at": "2027-01-01",
+        "extraction": "已下载官方 PDF 并用 PDF 文本提取核对页面字段（页面日期 2026年11月30日）。",
+        "basic": {
+          "launch_date": "2017-05-26",
+          "base_date": "2005-12-30",
+          "base_value": 1000,
+          "rebalance_frequency": "每季度",
+          "constituents": 100,
+          "total_return_index": "H20955",
+          "net_return_index": "H20954"
+        },
+        "valuation": {
+          "pe_ttm": 9.36,
+          "pb": 0.79,
+          "dividend_yield": 0.049,
+          "note": "官方 factsheet 页面显示滚动市盈率 9.36、市净率 0.79、股息率 4.90%（as_of 2026-11-30）；无 PE/PB 历史分位，不编造分位，valuation_snapshot 中 930955 标记 pending_data。"
+        },
+        "performance_price_index_pct": {
+          "1m": 0.56,
+          "3m": 3.14,
+          "ytd": -1.0,
+          "1y": -3.07,
+          "3y_annualized": 2.8,
+          "5y_annualized": 4.61,
+          "2022": -3.92,
+          "2023": 8.74,
+          "2024": 12.7,
+          "2025": -0.71
+        },
+        "volatility_pct": {
+          "1y_annualized": 12.14,
+          "3y_annualized": 14.51,
+          "5y_annualized": 14.59
+        },
+        "size_billion_cny": {
+          "index_market_cap": 2115,
+          "constituent_total_market_cap": 180625
+        },
+        "note": "以上收益率/波动率为中证指数官方 factsheet 的价格指数口径（不含现金分红）；全收益指数为 H20955。930955 与 512890 跟踪的 H30269（中证红利低波动，50 只样本）不是同一指数。"
+      },
+      "index_930955_official": {
+        "price_index": {
+          "code": "930955.CSI",
+          "name": "中证红利低波动100指数（价格指数）",
+          "source": "中证指数有限公司官方历史行情 API https://www.csindex.com.cn/csindex-home/perf/index-perf（按年真实抓取 2016-01-04~2026-12-31，已去除年初非交易日合成行）",
+          "file": "data/index_930955_price.csv",
+          "metrics_10y": {
+            "available": true,
+            "start": "2016-01-04",
+            "end": "2026-12-31",
+            "observations": 2673,
+            "years": 10.99,
+            "total_return": 0.476423,
+            "annualized_return": 0.036089,
+            "annualized_volatility": 0.156452,
+            "max_drawdown": 0.286324,
+            "sharpe": 0.1028,
+            "annual_returns": {
+              "2016": 0.05402,
+              "2017": 0.120326,
+              "2018": -0.169885,
+              "2019": 0.124255,
+              "2020": -0.019795,
+              "2021": 0.139048,
+              "2022": -0.039237,
+              "2023": 0.087357,
+              "2024": 0.127,
+              "2025": -0.007068,
+              "2026": 0.026417
+            }
+          },
+          "metrics_overlap_2024_07_19": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "observations": 596,
+            "years": 2.45,
+            "total_return": 0.1323,
+            "annualized_return": 0.052014,
+            "annualized_volatility": 0.14888,
+            "max_drawdown": 0.154198,
+            "sharpe": 0.215,
+            "annual_returns": {
+              "2024": 0.11101,
+              "2025": -0.007068,
+              "2026": 0.026417
+            }
+          },
+          "latest_pe_ttm": 9.2,
+          "latest_pe_ttm_as_of": "2026-12-31",
+          "latest_pe_ttm_source": "中证指数官方 index-perf API 字段 peg（与 factsheet 2026-11-30 PE 9.36 口径一致）"
+        },
+        "total_return_index": {
+          "code": "H20955.CSI",
+          "name": "中证红利低波动100全收益指数",
+          "source": "中证指数有限公司官方历史行情 API（按年真实抓取 2016-01-04~2026-12-31，已去除年初非交易日合成行）",
+          "file": "data/index_930955_total_return.csv",
+          "metrics_10y": {
+            "available": true,
+            "start": "2016-01-04",
+            "end": "2026-12-31",
+            "observations": 2673,
+            "years": 10.99,
+            "total_return": 1.335912,
+            "annualized_return": 0.080258,
+            "annualized_volatility": 0.156029,
+            "max_drawdown": 0.261742,
+            "sharpe": 0.3862,
+            "annual_returns": {
+              "2016": 0.091797,
+              "2017": 0.154951,
+              "2018": -0.14117,
+              "2019": 0.168806,
+              "2020": 0.023385,
+              "2021": 0.192711,
+              "2022": 0.007745,
+              "2023": 0.132615,
+              "2024": 0.186362,
+              "2025": 0.039665,
+              "2026": 0.073948
+            }
+          },
+          "metrics_overlap_2024_07_19": {
+            "available": true,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "observations": 596,
+            "years": 2.45,
+            "total_return": 0.255375,
+            "annualized_return": 0.09726,
+            "annualized_volatility": 0.14849,
+            "max_drawdown": 0.1341,
+            "sharpe": 0.5203,
+            "annual_returns": {
+              "2024": 0.124337,
+              "2025": 0.039665,
+              "2026": 0.073948
+            }
+          },
+          "overlap_vs_021550": {
+            "observations": 590,
+            "start": "2024-07-19",
+            "end": "2026-12-31",
+            "correlation": 0.9945,
+            "tracking_error_annualized": 0.017434,
+            "cumulative_return_diff": 0.005425,
+            "note": "021550 为场外联接基金（扣费+现金仓位），相对全收益指数存在费用/跟踪拖累；累计收益差为 021550 减 H20955。"
+          }
+        },
+        "note": "官方 930955 价格/全收益指数 10 年真实历史已获取（2016-01-04~2026-12-31，2673 个交易日）：价格指数 930955 年化 +3.61%、波动 15.65%、最大回撤 28.63%（不含分红）；全收益 H20955 年化 +8.03%、波动 15.60%、最大回撤 26.17%（含分红再投）；重叠区间 2024-07-19~2026-12-31：H20955 年化 +9.73%、最大回撤 13.41%，021550 年化 +9.92%、最大回撤 12.06%，021550 相对 H20955 年化跟踪误差 1.74%、累计差 +0.54%（扣费后仍略高，可能受联接基金现金仓位/申赎/估值日与复权口径影响）。模型 10 年回测/前瞻仍使用原长历史代表基金与 H30269 估值近似并清晰标注，未把 512890 数据冒充 021550。"
+      },
+      "fees_dividends_summary": {
+        "021550": {
+          "ongoing_fee_pct": 0.2,
+          "purchase_standard_pct": 1.0,
+          "purchase_discounted_pct": 0.1,
+          "redemption": "<7天 1.50%；≥7天 0.00%（MCP/天天基金；与截图 7-30天0.30%/≥30天0.05% 不一致，以真实来源为准）",
+          "dividend_count": 8,
+          "dividend_total_per_unit": 0.1068,
+          "dividend_frequency": "按季"
+        },
+        "512890": {
+          "ongoing_fee_pct": 0.6,
+          "dividends_mcp": {
+            "dividend_count": 0,
+            "dividend_total": 0
+          }
+        },
+        "510880": {
+          "ongoing_fee_pct": 0.6,
+          "dividends_mcp": {
+            "dividend_count": 19,
+            "dividend_total": 1.576
+          }
+        },
+        "515080": {
+          "ongoing_fee_pct": 0.3,
+          "dividends_mcp": {
+            "dividend_count": 19,
+            "dividend_total": 0.455
+          }
+        }
+      },
+      "tracking_difference_note": "021550 为场外联接基金，无场内折溢价/换手率；跟踪误差用日收益差年化标准差计算。同花顺 fund MCP 对 512890 分红记录返回 0 条（ETF 分红未在该接口体现），不编造；510880/515080 为接口真实分红记录。",
+      "sources": [
+        "同花顺 fund MCP /mcp/fund 真实调用（021550.OF、512890.SH、510880.SH、515080.SH、159307.SZ、008114.OF）",
+        "天天基金/东方财富 fund_universe_nav_10y.csv（场内 ETF 真实复权净值）",
+        "天天基金 pingzhongdata 008114.js + 同花顺 MCP 008114 复权净值（同指数代理）",
+        "中证指数官网 930955 factsheet PDF（as_of 2026-11-30）"
+      ],
+      "disclaimer": "历史业绩不代表未来；021550 成立仅约 2.45 年，短窗口表现可能严重偏离长期；仅研究演示，不构成投资建议。"
+    },
+    "factsheet": {
+      "schema_version": "1.0",
+      "index_code": "930955.CSI",
+      "index_name": "中证红利低波动100指数",
+      "short_name": "红利低波100",
+      "as_of": "2026-11-30",
+      "source": "中证指数有限公司官方 factsheet（930955factsheet.pdf，2026-11-30 数据）",
+      "source_url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/930955factsheet.pdf",
+      "fetched_at": "2027-01-01",
+      "extraction": "已下载官方 PDF 并用 PDF 文本提取核对页面字段（页面日期 2026年11月30日）。",
+      "basic": {
+        "launch_date": "2017-05-26",
+        "base_date": "2005-12-30",
+        "base_value": 1000,
+        "rebalance_frequency": "每季度",
+        "constituents": 100,
+        "total_return_index": "H20955",
+        "net_return_index": "H20954"
+      },
+      "valuation": {
+        "pe_ttm": 9.36,
+        "pb": 0.79,
+        "dividend_yield": 0.049,
+        "note": "官方 factsheet 页面显示滚动市盈率 9.36、市净率 0.79、股息率 4.90%（as_of 2026-11-30）；无 PE/PB 历史分位，不编造分位，valuation_snapshot 中 930955 标记 pending_data。"
+      },
+      "performance_price_index_pct": {
+        "1m": 0.56,
+        "3m": 3.14,
+        "ytd": -1.0,
+        "1y": -3.07,
+        "3y_annualized": 2.8,
+        "5y_annualized": 4.61,
+        "2022": -3.92,
+        "2023": 8.74,
+        "2024": 12.7,
+        "2025": -0.71
+      },
+      "volatility_pct": {
+        "1y_annualized": 12.14,
+        "3y_annualized": 14.51,
+        "5y_annualized": 14.59
+      },
+      "size_billion_cny": {
+        "index_market_cap": 2115,
+        "constituent_total_market_cap": 180625
+      },
+      "note": "以上收益率/波动率为中证指数官方 factsheet 的价格指数口径（不含现金分红）；全收益指数为 H20955。930955 与 512890 跟踪的 H30269（中证红利低波动，50 只样本）不是同一指数。"
+    },
+    "links": {
+      "sina": "https://finance.sina.com.cn/fund/quotes/021550/bc.shtml",
+      "eastmoney": "https://fund.eastmoney.com/021550.html",
+      "eastmoney_fee": "https://fundf10.eastmoney.com/jjfl_021550.html",
+      "csindex_factsheet": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/930955factsheet.pdf"
+    }
+  },
   "real_data_reference": {
-    "note": "以下为真实复权净值统计（2021-12 ~ 2026-12 短窗口，上游数据口径；不同起止日/复权口径会略有差异）；另有 10 年周期视角（2016-01~2026-12 真实数据）用于对照短窗口偏差。历史业绩不代表未来，仅研究演示，不构成投资建议。",
-    "conclusion": "数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；红利+美股（+债券/货币压舱石）是数据支持的核心。创业板与科创50相关性约 0.85，高度同步，不互为分散。真实估值数据核实：红利指数当前处于高估（上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，截至 2026-12-31），10 年预测已计入估值均值回归拖累，新增资金宜分批、避免追高；美股纳斯达克100（NDX）/标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false），PE/分位仅作信息展示与风险提示；黄金 2022–2026 真实年化约 +15.0%、波动 18.5%、最大回撤 39.4%、2026 约 -21.7%，仅作 10a/10c 5% 小仓位避险卫星。",
+    "note": "以下为真实复权净值统计（2021-12 ~ 2026-12 短窗口，上游数据口径；不同起止日/复权口径会略有差异）；021550.OF 博时红利低波100 A 成立于 2024-07-19，真实净值仅 2024-07-19~2026-12-31（约 2.45 年，590 个净值日），仅作短历史验证，不伪造更早历史；另有 10 年周期视角（2016-01~2026-12 真实数据）用于对照短窗口偏差。历史业绩不代表未来，仅研究演示，不构成投资建议。",
+    "conclusion": "数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；红利+美股（+债券/货币压舱石）是数据支持的核心。创业板与科创50相关性约 0.85，高度同步，不互为分散。红利默认标的已改为博时中证红利低波动100ETF联接A（博时红利低波100 A，021550.OF，场外联接，跟踪 930955.CSI 红利低波100）：成立 2024-07-19 历史约 2.45 年；规模 29.78 亿元（2026-09-30）；年运营费 0.20%（管理 0.15%+托管 0.05%+销售服务 0.00%）；申购 1.00%/常见 1 折 0.10%；同花顺 MCP 与天天基金 F10 显示赎回 <7天 1.50%、≥7天 0.00%（与截图 7-30 天 0.30%/≥30 天 0.05% 不一致，以真实来源为准）；分红 8 次累计 0.1068 元/份（按季）；近 1 年 +6.69%、最大回撤 11.83%（同花顺 MCP，截至 2026-12-31）；重叠区间 2024-07-19~2026-12-31 年化 +9.92%、波动 14.11%、最大回撤 12.06%，同期 512890 年化 +7.95%/回撤 13.98%、510880 +5.74%/9.53%、515080 +5.87%/11.61%。真实估值数据核实：930955.CSI（021550 跟踪，100 只样本）与 H30269（512890 跟踪，50 只样本）不是同一指数；930955 官方 factsheet（as_of 2026-11-30）PE 9.36 / PB 0.79 / 股息率 4.90%，历史分位 pending_data（不把 H30269 分位当成 930955）；H30269 红利低波综合分位 72.7%，上证红利 000015 84.3%、中证红利 000922 76.2%（截至 2026-12-31）单独列示为高估；10 年模型前瞻/回测因 021550 历史短仍沿用原红利/红利低波长历史与假设近似并明确标注，新增资金宜分批、避免追高；美股纳斯达克100（NDX）/标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false），PE/分位仅作信息展示与风险提示；黄金 2022–2026 真实年化约 +15.0%、波动 18.5%、最大回撤 39.4%、2026 约 -21.7%，仅作 10a/10c 5% 小仓位避险卫星。",
     "rows": [
+      {
+        "asset": "博时红利低波100 A（021550.OF，2024-07 成立，短历史 2.45 年）",
+        "annualized_return": "+9.9%",
+        "annualized_volatility": "14.1%",
+        "max_drawdown": "12.1%（近1年11.83%）",
+        "return_2026": "+6.7%",
+        "sharpe": "0.56"
+      },
       {
         "asset": "科创50（588000/588080/588090）",
         "annualized_return": "约 -2.9% ~ -3.4%",
@@ -10475,7 +12275,7 @@
         "sharpe": "-0.31"
       },
       {
-        "asset": "红利低波（512890）",
+        "asset": "红利低波（512890，原场内备选/对比，H30269）",
         "annualized_return": "+10.8%",
         "annualized_volatility": "15.6%",
         "max_drawdown": "14.0%",
@@ -10541,9 +12341,13 @@
     "估值数据具有滞后性，且高估值可能长期持续；估值均值回归的时点与幅度均不确定；当前估值快照来自蛋卷基金公开 API（真实抓取），若抓取失败/manual_overrides 缺失则为 pending_data，按中性/不调整处理并在页面如实标注。",
     "模型假设会随宏观环境变化，应定期（如每季度）更新本文件、重跑 scripts/fetch_valuation.py 或通过 CLI 覆盖。",
     "上述假设为长期情景，不保证未来实现；概率推演不是预测或承诺，不构成投资建议。",
-    "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。"
+    "黄金无股息/利息与 PE 估值，2022–2026 真实波动约 18.5%、最大回撤约 39.4%，仅 5% 小仓位避险卫星；不重仓不追高，不把 2022–2026 黄金强涨外推到 10 年。",
+    "021550.OF（博时中证红利低波动100ETF联接A）为场外联接基金：申购 T+1 确认份额、赎回确认 T+1，赎回到账时间以销售机构为准（通常 T+1~T+3 或更长），不同于场内 ETF；无场内折溢价但存在跟踪误差、申赎与费率风险。",
+    "021550.OF 成立于 2024-07-19，至 2026-12-31 真实净值仅约 2.45 年（590 个净值日），仅做短历史验证，不伪造 10 年历史；5 套模型 10 年回测/前瞻沿用原长历史红利/红利低波代表性基金与 H30269/红利指数估值假设近似。",
+    "021550.OF 跟踪 930955.CSI 中证红利低波动100（100 只样本），与 512890 跟踪的 H30269 中证红利低波动（50 只样本）不是同一指数；valuation_snapshot 中 930955 单独列示（中证官方 factsheet PE 9.36/PB 0.79/股息率 4.90%，as_of 2026-11-30；历史分位 pending_data），不把 H30269 分位当成 930955 分位。",
+    "同花顺 fund MCP 与天天基金 F10 当前显示 021550.OF 赎回费 <7天 1.50%、≥7天 0.00%；用户截图中的 7-30天 0.30%/≥30天 0.05% 未在真实来源中核实到，实际以基金合同/销售机构为准。"
   ],
-  "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上，仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致，PE/分位仅作信息展示与风险提示；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、纳指100/标普500、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。",
+  "methodology": "股票指数采用 股息率 + 盈利增长 + 估值变化（均值回归/情景）+ 风险折价 的 building blocks；债券指数采用 到期收益率(YTM) + 利率/估值变化；货币指数采用 货币市场收益率 + 利率变化。在此之上，仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）叠加资产级「估值分位均值回归」调整：用 data/valuation_snapshot.json 的真实 PE/PB 综合分位（0-1，0=低估、1=高估）按各期限敏感度向 50% 中位回归，高估为负拖累、低估为正增益；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致，PE/分位仅作信息展示与风险提示；同时展示基准（不额外叠加）、估值回归（真实分位）、低估（假设分位 0.25）三种情景的 10 年概率影响。所有资产给出 bear（保守）/ base（基准）/ bull（乐观）三情景。当前投资范围仅包含红利指数、纳指100/标普500、债券指数、货币指数、黄金指数（仅 10a/10c 5% 卫星），以及仅在低估时小仓位配置的创业板指/科创50；不包含 A股宽基；黄金（518880）仅作为 10a/10c 的 5% 小仓位避险卫星，采用无现金流长期名义年化假设与真实波动/相关性。 红利/红利低波默认标的为 021550.OF（博时中证红利低波动100ETF联接A，场外联接，跟踪 930955.CSI）；因 021550 成立 2024-07-19 历史仅约 2.5 年，10 年模型前瞻/回测沿用原红利指数/红利低波假设与长历史代表性基金作为近似，页面/文档明确标注指数与历史口径差异；930955 估值在 valuation_snapshot.json 单列（官方 factsheet PE/PB/股息率，历史分位 pending_data），不把 H30269 的估值分位当成 930955 的。",
   "hithink_market": {
     "schema_version": "2.0",
     "provider": "hithink-finance-fund",
@@ -11561,7 +13365,7 @@
     "danjuan": {
       "provider": "蛋卷基金指数估值公开 API",
       "role": "指数 PE/PB/历史分位（条件卫星与估值均值回归）",
-      "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+      "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
       "as_of": "2026-12-31",
       "fetched_at": "2027-01-01T01:45:10+08:00",
       "source_url": "https://danjuanfunds.com/djapi/index_eva/dj",
@@ -11576,8 +13380,8 @@
         "2026-12-31"
       ],
       "fetched_at": "2027-01-01T01:47:29",
-      "nav_rows": 42681,
-      "funds": 19
+      "nav_rows": 43271,
+      "funds": 20
     }
   },
   "disclaimer": "本前瞻假设为基于公开长期规律的透明情景推演，仅用于研究与资产配置参考，不是对未来收益的预测或承诺，也不构成任何投资建议。所有数值均可能因估值、利率、盈利、汇率、政策与地缘变化而大幅偏离；实际收益可能为负。 以上为基于前瞻假设与历史/假设波动率的概率推演，不是对未来收益的预测或承诺，不构成投资建议；实际收益可能显著偏离，甚至为负。"
