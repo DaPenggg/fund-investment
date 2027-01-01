@@ -89,8 +89,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/pearleye/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/pearleye/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -1371,8 +1371,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/pearleye/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/pearleye/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -3026,8 +3026,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/pearleye/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/pearleye/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -4931,8 +4931,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/pearleye/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/pearleye/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -6679,8 +6679,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/pearleye/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/pearleye/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -8910,7 +8910,7 @@
   },
   "cycle_analysis": {
     "data": {
-      "nav_path": "/home/pengys/orca/workspaces/fund-investment/pearleye/data/fund_universe_nav_10y.csv",
+      "nav_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fund_universe_nav_10y.csv",
       "nav_source": "天天基金/东方财富（真实复权净值）",
       "period": [
         "2016-01-04",
@@ -9034,7 +9034,7 @@
         }
       },
       "nav_rows": 42681,
-      "report_path": "/home/pengys/orca/workspaces/fund-investment/pearleye/data/fetch_report_10y.json"
+      "report_path": "/home/pengys/orca/workspaces/fund-investment/hippocamp/data/fetch_report_10y.json"
     },
     "assets": {
       "510880": {
