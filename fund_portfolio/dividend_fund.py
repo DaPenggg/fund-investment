@@ -255,6 +255,7 @@ def render_dividend_fund_section_html(section_id: str = "dividend-fund-section")
       <p>跟踪 {_esc(TRACKING_INDEX)} {_esc(TRACKING_INDEX_NAME)}（红利低波100）；成立 {_esc(profile.get('inception_date'))}，真实净值 {_esc(history.get('start'))} ~ {_esc(history.get('end'))}（{_esc(history.get('nav_count'))} 个净值日，约 {_esc(history.get('years'))} 年，短历史验证）。数据来源：同花顺 fund MCP + 天天基金 F10 + 中证指数官方 factsheet；截至 2026-12-31。</p>
     </div>
   </div>
+  <div class="read-guide"><strong>怎么读：</strong>左图=年化收益对比（越高越好但历史不代表未来），右图=综合费率（越低越好）。<span class="conclusion-tag">结论：021550.OF 费率 0.20% 最低；短历史仅 2.45 年</span></div>
   {dividends_chart}
   <div class="note"><strong>关键结论：</strong>021550.OF 为场外 ETF 联接基金，跟踪 <strong>930955.CSI 中证红利低波动100</strong>（与 512890 跟踪的 H30269 不是同一指数）；年运营费 {float(ongoing.get('ongoing_total_pct') or 0):.2f}%、规模 {_esc(scale.get('value_billion'))} 亿元。完整说明见下方「查看说明」。</div>
   <details class="more-details"><summary>查看关键结论与来源说明</summary>

@@ -526,6 +526,7 @@ td.num { font-variant-numeric: tabular-nums; }
       <div class="topbar-actions">__THEME_TOGGLE__</div>
     </div>
     <nav class="top-anchor-nav" aria-label="桌面端分区导航">
+      <a href="#action-guide-section" data-anchor-tab="overview">3步开始</a>
       <a href="#overview" data-anchor-tab="overview">总览</a>
       <a href="#trend" data-anchor-tab="trend">趋势</a>
       <a href="#holdings" data-anchor-tab="holdings">持仓</a>
@@ -545,6 +546,12 @@ td.num { font-variant-numeric: tabular-nums; }
   <div id="static-note" class="inline-note hidden" role="note"></div>
 
   <div class="tab-panel active" id="panel-overview" data-tab-panel="overview" role="tabpanel" aria-labelledby="tab-btn-overview" tabindex="0">
+    __ACTION_GUIDE__
+    <div class="guide-quick-links">
+      <a class="btn secondary" href="#holdings" data-goto-tab="holdings">录入我的持仓 / 评估再平衡 →</a>
+      <span class="small muted">个人持仓只保存在本机私有文件 / 当前浏览器，不上传 GitHub Pages。</span>
+    </div>
+    <div class="read-guide"><strong>怎么读：</strong>大数字看组合区间收益/年化/波动/回撤/夏普；迷你曲线看走势，绿=正、红=负。<span class="conclusion-tag">结论：回撤越浅、夏普越高越好</span></div>
     <section class="kpi-grid" id="kpi-grid" aria-label="组合关键指标"></section>
     <div class="grid-main">
       <section class="card" aria-labelledby="allocation-title">
@@ -554,6 +561,7 @@ td.num { font-variant-numeric: tabular-nums; }
             <p>按最新净值计算当前权重，偏差 = 当前权重 − 目标权重</p>
           </div>
         </div>
+        <div class="read-guide"><strong>怎么读：</strong>两条横条对比目标 vs 当前；偏差 &gt;0=超配、&lt;0=低配。<span class="conclusion-tag">结论：偏差接近 0 = 已在目标附近</span></div>
         <div class="legend-row">
           <span class="legend-item"><i class="swatch swatch-target"></i>目标权重</span>
           <span class="legend-item"><i class="swatch swatch-current"></i>当前权重</span>
@@ -568,6 +576,7 @@ td.num { font-variant-numeric: tabular-nums; }
             <p>目标与当前权重按基金类别汇总</p>
           </div>
         </div>
+        <div class="read-guide"><strong>怎么读：</strong>堆叠条看类别占比；目标 vs 当前越接近越无需调整。<span class="conclusion-tag">结论：红利/海外/债券/货币/黄金分散配置</span></div>
         <div class="stack-block">
           <div class="stack-row">
             <span class="stack-label">目标</span>
@@ -597,6 +606,7 @@ td.num { font-variant-numeric: tabular-nums; }
           <label class="pool-toggle"><input type="checkbox" id="model-use-pool"> 使用指数基金池优选（类别/子类内按得分加权，单一基金一般≤35%）</label>
         </div>
       </div>
+      <div class="read-guide"><strong>怎么读：</strong>堆叠条=配置权重；区间条=10 年 p5~p95、竖线=中位；目标线越靠右=达成难度越高。<span class="conclusion-tag">结论：目标档位是命名，非承诺</span></div>
       <details class="more-details">
         <summary>查看模型范围、目标档位口径与展示指标说明</summary>
         <p class="muted small">仅使用红利、海外（纳指100/标普500）、债券、货币指数基金，以及仅在低估时配置的创业板/科创50条件卫星；黄金 518880 仅作为 10a/10c 各 5% 小仓位避险卫星（不加入 6a/8a/10d）；不配置A股宽基。模型名中的 6%/8%/10% 是<b>目标档位（命名/非承诺）</b>，同时展示当前估值下 10 年预期中位、p5~p95、P(≥目标档位)、低于本金概率与 10 年真实回测交叉验证。</p>
@@ -618,6 +628,7 @@ td.num { font-variant-numeric: tabular-nums; }
         </div>
         <div class="chip-row" id="chart-controls"></div>
       </div>
+      <div class="read-guide"><strong>怎么读：</strong>起点归一 1.000；线向上=涨；悬停看日期、净值与区间涨跌。<span class="conclusion-tag">结论：组合线越稳、越向上越好</span></div>
       <div class="chart-wrap" id="chart-wrap">
         <div id="chart-canvas"></div>
         <div id="chart-tooltip" class="chart-tooltip hidden"></div>
@@ -631,6 +642,7 @@ td.num { font-variant-numeric: tabular-nums; }
         </div>
         <div id="drawdown-stats" class="drawdown-summary" aria-live="polite"></div>
       </div>
+      <div class="read-guide"><strong>怎么读：</strong>曲线向下跌=离前期高点回撤越深；红谷越浅越好。<span class="conclusion-tag">结论：最大回撤越浅，持有体验越好</span></div>
       <div class="chart-wrap" id="drawdown-wrap">
         <div id="drawdown-canvas"></div>
       </div>
@@ -642,6 +654,7 @@ td.num { font-variant-numeric: tabular-nums; }
           <p>按自然年度计算的组合净值涨跌幅（百分比），正负用颜色区分</p>
         </div>
       </div>
+      <div class="read-guide"><strong>怎么读：</strong>绿柱=当年上涨、红柱=当年下跌；柱高=幅度。<span class="conclusion-tag">结论：看年度波动，不把单年高收益线性外推</span></div>
       <div class="chart-wrap" id="annual-returns-wrap">
         <div id="annual-returns-canvas"></div>
       </div>
@@ -653,11 +666,13 @@ td.num { font-variant-numeric: tabular-nums; }
         <p>区间收益、年化收益、年化波动、最大回撤与夏普比率</p>
       </div>
     </div>
+    <div class="read-guide"><strong>怎么读：</strong>区间收益、年化、波动、最大回撤、夏普一起看；夏普越高=单位波动收益越好。<span class="conclusion-tag">结论：收益与回撤要成对看</span></div>
     <div id="trend-kpis" class="kpi-grid" aria-label="趋势区间关键指标"></div>
   </section>
   </div>
 
   <div class="tab-panel" id="panel-holdings" data-tab-panel="holdings" role="tabpanel" aria-labelledby="tab-btn-holdings" tabindex="0" hidden>
+    __HOLDINGS_SECTION__
     <section class="card" aria-labelledby="holdings-title">
       <div class="section-head">
         <div>
@@ -665,6 +680,7 @@ td.num { font-variant-numeric: tabular-nums; }
           <p>配置、市值与各基金绩效指标</p>
         </div>
       </div>
+      <div class="read-guide"><strong>怎么读：</strong>宽表可左右滑动；偏差=当前−目标，收益与回撤一起看。<span class="conclusion-tag">结论：关注偏差大和回撤深的持仓</span></div>
       <div class="table-wrap">
         <table id="holdings-table">
           <thead>
@@ -698,6 +714,7 @@ td.num { font-variant-numeric: tabular-nums; }
             <p>基于共同交易日日收益率的皮尔逊相关系数</p>
           </div>
         </div>
+        <div class="read-guide"><strong>怎么读：</strong>越红=越同步、越蓝=越分散；找蓝区做分散。<span class="conclusion-tag">结论：红利/美股/债券相关性更低</span></div>
         <div id="corr-wrap" class="corr-wrap"></div>
         <div class="corr-legend">
           <span>负相关</span>
@@ -716,6 +733,7 @@ td.num { font-variant-numeric: tabular-nums; }
             <p id="rebalance-mode" class="sub">-</p>
           </div>
         </div>
+        <div class="read-guide"><strong>怎么读：</strong>填入现金/无风险利率看买卖金额；新增现金模式只买不卖。<span class="conclusion-tag">结论：按差额执行，先算再下单</span></div>
         <div class="inputs-row">
           <label class="field" for="cash-input">
             <span>可用现金（元）</span>
@@ -792,6 +810,7 @@ td.num { font-variant-numeric: tabular-nums; }
           <a id="forecast-page-link" class="btn secondary hidden" href="forecast.html">打开完整预测页 →</a>
         </div>
       </div>
+      <div class="read-guide"><strong>怎么读：</strong>先看区间条（p5~p95）与达标概率条，再看下方明细表；概率不是承诺。<span class="conclusion-tag">结论：目标档位非承诺，10 年预测对假设敏感</span></div>
       <div id="forecast-status" class="inline-note hidden" role="status"></div>
       <div id="forecast-content"></div>
       <div id="forecast-disclaimer" class="model-disclaimer"></div>
@@ -803,6 +822,7 @@ td.num { font-variant-numeric: tabular-nums; }
           <p>用户偏好范围：A股只认可红利指数与「低估时的创业板/科创50」；美股认可纳指100/标普500；黄金 518880 仅作 10a/10c 各 5% 小仓位避险卫星；不配置沪深300等A股宽基与主动基金</p>
         </div>
       </div>
+      <div class="read-guide"><strong>怎么读：</strong>柱长=年化收益绝对值；短窗口历史不代表未来，黄金仅小仓位卫星。<span class="conclusion-tag">结论：红利+美股+债券/货币是数据支持核心</span></div>
       <div class="chart-card">
         <div class="chart-head"><h4>真实复权净值统计：年化收益对比</h4><span>短窗口：2021-12~2026-12（黄金 2022-2026；021550.OF 仅 2.45 年短历史）；历史不代表未来</span></div>
         <div class="pref-viz-grid">
@@ -862,6 +882,7 @@ td.num { font-variant-numeric: tabular-nums; }
           <button type="button" class="chip" data-screen-rule="all">仅硬门槛</button>
         </div>
       </div>
+      <div class="read-guide"><strong>怎么读：</strong>先按规则/类别筛，再看得分与通过原因；得分越高=同类更优。<span class="conclusion-tag">结论：硬门槛 + 排名 + 去重后的指数基金池</span></div>
       <div class="screen-toolbar">
         <div class="chip-row" id="screen-category-filter" role="group" aria-label="指数类别筛选">
           <button type="button" class="chip active" data-screen-category="all">全部指数类别</button>
@@ -885,6 +906,7 @@ td.num { font-variant-numeric: tabular-nums; }
         </div>
         <div class="chip-row" id="evolution-link-row"></div>
       </div>
+      <div class="read-guide"><strong>怎么读：</strong>适应度曲线看训练提升，时间线看版本/验证/留出夏普；门控拒绝候选是纪律而非失败。<span class="conclusion-tag">结论：训练提升 ≠ 样本外盈利</span></div>
       <div id="evolution-status" class="inline-note">正在读取自我进化数据…</div>
       <div id="evolution-content"></div>
     </section>
@@ -1933,7 +1955,7 @@ __STATIC_BOOTSTRAP__
           var summaryText = cf.summary_text || ('目标档位 ' + target + '% 只是命名/目标而非承诺，当前估值下 10 年更可能落在中位附近；仅顺风/低估情景下才接近目标。');
           var backtestLine = bt && bt.start ? '<div class="muted small">10 年真实回测区间 ' + esc(bt.start) + ' ~ ' + esc(bt.end) + '（与前瞻分开表述，历史不代表未来，仅作交叉验证）。</div>' : '';
           var vizHtml = modelVizHtml(cf, target);
-          return '<article class="model-card">' +
+          return '<article class="model-card" id="model-card-' + esc(model.id) + '">' +
             '<div class="model-head"><div><span class="model-id">' + esc(model.id) + '</span>' +
             '<h3>' + esc(model.name) + '</h3></div>' +
             '<span class="risk-badge ' + riskClass(model.risk_level) + '">' + esc(model.risk_level) + '</span></div>' +
@@ -3003,14 +3025,31 @@ def render_dashboard_html(
     hithink_html = render_hithink_section_html(
         market, hithink_val, sources, nav_snapshot=nav_snapshot
     )
+    from .action_guide import render_action_guide_section
     from .dividend_fund import render_dividend_fund_section_html
+    from .holdings_ui import render_holdings_section_html
 
     dividend_html = render_dividend_fund_section_html()
+    model_bundle = initial_data.get("model_portfolios") if isinstance(initial_data.get("model_portfolios"), dict) else {}
+    guide_models = model_bundle.get("models") if isinstance(model_bundle, dict) else None
+    guide_html = render_action_guide_section(
+        guide_models,
+        initial_data.get("hithink_valuation") if isinstance(initial_data.get("hithink_valuation"), dict) else None,
+        link_rebalance="#rebalance",
+        link_evolution="#evolution-section",
+        link_forecast="#forecast-section",
+        link_models="#models-title",
+        link_holdings="#holdings",
+        model_link_prefix="#model-card-",
+    )
+    holdings_html = render_holdings_section_html(guide_models, static_mode=static_mode)
     html = HTML_TEMPLATE.replace("__DESIGN_TOKENS_CSS__", DESIGN_TOKENS_CSS)
     html = html.replace("__SITE_BASE_CSS__", SITE_BASE_CSS)
     html = html.replace("__THEME_EARLY_SCRIPT__", THEME_EARLY_SCRIPT)
     html = html.replace("__THEME_TOGGLE__", THEME_TOGGLE_BUTTON)
     html = html.replace("__THEME_TOGGLE_SCRIPT__", THEME_TOGGLE_SCRIPT)
+    html = html.replace("__ACTION_GUIDE__", guide_html)
+    html = html.replace("__HOLDINGS_SECTION__", holdings_html)
     html = html.replace("__HITHINK_SECTION__", hithink_html)
     html = html.replace("__DIVIDEND_FUND_SECTION__", dividend_html)
     html = html.replace("__INITIAL_DATA_JSON__", payload)

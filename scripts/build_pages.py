@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from fund_portfolio.action_guide import render_action_guide_section
 from fund_portfolio.categories import INDEX_CATEGORIES
 from fund_portfolio.data import load_nav_csv, load_portfolio
 from fund_portfolio.dividend_fund import (
@@ -523,7 +524,7 @@ def _render_models_overview_html(models: list[dict[str, Any]]) -> str:
         except (TypeError, ValueError):
             viz = f'<p class="overview-model-meta">当前估值 10 年预期：{html.escape(str(model.get("expected_annual_return", "-")))}</p>'
         cards.append(
-            '<article class="overview-model">'
+            f'<article class="overview-model" id="model-card-{html.escape(str(model.get("id", "")))}">'
             f'<h4>{html.escape(str(model.get("id", "")))} {html.escape(str(model.get("name", "")))}'
             f'<span class="badge">{html.escape(str(model.get("risk_level", "")))}</span></h4>'
             f'<div class="overview-model-meta">目标档位 {html.escape(str(target))}%（命名/非承诺） · 建议持有 {html.escape(str(model.get("horizon", "-")))}</div>'
@@ -544,6 +545,16 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     total_value = base["allocation"]["total_value"]
     models = library.get("models", [])
     models_overview = _render_models_overview_html(models)
+    action_guide_html = render_action_guide_section(
+        models,
+        (bundle.get("static_data") or {}).get("hithink_valuation") if isinstance(bundle.get("static_data"), dict) else None,
+        link_rebalance="dashboard.html#rebalance",
+        link_evolution="dashboard.html#evolution-section",
+        link_forecast="forecast.html",
+        link_models="#models-section",
+        link_holdings="dashboard.html#holdings",
+        model_link_prefix="#model-card-",
+    )
     pass_funds = screen_result.get("pass", [])
     rejected = screen_result.get("rejected", [])
     # RSI 摘要（来自 evolution_demo 真实产物的结构化汇总）
@@ -681,13 +692,17 @@ def build_index_html(bundle: dict[str, Any]) -> str:
       <a class="btn" href="dashboard.html">进入仪表盘 →</a>
       <a class="btn ghost" href="dashboard.html#evolution-section">查看自我进化面板 →</a>
       <a class="btn ghost" href="forecast.html">打开前瞻预测 →</a>
+      <a class="btn ghost" href="#action-guide-section">3 步开始：我现在该做什么 →</a>
+      <a class="btn ghost" href="dashboard.html#holdings">我的持仓（本机 / 浏览器私有）→</a>
     </div>
   </section>
+
+  {action_guide_html}
 
   <div class="feature-grid">
     <article class="feature-card">
       <h3><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>纯指数基金仪表盘</h3>
-      <p>内联真实指数基金数据的静态交互页：底部 Tab 切换总览、趋势、持仓、相关性、再平衡与更多研究（预测/筛选/进化）；包含组合配置、5 套指数模型与净值走势。</p>
+      <p>内联真实指数基金数据的静态交互页：3 步行动指南 + 我的持仓录入/评估/再平衡建议 + 底部 Tab 切换总览、趋势、持仓、相关性、再平衡与更多研究（预测/筛选/进化）。</p>
       <a class="btn" href="dashboard.html">打开静态仪表盘 →</a>
     </article>
     <article class="feature-card">
@@ -716,7 +731,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
       <a class="btn ghost" href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">访问 GitHub ↗</a>
     </article>
   </div>
-  {page_toc([("models-section", "模型组合"), ("preference-section", "偏好与估值"), ("dividend-fund-section", "红利默认标的"), ("hithink-market-section", "指数估值与分红"), ("cycle-section", "10 年周期"), ("pool-section", "指数基金池"), ("evolution-summary", "RSI 摘要"), ("local-run", "本地运行")])}
+  {page_toc([("action-guide-section", "3 步开始"), ("models-section", "模型组合"), ("preference-section", "偏好与估值"), ("dividend-fund-section", "红利默认标的"), ("hithink-market-section", "指数估值与分红"), ("cycle-section", "10 年周期"), ("pool-section", "指数基金池"), ("evolution-summary", "RSI 摘要"), ("local-run", "本地运行")])}
 
 
   <div class="stats">
@@ -731,6 +746,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   <details class="more-details"><summary>查看完整数据来源与免责声明</summary><div class="note">数据说明与免责声明：{html.escape(DATA_AS_OF_NOTE)} 页面为静态演示，实时交互（再平衡刷新、筛选切换、报告下载）请在本地运行 <code>python3 -m fund_portfolio serve</code>。</div></details>
 
   <h2 class="section-title" id="models-section">纯指数基金模型组合（6% / 8% / 10%）</h2>
+  <div class="read-guide"><strong>怎么读：</strong>堆叠条=类别权重；区间条=10 年 p5~p95、竖线=中位、橙线=目标档位；下方进度条=P(≥目标)。<span class="conclusion-tag">结论：目标档位是命名非承诺，中位更接近现实预期</span></div>
   {models_overview}
   <details class="more-details">
     <summary>查看 5 套模型完整数据表（目标档位 / 10 年预期 / 回测 / 权重 / 条件仓位）</summary>
@@ -748,6 +764,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
 
   <h2 class="section-title" id="preference-section">用户偏好、条件卫星、真实估值与黄金 5% 避险卫星</h2>
   <div class="card">
+    <div class="read-guide"><strong>怎么读：</strong>柱长=年化收益绝对值；短窗口历史不代表未来，黄金仅 10a/10c 各 5% 避险卫星。<span class="conclusion-tag">结论：红利+美股+债券/货币是数据支持核心</span></div>
     <p class="pref-short"><strong>核心结论：</strong>红利当前整体高估（上证红利 84.3% / 中证红利 76.2% / 红利低波 H30269 72.7% 分位）；创业板指 9.1% 低估已触发条件卫星 10%，科创50 43.6% 中性未触发（5% 转入货币）。红利默认标的 <strong>021550.OF 博时红利低波100 A</strong> 跟踪 930955.CSI，与 512890 跟踪的 H30269 不是同一指数；黄金 518880 仅 10a/10c 各 5% 避险卫星。</p>
     <details class="more-details">
       <summary>查看用户偏好范围、条件卫星规则与数据源状态</summary>
@@ -783,8 +800,10 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   {dividend_section}
 
   <h2 class="section-title">10 年周期视角（2016-01 ~ 2026-12 真实复权净值）</h2>
+  <div class="read-guide"><strong>怎么读：</strong>表内对比单指数/模型的长窗口（2016 起）与 2022–2026 短窗口，短窗口顺风不代表未来。<span class="conclusion-tag">结论：看长周期与短窗口差异，避免线性外推</span></div>
   {cycle_section}
 
+  <div class="read-guide"><strong>怎么读：</strong>按指数类别看通过/被拒数量；被拒原因（成立不足/规模/费率/跟踪误差等）见折叠明细。<span class="conclusion-tag">结论：只筛选被动指数基金，不做主动基金</span></div>
   <h2 class="section-title" id="pool-section">指数基金池（{html.escape(str(bundle["fund_pool"].get("rule", "index_strict")))}，截至 {html.escape(str(bundle["fund_pool"].get("as_of", "-")))}）</h2>
   <details class="more-details">
     <summary>查看指数基金池明细表（{len(screen_result.get("pass", []))} 通过 / {len(rejected)} 被拒）</summary>
@@ -798,6 +817,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   <p class="doc-footer">指数基金池只筛选被动指数基金；被拒原因（成立不足、规模、费率、跟踪误差、折溢价等）可在静态仪表盘的「选基 / 指数基金池」区块查看。真实数据来源：天天基金/东方财富 · 截至 2026-12-31 · 仅研究演示，不构成投资建议；历史业绩不代表未来。</p>
 
   <h2 class="section-title" id="evolution-summary">自我进化（RSI）真实产物摘要</h2>
+  <div class="read-guide"><strong>怎么读：</strong>先看 KPI（版本/账本/教训/留出夏普），再看如实说明与证据门控；回测/模拟推演不代表未来收益。<span class="conclusion-tag">结论：证据门控拒绝不合格候选</span></div>
   <div class="card">
     <p>以下数据来自仓库 <code>evolution_demo/</code>（真实数据 2022-01-04 ~ 2026-12-31，天天基金/东方财富；回测/模拟推演，不代表未来收益，不构成投资建议）：</p>
     <div class="stats">

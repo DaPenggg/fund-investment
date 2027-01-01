@@ -735,9 +735,13 @@ def render_research_page(
     ]
     main_html = f"""
 <div class="report-highlight"><strong>核心结论：</strong>中文社区项目多集中在持仓记账、净值爬取、基金筛选；英文社区在组合优化与绩效分析上更成熟。机会点：<strong>轻量、离线可用、指标口径清晰</strong>的基金组合工具，把「组合配置 → 风险收益 → 再平衡」串成可复现流水线。</div>
+<div class="read-guide"><strong>怎么读：</strong>先看流程图与 Stars/估值柱状图，再看高亮结论；完整报告折叠在下方。<span class="conclusion-tag">结论：轻量、离线、指标口径清晰是差异化机会</span></div>
 {_render_research_pipeline()}
+<div class="read-guide"><strong>怎么读：</strong>柱子越高=Stars 越多（人气）；星标多≠适合直接采用，结合右侧结论看差异化。<span class="conclusion-tag">结论：人气与适用性分开看</span></div>
 {_render_stars_chart(markdown_text)}
+<div class="read-guide"><strong>怎么读：</strong>指针越靠右=估值分位越高；柱长=股息率相对值；表格链接可跳转行情页。<span class="conclusion-tag">结论：红利高估 · 创业板低估 · 科创50 中性</span></div>
 {render_valuation_dividend_charts(None)}
+<div class="read-guide"><strong>怎么读：</strong>对比单指数/模型的长窗口与 2022–2026 短窗口；短窗口顺风不代表未来。<span class="conclusion-tag">结论：看长周期与短窗口差异</span></div>
 {cycle_charts}
 {"".join(folds)}
 """
@@ -979,6 +983,7 @@ def render_rsi_research_page(
         ("本项目落地", "P1 → P4", "决策账本 · 证据门控 · 规则/权重进化 · 报告/界面"),
     ]
     main_html = f"""
+<div class="read-guide"><strong>怎么读：</strong>先看真实运行结果 KPI 与进化流程/适应度曲线，再看时间线与证据门控；训练提升 ≠ 样本外盈利。<span class="conclusion-tag">结论：v0 保持生产、候选全部被门控拒绝</span></div>
 {results_panel}
 {"".join(folds)}
 """

@@ -1700,6 +1700,32 @@ def _render_planner(payload: Mapping[str, Any], results: Sequence[Mapping[str, A
 """
 
 
+def _inject_forecast_read_guides(body: str) -> str:
+    """在主要图表/区块顶部加一行「怎么读」+ 结论标签（保留全部折叠明细）。"""
+    guides = {
+        "forecast": ("先看关键结论与页面概览 KPI，再按 1/3/5/10 年区间与概率条读图。", "结论：目标档位是命名非承诺，概率推演非预测"),
+        "models": ("每张模型卡片先看堆叠权重，再看 10 年区间条（p5~p95）、中位与 P(≥目标)。", "结论：目标档位非承诺，中位更接近现实预期"),
+        "horizons": ("区间条越宽=不确定性越大；竖线=中位，目标线=目标档位；概率条看达标概率。", "结论：期限越长区间越宽"),
+        "valuation": ("指针越靠右=历史估值分位越高；≥70% 高估别追高，≤30% 低估可按规则小仓。", "结论：红利高估 · 创业板低估 · 科创50 中性"),
+        "valuation-adjustment": ("柱/值为估值分位向 50% 中位回归带来的年化拖累或增益；美股不纳入。", "结论：高估拖累、低估增益，美股仅展示"),
+        "valuation-scenarios": ("同一模型在基准/估值回归/低估三情景下的 10 年概率对比；低估是假设非预测。", "结论：三情景只改变红利/创业板/科创50"),
+        "scenarios": ("bull/base/bear 三情景看区间与中位；权重不同，不是预测或承诺。", "结论：三情景预期收益差异来自假设"),
+        "real-data": ("柱高=年化收益，热力图越红越同步；历史不代表未来。", "结论：红利+美股+债券/货币是数据支持核心"),
+        "cycle": ("对比长周期（2016 起）与 2022–2026 短窗口，避免把短窗口高收益线性外推。", "结论：看长周期与短窗口差异"),
+        "gold": ("黄金仅 10a/10c 各 5% 避险卫星；看真实波动/回撤，不重仓不追高。", "结论：5% 小仓位卫星，不重仓"),
+        "planner": ("输入目标金额/年限/初始资金；留空月定投可反推每月需投入，按假设估算非承诺。", "结论：估算受假设影响，非收益承诺"),
+        "methodology": ("方法参数与风险提示折叠在下方；概率推演不是预测或承诺。", "结论：方法透明、假设可审计"),
+    }
+    for anchor, (text, conclusion) in guides.items():
+        guide = (
+            f'<div class="read-guide"><strong>怎么读：</strong>{html.escape(text)}'
+            f'<span class="conclusion-tag">{html.escape(conclusion)}</span></div>'
+        )
+        pattern = re.compile(r'(<section[^>]*\bid="' + re.escape(anchor) + r'"[^>]*>)', re.S)
+        body = pattern.sub(lambda m: m.group(1) + guide, body, count=1)
+    return body
+
+
 def render_forecast_page(payload: Mapping[str, Any]) -> str:
     """渲染独立静态页面 forecast.html（新设计系统，保留全部原有数据与锚点）。"""
     results = list(payload.get("models", []))
@@ -1762,6 +1788,7 @@ def render_forecast_page(payload: Mapping[str, Any]) -> str:
   {_render_assumptions(payload, results)}
   {_render_methodology(payload, results)}
 </main>"""
+    body = _inject_forecast_read_guides(body)
     return page_shell(
         title="前瞻预测 / 情景与概率（1/3/5/10 年）· 基金投资研究",
         body_html=body,

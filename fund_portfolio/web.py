@@ -33,6 +33,7 @@ from .screening import (
     run_default_screening,
 )
 from .evolution_dashboard import build_evolution_summary
+from .holdings import load_holdings, resolve_storage_path, save_holdings
 from .hithink import (
     build_data_sources,
     load_market_snapshot,
@@ -226,9 +227,11 @@ class DashboardHTTPServer(ThreadingHTTPServer):
         server_address: tuple[str, int],
         portfolio: Portfolio,
         nav_data: dict[str, NavSeries],
+        holdings_path: str | Path | None = None,
     ) -> None:
         self.portfolio = portfolio
         self.nav_data = nav_data
+        self.holdings_path = holdings_path
         super().__init__(server_address, DashboardRequestHandler)
 
 
@@ -319,6 +322,24 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 html = render_dashboard_html(initial_data)
                 self._send_bytes(
                     HTTPStatus.OK, html.encode("utf-8"), "text/html; charset=utf-8"
+                )
+                return
+
+            if path == "/api/holdings":
+                data = load_holdings(getattr(self.server, "holdings_path", None))
+                storage_path = resolve_storage_path(getattr(self.server, "holdings_path", None))
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "transactions": data.get("transactions", []),
+                        "storage": {
+                            "mode": "local_file",
+                            "path": str(storage_path),
+                            "env_var": "FUND_INVESTMENT_HOLDINGS_FILE",
+                            "privacy": "仅保存在本机私有文件，不上传 GitHub Pages 或 public 仓库",
+                        },
+                        "disclaimer": "个人持仓仅本机私有保存；再平衡建议为算术/规则展示，不构成投资建议，系统不会自动交易。",
+                    },
                 )
                 return
 
@@ -570,6 +591,55 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     HTTPStatus.INTERNAL_SERVER_ERROR, f"服务器内部错误: {exc}"
                 )
 
+    def do_PUT(self) -> None:  # noqa: N802
+        parsed = urlsplit(self.path)
+        if parsed.path != "/api/holdings":
+            self._send_bytes(
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                json.dumps({"error": "仅 /api/holdings 支持 PUT"}, ensure_ascii=False).encode("utf-8"),
+                "application/json; charset=utf-8",
+                {"Allow": "GET"},
+            )
+            return
+        try:
+            raw_length = self.headers.get("Content-Length") or "0"
+            try:
+                length = int(raw_length)
+            except ValueError as exc:
+                raise ValueError("Content-Length 非法") from exc
+            if length <= 0:
+                raise ValueError("请求体为空")
+            if length > 2_000_000:
+                raise ValueError("请求体过大（上限 2MB）")
+            raw = self.rfile.read(length).decode("utf-8")
+            try:
+                payload = json.loads(raw)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"JSON 解析失败: {exc}") from exc
+            if isinstance(payload, list):
+                transactions = payload
+            elif isinstance(payload, dict) and isinstance(payload.get("transactions"), list):
+                transactions = payload["transactions"]
+            else:
+                raise ValueError("请求体需要是交易列表或包含 transactions 数组的对象")
+            saved = save_holdings(transactions, getattr(self.server, "holdings_path", None))
+            storage_path = resolve_storage_path(getattr(self.server, "holdings_path", None))
+            self._send_json(
+                HTTPStatus.OK,
+                {
+                    "transactions": saved,
+                    "storage": {
+                        "mode": "local_file",
+                        "path": str(storage_path),
+                        "env_var": "FUND_INVESTMENT_HOLDINGS_FILE",
+                    },
+                },
+            )
+        except ValueError as exc:
+            self._send_error_json(HTTPStatus.BAD_REQUEST, str(exc))
+        except Exception as exc:  # noqa: BLE001
+            self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR, f"服务器内部错误: {exc}")
+
     def do_POST(self) -> None:  # noqa: N802
         self._send_bytes(
             HTTPStatus.METHOD_NOT_ALLOWED,
@@ -584,9 +654,11 @@ def create_dashboard_server(
     nav_data: dict[str, NavSeries],
     host: str = "127.0.0.1",
     port: int = 8765,
+    *,
+    holdings_path: str | Path | None = None,
 ) -> DashboardHTTPServer:
     """创建仪表盘 HTTP 服务（调用方负责 serve_forever / shutdown / server_close）。"""
-    return DashboardHTTPServer((host, port), portfolio, nav_data)
+    return DashboardHTTPServer((host, port), portfolio, nav_data, holdings_path=holdings_path)
 
 
 def serve_dashboard(

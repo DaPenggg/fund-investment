@@ -1455,6 +1455,7 @@ def render_hithink_section_html(
       <p>估值分位刻度（低估 ≤30% / 中性 / 高估 ≥70%）与股息率柱状速览；快照 as_of {html.escape(as_of)}。历史分位不代表未来，不构成投资建议。</p>
     </div>
   </div>
+  <div class="read-guide"><strong>怎么读：</strong>指针越靠右=历史估值分位越高；≥70% 高估别追高，≤30% 低估可按规则小仓；绿色柱长=股息率相对值。<span class="conclusion-tag">结论：红利高估 · 创业板低估 · 科创50 中性</span></div>
   <div class="chart-card valuation-viz">
     <div class="chart-head">
       <h4>估值分位与股息率速览</h4>
