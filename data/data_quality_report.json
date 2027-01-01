@@ -1,0 +1,1987 @@
+{
+  "generated_at": "2027-01-01T18:48:58+08:00",
+  "as_of_reference_date": "2027-01-01",
+  "overall": {
+    "status": "warn",
+    "score": 99,
+    "counts": {
+      "ok": 164,
+      "warn": 2,
+      "error": 0,
+      "info": 7
+    }
+  },
+  "datasets": [
+    {
+      "id": "fetch_report",
+      "name": "2 年净值抓取报告",
+      "path": "data/fetch_report.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/fetch_report.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（4082 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "字段与数值校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2027-01-01，距参考日 0 天（新鲜，阈值 3 天）",
+          "detail": {
+            "age_days": 0,
+            "threshold_days": 3,
+            "state": "fresh",
+            "as_of": "2027-01-01",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 0,
+      "source": "Eastmoney 天天基金 (fund.eastmoney.com / api.fund.eastmoney.com / push2his.eastmoney.com)",
+      "as_of": "2027-01-01"
+    },
+    {
+      "id": "fetch_report_10y",
+      "name": "10 年净值抓取报告",
+      "path": "data/fetch_report_10y.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/fetch_report_10y.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（3922 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "字段与数值校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2027-01-01，距参考日 0 天（新鲜，阈值 3 天）",
+          "detail": {
+            "age_days": 0,
+            "threshold_days": 3,
+            "state": "fresh",
+            "as_of": "2027-01-01",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 0,
+      "source": "Eastmoney 天天基金 (fund.eastmoney.com / api.fund.eastmoney.com / push2his.eastmoney.com)",
+      "as_of": "2027-01-01"
+    },
+    {
+      "id": "forward_assumptions",
+      "name": "前瞻假设",
+      "path": "data/forward_assumptions.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/forward_assumptions.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（38600 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "weights",
+          "status": "ok",
+          "message": "情景权重合计为 1"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "相关性/波动率等值域校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2027-01-01，距参考日 0 天（新鲜，阈值 120 天）",
+          "detail": {
+            "age_days": 0,
+            "threshold_days": 120,
+            "state": "fresh",
+            "as_of": "2027-01-01",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 0,
+      "source": "中证红利/红利低波长期股息率与盈利增长假设；高股息策略长期收益主要来自股息再投资（2027-01-01 整理）",
+      "as_of": "2027-01-01"
+    },
+    {
+      "id": "fund_021550_comparison",
+      "name": "021550.OF 对比与指数资料",
+      "path": "data/fund_021550_comparison.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/fund_021550_comparison.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（18654 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "对比区间与对比项字段校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-31，距参考日 1 天（新鲜，阈值 7 天）",
+          "detail": {
+            "age_days": 1,
+            "threshold_days": 7,
+            "state": "fresh",
+            "as_of": "2026-12-31",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 1,
+      "source": "同花顺 fund MCP get_fund_performance_nav（2022-01-04~2026-12-31 复权净值）+ 天天基金 pingzhongdata 008114.js（2019-12-10~2021-12-31 日增长率回推）",
+      "as_of": "2026-12-31"
+    },
+    {
+      "id": "fund_021550_nav",
+      "name": "021550.OF 复权净值表",
+      "path": "data/fund_021550_nav.csv",
+      "kind": "csv",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/fund_021550_nav.csv"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "CSV 解析成功（590 行，3 列）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "CSV 表头与列数校验通过"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "日期与数值字段校验通过"
+        },
+        {
+          "id": "duplicates",
+          "status": "ok",
+          "message": "无重复日期/代码"
+        },
+        {
+          "id": "date_order",
+          "status": "ok",
+          "message": "日期按升序排列"
+        },
+        {
+          "id": "jumps",
+          "status": "ok",
+          "message": "净值/价格跳变在校验阈值内（±25%）"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-31，距参考日 1 天（新鲜，阈值 3 天）",
+          "detail": {
+            "age_days": 1,
+            "threshold_days": 3,
+            "state": "fresh",
+            "as_of": "2026-12-31",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注部分缺失（缺少 source），已有其余标注",
+          "detail": {
+            "has_source": false,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [
+              "docs/data-sources.md"
+            ],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 1,
+      "source": "docs:docs/data-sources.md",
+      "as_of": "2026-12-31"
+    },
+    {
+      "id": "fund_021550_profile",
+      "name": "021550.OF 基金档案",
+      "path": "data/fund_021550_profile.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/fund_021550_profile.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（32296 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "档案净值/分红/收益字段校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-31，距参考日 1 天（新鲜，阈值 7 天）",
+          "detail": {
+            "age_days": 1,
+            "threshold_days": 7,
+            "state": "fresh",
+            "as_of": "2026-12-31",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 1,
+      "source": "同花顺 fund MCP get_fund_profile_detail + 天天基金 F10（净资产规模 29.78 亿元，截止 2026-09-30）；与用户截图 29.78 亿一致",
+      "as_of": "2026-12-31"
+    },
+    {
+      "id": "fund_metadata",
+      "name": "基金元数据表",
+      "path": "data/fund_metadata.csv",
+      "kind": "csv",
+      "status": "warn",
+      "score": 90,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/fund_metadata.csv"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "CSV 解析成功（20 行，26 列）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "CSV 表头与列数校验通过"
+        },
+        {
+          "id": "values",
+          "status": "warn",
+          "message": "元数据字段与值域校验通过：存在告警 7 项（511010.premium_discount_pct=9462.05 超出常规范围（价格/复权净值口径异常，需人工核对））",
+          "detail": {
+            "issues": [
+              "511010.premium_discount_pct=9462.05 超出常规范围（价格/复权净值口径异常，需人工核对）",
+              "511260.premium_discount_pct=9379.521 超出常规范围（价格/复权净值口径异常，需人工核对）",
+              "511360.premium_discount_pct=9900.175 超出常规范围（价格/复权净值口径异常，需人工核对）",
+              "511220.premium_discount_pct=595.181 超出常规范围（价格/复权净值口径异常，需人工核对）",
+              "511990.premium_discount_pct=7057.826 超出常规范围（价格/复权净值口径异常，需人工核对）",
+              "511660.premium_discount_pct=7873.931 超出常规范围（价格/复权净值口径异常，需人工核对）",
+              "518880.premium_discount_pct=164.922 超出常规范围（价格/复权净值口径异常，需人工核对）"
+            ],
+            "issue_count": 7
+          }
+        },
+        {
+          "id": "freshness",
+          "status": "info",
+          "message": "无日期字段或为静态/规则配置，跳过新鲜度判断",
+          "detail": {
+            "age_days": null,
+            "threshold_days": 400,
+            "state": "unknown"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注部分缺失（缺少 source），已有其余标注",
+          "detail": {
+            "has_source": false,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [
+              "docs/data-sources.md"
+            ],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": null,
+      "source": "docs:docs/data-sources.md",
+      "as_of": null
+    },
+    {
+      "id": "fund_pool",
+      "name": "指数基金池",
+      "path": "data/fund_pool.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/fund_pool.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（40689 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "基金池代码唯一且字段校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-31，距参考日 1 天（新鲜，阈值 7 天）",
+          "detail": {
+            "age_days": 1,
+            "threshold_days": 7,
+            "state": "fresh",
+            "as_of": "2026-12-31",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 1,
+      "source": "天天基金/东方财富（复权净值）；跟踪误差辅助：腾讯行情/基准指数",
+      "as_of": "2026-12-31"
+    },
+    {
+      "id": "fund_universe_nav",
+      "name": "2 年基金复权净值表",
+      "path": "data/fund_universe_nav.csv",
+      "kind": "csv",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/fund_universe_nav.csv"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "CSV 解析成功（23649 行，3 列）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "CSV 表头与列数校验通过"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "日期与数值字段校验通过"
+        },
+        {
+          "id": "duplicates",
+          "status": "ok",
+          "message": "无重复日期/代码"
+        },
+        {
+          "id": "date_order",
+          "status": "ok",
+          "message": "日期按升序排列"
+        },
+        {
+          "id": "jumps",
+          "status": "ok",
+          "message": "净值/价格跳变在校验阈值内（±25%）"
+        },
+        {
+          "id": "coverage",
+          "status": "info",
+          "message": "覆盖 20 只基金",
+          "detail": {
+            "codes": [
+              "021550.OF",
+              "159915",
+              "159941",
+              "510880",
+              "511010",
+              "511220",
+              "511260",
+              "511360",
+              "511660",
+              "511880",
+              "511990",
+              "512890",
+              "513100",
+              "513300",
+              "513500",
+              "515080",
+              "518880",
+              "588000",
+              "588080",
+              "588090"
+            ]
+          }
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-31，距参考日 1 天（新鲜，阈值 3 天）",
+          "detail": {
+            "age_days": 1,
+            "threshold_days": 3,
+            "state": "fresh",
+            "as_of": "2026-12-31",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": [
+              "fetch_report"
+            ]
+          }
+        }
+      ],
+      "age_days": 1,
+      "source": "Eastmoney 天天基金 (fund.eastmoney.com / api.fund.eastmoney.com / push2his.eastmoney.com)",
+      "as_of": "2026-12-31"
+    },
+    {
+      "id": "fund_universe_nav_10y",
+      "name": "10 年基金复权净值表",
+      "path": "data/fund_universe_nav_10y.csv",
+      "kind": "csv",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/fund_universe_nav_10y.csv"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "CSV 解析成功（43271 行，3 列）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "CSV 表头与列数校验通过"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "日期与数值字段校验通过"
+        },
+        {
+          "id": "duplicates",
+          "status": "ok",
+          "message": "无重复日期/代码"
+        },
+        {
+          "id": "date_order",
+          "status": "ok",
+          "message": "日期按升序排列"
+        },
+        {
+          "id": "jumps",
+          "status": "ok",
+          "message": "净值/价格跳变在校验阈值内（±25%）"
+        },
+        {
+          "id": "coverage",
+          "status": "info",
+          "message": "覆盖 20 只基金",
+          "detail": {
+            "codes": [
+              "021550.OF",
+              "159915",
+              "159941",
+              "510880",
+              "511010",
+              "511220",
+              "511260",
+              "511360",
+              "511660",
+              "511880",
+              "511990",
+              "512890",
+              "513100",
+              "513300",
+              "513500",
+              "515080",
+              "518880",
+              "588000",
+              "588080",
+              "588090"
+            ]
+          }
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-31，距参考日 1 天（新鲜，阈值 3 天）",
+          "detail": {
+            "age_days": 1,
+            "threshold_days": 3,
+            "state": "fresh",
+            "as_of": "2026-12-31",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [
+              "docs/data-sources.md"
+            ],
+            "provenance_from": [
+              "fetch_report_10y"
+            ]
+          }
+        }
+      ],
+      "age_days": 1,
+      "source": "Eastmoney 天天基金 (fund.eastmoney.com / api.fund.eastmoney.com / push2his.eastmoney.com)",
+      "as_of": "2026-12-31"
+    },
+    {
+      "id": "hithink_market_snapshot",
+      "name": "同花顺 ETF 行情快照",
+      "path": "data/hithink_market_snapshot.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/hithink_market_snapshot.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（15641 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "行情字段与 summary 校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-31，距参考日 1 天（新鲜，阈值 3 天）",
+          "detail": {
+            "age_days": 1,
+            "threshold_days": 3,
+            "state": "fresh",
+            "as_of": "2026-12-31",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 1,
+      "source": "hithink-finance-fund",
+      "as_of": "2026-12-31"
+    },
+    {
+      "id": "hithink_nav_snapshot",
+      "name": "同花顺基金净值快照",
+      "path": "data/hithink_nav_snapshot.json",
+      "kind": "json",
+      "status": "warn",
+      "score": 90,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/hithink_nav_snapshot.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（12217 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "净值字段与 summary 校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "warn",
+          "message": "as_of=2027-01-03 晚于参考日 2027-01-01（未来 2 天），请核对来源日期",
+          "detail": {
+            "age_days": -2,
+            "threshold_days": 3,
+            "state": "future",
+            "as_of": "2027-01-03",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": -2,
+      "source": "hithink-finance-fund",
+      "as_of": "2027-01-03"
+    },
+    {
+      "id": "hithink_valuation_snapshot",
+      "name": "同花顺个股估值样例快照",
+      "path": "data/hithink_valuation_snapshot.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/hithink_valuation_snapshot.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（3623 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "个股估值数值与代码校验通过"
+        },
+        {
+          "id": "scope",
+          "status": "info",
+          "message": "能力边界：指数估值支持=False；已记录 5 个指数探测"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2027-01-01，距参考日 0 天（新鲜，阈值 7 天）",
+          "detail": {
+            "age_days": 0,
+            "threshold_days": 7,
+            "state": "fresh",
+            "as_of": "2027-01-01",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 0,
+      "source": "hithink-finance-a-share",
+      "as_of": "2027-01-01"
+    },
+    {
+      "id": "index_930955_factsheet",
+      "name": "中证 930955 官方 factsheet",
+      "path": "data/index_930955_factsheet.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/index_930955_factsheet.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（1789 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "factsheet 估值/基本资料/业绩字段校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-11-30，距参考日 32 天（新鲜，阈值 120 天）",
+          "detail": {
+            "age_days": 32,
+            "threshold_days": 120,
+            "state": "fresh",
+            "as_of": "2026-11-30",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 32,
+      "source": "中证指数有限公司官方 factsheet（930955factsheet.pdf，2026-11-30 数据）",
+      "as_of": "2026-11-30"
+    },
+    {
+      "id": "index_930955_price",
+      "name": "930955 价格指数历史行情",
+      "path": "data/index_930955_price.csv",
+      "kind": "csv",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/index_930955_price.csv"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "CSV 解析成功（2673 行，3 列）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "CSV 表头与列数校验通过"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "日期与数值字段校验通过"
+        },
+        {
+          "id": "duplicates",
+          "status": "ok",
+          "message": "无重复日期/代码"
+        },
+        {
+          "id": "date_order",
+          "status": "ok",
+          "message": "日期按升序排列"
+        },
+        {
+          "id": "jumps",
+          "status": "ok",
+          "message": "净值/价格跳变在校验阈值内（±25%）"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-31，距参考日 1 天（新鲜，阈值 3 天）",
+          "detail": {
+            "age_days": 1,
+            "threshold_days": 3,
+            "state": "fresh",
+            "as_of": "2026-12-31",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注部分缺失（缺少 source），已有其余标注",
+          "detail": {
+            "has_source": false,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [
+              "docs/data-sources.md"
+            ],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 1,
+      "source": "docs:docs/data-sources.md",
+      "as_of": "2026-12-31"
+    },
+    {
+      "id": "index_930955_proxy_008114_nav",
+      "name": "930955 同指数代理 008114 净值",
+      "path": "data/index_930955_proxy_008114_nav.csv",
+      "kind": "csv",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/index_930955_proxy_008114_nav.csv"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "CSV 解析成功（1702 行，2 列）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "CSV 表头与列数校验通过"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "日期与数值字段校验通过"
+        },
+        {
+          "id": "duplicates",
+          "status": "ok",
+          "message": "无重复日期/代码"
+        },
+        {
+          "id": "date_order",
+          "status": "ok",
+          "message": "日期按升序排列"
+        },
+        {
+          "id": "jumps",
+          "status": "ok",
+          "message": "净值/价格跳变在校验阈值内（±25%）"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-31，距参考日 1 天（新鲜，阈值 3 天）",
+          "detail": {
+            "age_days": 1,
+            "threshold_days": 3,
+            "state": "fresh",
+            "as_of": "2026-12-31",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注部分缺失（缺少 source），已有其余标注",
+          "detail": {
+            "has_source": false,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [
+              "docs/data-sources.md"
+            ],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 1,
+      "source": "docs:docs/data-sources.md",
+      "as_of": "2026-12-31"
+    },
+    {
+      "id": "index_930955_total_return",
+      "name": "930955 全收益指数历史行情",
+      "path": "data/index_930955_total_return.csv",
+      "kind": "csv",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/index_930955_total_return.csv"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "CSV 解析成功（2673 行，2 列）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "CSV 表头与列数校验通过"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "日期与数值字段校验通过"
+        },
+        {
+          "id": "duplicates",
+          "status": "ok",
+          "message": "无重复日期/代码"
+        },
+        {
+          "id": "date_order",
+          "status": "ok",
+          "message": "日期按升序排列"
+        },
+        {
+          "id": "jumps",
+          "status": "ok",
+          "message": "净值/价格跳变在校验阈值内（±25%）"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-31，距参考日 1 天（新鲜，阈值 3 天）",
+          "detail": {
+            "age_days": 1,
+            "threshold_days": 3,
+            "state": "fresh",
+            "as_of": "2026-12-31",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注部分缺失（缺少 source），已有其余标注",
+          "detail": {
+            "has_source": false,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [
+              "docs/data-sources.md"
+            ],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 1,
+      "source": "docs:docs/data-sources.md",
+      "as_of": "2026-12-31"
+    },
+    {
+      "id": "index_sina_links",
+      "name": "指数新浪行情页链接",
+      "path": "data/index_sina_links.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/index_sina_links.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（3253 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "链接与校验状态字段通过"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2027-01-01，距参考日 0 天（新鲜，阈值 120 天）",
+          "detail": {
+            "age_days": 0,
+            "threshold_days": 120,
+            "state": "fresh",
+            "as_of": "2027-01-01",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 0,
+      "source": "curl -sL --max-time 20 逐条请求最终 URL，确认 HTTP 200 且页面标题与标的对应（详见 docs/data-sources.md）。",
+      "as_of": "2027-01-01"
+    },
+    {
+      "id": "model_portfolios",
+      "name": "模型组合配置",
+      "path": "data/model_portfolios.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/model_portfolios.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（28329 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "weights",
+          "status": "ok",
+          "message": "模型权重和为 1 且单权重在 [0,1]"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "模型字段校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2027-01-01，距参考日 0 天（新鲜，阈值 120 天）",
+          "detail": {
+            "age_days": 0,
+            "threshold_days": 120,
+            "state": "fresh",
+            "as_of": "2027-01-01",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注部分缺失（缺少 source），已有其余标注",
+          "detail": {
+            "has_source": false,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 0,
+      "source": null,
+      "as_of": "2027-01-01"
+    },
+    {
+      "id": "sample_nav",
+      "name": "示例组合净值表",
+      "path": "data/sample_nav.csv",
+      "kind": "csv",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/sample_nav.csv"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "CSV 解析成功（3534 行，3 列）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "CSV 表头与列数校验通过"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "日期与数值字段校验通过"
+        },
+        {
+          "id": "duplicates",
+          "status": "ok",
+          "message": "无重复日期/代码"
+        },
+        {
+          "id": "date_order",
+          "status": "ok",
+          "message": "日期按升序排列"
+        },
+        {
+          "id": "jumps",
+          "status": "ok",
+          "message": "净值/价格跳变在校验阈值内（±25%）"
+        },
+        {
+          "id": "coverage",
+          "status": "info",
+          "message": "覆盖 6 只基金",
+          "detail": {
+            "codes": [
+              "021550.OF",
+              "511010",
+              "511880",
+              "512890",
+              "513100",
+              "513500"
+            ]
+          }
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-30，距参考日 2 天（新鲜，阈值 3 天）",
+          "detail": {
+            "age_days": 2,
+            "threshold_days": 3,
+            "state": "fresh",
+            "as_of": "2026-12-30",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": [
+              "sample_portfolio"
+            ]
+          }
+        }
+      ],
+      "age_days": 2,
+      "source": "天天基金/东方财富（复权净值）",
+      "as_of": "2026-12-30"
+    },
+    {
+      "id": "sample_portfolio",
+      "name": "示例组合",
+      "path": "data/sample_portfolio.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/sample_portfolio.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（1770 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "weights",
+          "status": "ok",
+          "message": "组合目标权重合计为 1"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "组合字段校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-30，距参考日 2 天（新鲜，阈值 120 天）",
+          "detail": {
+            "age_days": 2,
+            "threshold_days": 120,
+            "state": "fresh",
+            "as_of": "2026-12-30",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 2,
+      "source": "天天基金/东方财富（复权净值）",
+      "as_of": "2026-12-30"
+    },
+    {
+      "id": "screening_config",
+      "name": "选基筛选配置",
+      "path": "data/screening_config.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/screening_config.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（3981 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "weights",
+          "status": "ok",
+          "message": "评分权重合计为 1"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "筛选配置值域校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "info",
+          "message": "无日期字段或为静态/规则配置，跳过新鲜度判断",
+          "detail": {
+            "age_days": null,
+            "threshold_days": 400,
+            "state": "unknown"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": null,
+      "source": "天天基金/东方财富（真实复权净值，截至 2026-12-31；红利/创业板/科创50/海外/债券/货币/黄金 19 只指数基金）",
+      "as_of": null
+    },
+    {
+      "id": "valuation_config",
+      "name": "估值规则配置",
+      "path": "data/valuation_config.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/valuation_config.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（2475 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "估值阈值与配置值域校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "info",
+          "message": "无日期字段或为静态/规则配置，跳过新鲜度判断",
+          "detail": {
+            "age_days": null,
+            "threshold_days": 400,
+            "state": "unknown"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": null,
+      "source": "同花顺 MCP 手动接入示例（仅示例，不生效；请填写真实来源）",
+      "as_of": null
+    },
+    {
+      "id": "valuation_snapshot",
+      "name": "指数估值快照（蛋卷）",
+      "path": "data/valuation_snapshot.json",
+      "kind": "json",
+      "status": "ok",
+      "score": 100,
+      "checks": [
+        {
+          "id": "exists",
+          "status": "ok",
+          "message": "文件存在：data/valuation_snapshot.json"
+        },
+        {
+          "id": "parse",
+          "status": "ok",
+          "message": "JSON 解析成功（15987 字节）"
+        },
+        {
+          "id": "schema",
+          "status": "ok",
+          "message": "顶层字段齐全"
+        },
+        {
+          "id": "values",
+          "status": "ok",
+          "message": "估值字段、分位与状态校验通过"
+        },
+        {
+          "id": "freshness",
+          "status": "ok",
+          "message": "as_of=2026-12-31，距参考日 1 天（新鲜，阈值 7 天）",
+          "detail": {
+            "age_days": 1,
+            "threshold_days": 7,
+            "state": "fresh",
+            "as_of": "2026-12-31",
+            "reference_date": "2027-01-01"
+          }
+        },
+        {
+          "id": "provenance",
+          "status": "ok",
+          "message": "来源标注完整",
+          "detail": {
+            "has_source": true,
+            "has_disclaimer_or_docs": true,
+            "docs_matched": [],
+            "provenance_from": []
+          }
+        }
+      ],
+      "age_days": 1,
+      "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
+      "as_of": "2026-12-31"
+    }
+  ],
+  "cross_checks": [
+    {
+      "id": "comparison_embedded_factsheet_vs_factsheet",
+      "name": "内嵌 factsheet：021550 对比文件 vs 独立 factsheet",
+      "status": "ok",
+      "message": "内嵌 factsheet 的 930955 PE/PB 与日期同独立 factsheet 一致",
+      "left": {
+        "pe_ttm": 9.36,
+        "pb": 0.79,
+        "as_of": "2026-11-30"
+      },
+      "right": {
+        "pe_ttm": 9.36,
+        "pb": 0.79,
+        "as_of": "2026-11-30"
+      },
+      "diff": {
+        "pe_rel_pct": 0.0,
+        "pb_rel_pct": 0.0,
+        "tolerance_pct": 5.0
+      }
+    },
+    {
+      "id": "fetch_report_vs_nav_csv",
+      "name": "抓取报告 vs NAV CSV 行数与代码覆盖",
+      "status": "ok",
+      "message": "抓取报告与 NAV CSV 的代码集合及行数一致（2 年 23649 行，10 年 43271 行）",
+      "left": {
+        "reports": [
+          "fetch_report",
+          "fetch_report_10y"
+        ]
+      },
+      "right": {
+        "csv": [
+          "fund_universe_nav",
+          "fund_universe_nav_10y"
+        ]
+      },
+      "diff": {
+        "2 年": {
+          "report_funds": 20,
+          "csv_funds": 20,
+          "report_nav_rows": 23649,
+          "csv_rows": 23649,
+          "codes_only_in_report": [],
+          "codes_only_in_csv": []
+        },
+        "10 年": {
+          "report_funds": 20,
+          "csv_funds": 20,
+          "report_nav_rows": 43271,
+          "csv_rows": 43271,
+          "codes_only_in_report": [],
+          "codes_only_in_csv": []
+        }
+      }
+    },
+    {
+      "id": "index_930955_price_vs_total_return",
+      "name": "指数口径：930955 价格指数 vs 全收益指数",
+      "status": "info",
+      "message": "价格指数(930955.CSI)不含现金分红，全收益指数(H20955)含分红再投资；2016-01-04~2026-12-31 累计收益差 85.95 个百分点（口径不同，非错误）",
+      "left": {
+        "file": "index_930955_price.csv",
+        "rows": 2673,
+        "start": "2016-01-04",
+        "end": "2026-12-31",
+        "latest_close": 12102.8,
+        "cumulative_return_pct": 47.64
+      },
+      "right": {
+        "file": "index_930955_total_return.csv",
+        "rows": 2673,
+        "start": "2016-01-04",
+        "end": "2026-12-31",
+        "latest_close": 24457.05,
+        "cumulative_return_pct": 133.59,
+        "factsheet_total_return_index": "H20955"
+      },
+      "diff": {
+        "cumulative_return_gap_pct": 85.95,
+        "rows_only_price": 0,
+        "rows_only_total_return": 0
+      }
+    },
+    {
+      "id": "market_price_vs_nav",
+      "name": "场内价格 vs 单位净值（折溢价提示）",
+      "status": "info",
+      "message": "共同 19 只：场内价格 vs 单位净值中位偏离 0.04%，最大 |18.67%| @ 513100（QDII/折溢价/交易时点差异，仅提示不误报）",
+      "left": {
+        "dataset": "hithink_market_snapshot",
+        "count": 19,
+        "as_of": "2026-12-31"
+      },
+      "right": {
+        "dataset": "hithink_nav_snapshot",
+        "count": 19,
+        "as_of": "2027-01-03"
+      },
+      "diff": {
+        "common_count": 19,
+        "max_abs_premium_pct": 18.67,
+        "max_abs_code": "513100",
+        "median_abs_premium_pct": 0.04,
+        "over_20pct": [],
+        "warn_threshold_pct": 100.0
+      }
+    },
+    {
+      "id": "market_vs_pool_coverage",
+      "name": "覆盖范围：行情快照基金数 vs 基金池覆盖数",
+      "status": "ok",
+      "message": "行情快照 19 只，基金池 15 只；覆盖交集 14 只，基金池另有场外代码 ['021550.OF']（无场内行情），行情快照另有 5 只未入池备选",
+      "left": {
+        "dataset": "hithink_market_snapshot",
+        "count": 19,
+        "as_of": "2026-12-31"
+      },
+      "right": {
+        "dataset": "fund_pool",
+        "count": 15,
+        "as_of": "2026-12-31"
+      },
+      "diff": {
+        "overlap": 14,
+        "pool_missing_in_market": [
+          "021550.OF"
+        ],
+        "otc_without_market_quote": [
+          "021550.OF"
+        ],
+        "market_not_in_pool": [
+          "159941",
+          "511660",
+          "513300",
+          "588080",
+          "588090"
+        ]
+      }
+    },
+    {
+      "id": "metadata_vs_pool_codes",
+      "name": "代码对应：基金元数据表 vs 基金池",
+      "status": "ok",
+      "message": "基金池 15 个代码全部存在于基金元数据（20 只）；元数据另有 5 只未入池",
+      "left": {
+        "dataset": "fund_metadata",
+        "count": 20
+      },
+      "right": {
+        "dataset": "fund_pool",
+        "count": 15
+      },
+      "diff": {
+        "missing_in_metadata": [],
+        "metadata_not_in_pool": [
+          "159941",
+          "511660",
+          "513300",
+          "588080",
+          "588090"
+        ]
+      }
+    },
+    {
+      "id": "nav_021550_profile_vs_csv",
+      "name": "021550.OF 最新净值：档案 vs NAV CSV 末行",
+      "status": "ok",
+      "message": "021550 档案最新净值与 NAV CSV 末行一致",
+      "left": {
+        "date": "2026-12-31",
+        "unit_nav": 1.1467,
+        "adj_nav": 1.2608
+      },
+      "right": {
+        "date": "2026-12-31",
+        "unit_nav": 1.1467,
+        "adj_nav": 1.2608
+      },
+      "diff": {
+        "tolerance_pct": 0.1,
+        "unit_nav_rel_pct": 0.0,
+        "adj_nav_rel_pct": 0.0
+      }
+    },
+    {
+      "id": "nav_hithink_adj_vs_csv_caliber",
+      "name": "复权口径提示：同花顺 adj_nav vs NAV CSV",
+      "status": "info",
+      "message": "5 只复权净值与东财 NAV CSV 差异 >1.0%（分红再投资/份额折算口径差异，仅提示，不替换 10 年 NAV CSV）",
+      "left": {
+        "dataset": "hithink_nav_snapshot",
+        "adj_nav_compared": 19
+      },
+      "right": {
+        "dataset": "fund_universe_nav_10y",
+        "tolerance_pct": 1.0
+      },
+      "diff": {
+        "over_tolerance_count": 5,
+        "max_abs_diff_pct": 9895.21,
+        "codes": [
+          {
+            "code": "510880",
+            "adj_nav": 4.1796,
+            "csv_nav": 3.3356,
+            "diff_pct": 25.3
+          },
+          {
+            "code": "511220",
+            "adj_nav": 1.5898,
+            "csv_nav": 1.4589,
+            "diff_pct": 8.97
+          },
+          {
+            "code": "511880",
+            "adj_nav": 1.406,
+            "csv_nav": 134.3757,
+            "diff_pct": 98.95
+          },
+          {
+            "code": "511990",
+            "adj_nav": 139.6473,
+            "csv_nav": 1.397142,
+            "diff_pct": 9895.21
+          },
+          {
+            "code": "515080",
+            "adj_nav": 2.1572,
+            "csv_nav": 2.034,
+            "diff_pct": 6.06
+          }
+        ]
+      }
+    },
+    {
+      "id": "nav_hithink_vs_csv_latest",
+      "name": "最新净值：同花顺净值快照 vs 10 年 NAV CSV",
+      "status": "ok",
+      "message": "共同 19 只基金最新净值与日期一致（阈值 0.5%）",
+      "left": {
+        "dataset": "hithink_nav_snapshot",
+        "count": 19,
+        "matched": 19,
+        "missing_in_csv": [],
+        "date_mismatches": [],
+        "max_abs_diff_pct": 0.0
+      },
+      "right": {
+        "dataset": "fund_universe_nav_10y",
+        "rows": 43271,
+        "funds": 20
+      },
+      "diff": {
+        "tolerance_pct": 0.5,
+        "over_limit_count": 0,
+        "over_limit": []
+      }
+    },
+    {
+      "id": "valuation_930955_factsheet_vs_snapshot",
+      "name": "930955 估值：估值快照 vs 中证官方 factsheet",
+      "status": "ok",
+      "message": "930955 PE/PB 与中证官方 factsheet 一致（容差 5.0%）",
+      "left": {
+        "pe": 9.36,
+        "pb": 0.79,
+        "as_of": "2026-11-30"
+      },
+      "right": {
+        "pe_ttm": 9.36,
+        "pb": 0.79,
+        "as_of": "2026-11-30"
+      },
+      "diff": {
+        "pe_rel_pct": 0.0,
+        "pb_rel_pct": 0.0,
+        "tolerance_pct": 5.0
+      }
+    },
+    {
+      "id": "valuation_config_vs_snapshot_coverage",
+      "name": "估值配置代码 vs 估值快照覆盖",
+      "status": "ok",
+      "message": "估值配置引用 8 个代码均在估值快照中覆盖（快照另有 1 个代码）",
+      "left": {
+        "dataset": "valuation_config",
+        "codes": [
+          "000015",
+          "000688",
+          "000922",
+          "399006",
+          "930955",
+          "H30269",
+          "NDX",
+          "SP500"
+        ]
+      },
+      "right": {
+        "dataset": "valuation_snapshot",
+        "codes": [
+          "000015",
+          "000688",
+          "000922",
+          "399006",
+          "518880",
+          "930955",
+          "H30269",
+          "NDX",
+          "SP500"
+        ]
+      },
+      "diff": {
+        "missing_in_snapshot": [],
+        "snapshot_extra": [
+          "518880"
+        ]
+      }
+    },
+    {
+      "id": "valuation_hithink_vs_snapshot",
+      "name": "估值口径：同花顺 a-share 个股快照 vs 指数估值快照",
+      "status": "info",
+      "message": "同花顺 a-share 估值快照仅含 4 只个股（指数估值支持=False），与指数估值快照 9 个代码无重叠；口径不同，不做数值比较",
+      "left": {
+        "scope": "A股个股",
+        "count": 4,
+        "codes": [
+          "000001",
+          "300033",
+          "600519",
+          "601318"
+        ]
+      },
+      "right": {
+        "scope": "指数估值",
+        "count": 9,
+        "codes": [
+          "000015",
+          "000688",
+          "000922",
+          "399006",
+          "518880",
+          "930955",
+          "H30269",
+          "NDX",
+          "SP500"
+        ]
+      },
+      "diff": {
+        "overlap_count": 0
+      }
+    }
+  ],
+  "alerts": [
+    {
+      "severity": "warn",
+      "dataset": "fund_metadata",
+      "message": "基金元数据表：元数据字段与值域校验通过：存在告警 7 项（511010.premium_discount_pct=9462.05 超出常规范围（价格/复权净值口径异常，需人工核对））",
+      "action": "核对异常数值来源（抓取错误/口径变更），修正后重新生成。"
+    },
+    {
+      "severity": "warn",
+      "dataset": "hithink_nav_snapshot",
+      "message": "同花顺基金净值快照：as_of=2027-01-03 晚于参考日 2027-01-01（未来 2 天），请核对来源日期",
+      "action": "运行对应刷新脚本更新数据，或在报告中标注 as_of 日期。"
+    }
+  ],
+  "ledger": {
+    "algorithm": "sha256",
+    "files": {
+      "data/fetch_report.json": "2c1a98e6aa782c0fd7aea80dd92764d5576febe257fd79419171ba7d9ab06366",
+      "data/fetch_report_10y.json": "33e5023a73512be426f0e0c2d2dbb68283474fd8d65e4b7024ea4b14f7dcf59c",
+      "data/forward_assumptions.json": "b2163c8c6e0eb7b979fb0b419aadb456371b97d492c51c68f7ef5af1b84c8153",
+      "data/fund_021550_comparison.json": "3a3d74c73baaf777321db613c2c8cc34d6318a508bb72c831e0e5fb9c83a45b5",
+      "data/fund_021550_nav.csv": "2a6e43997c85041b6cb999dd8c90059710157384f14ff8b993a568dbce6f889d",
+      "data/fund_021550_profile.json": "aee2b906ea5e6a5b0e049dd6c808dd862a9a7263e7369a8e79123bac21af0a02",
+      "data/fund_metadata.csv": "c90139b5939106aafd4f6e704960af83225b3b3a755bfeec6b88375679ce135d",
+      "data/fund_pool.json": "e4e7230eb3a2bf721cf527907d92658a5e4ccd5b81ec730728ba4237fd4df4ba",
+      "data/fund_universe_nav.csv": "9974169738e5ca9ba1bea1c384b736fa7703f847d09da7ad2580972082f3362a",
+      "data/fund_universe_nav_10y.csv": "521920d86f212dc68cff249adf7e05145062514173ec935c665a95cbfe472be2",
+      "data/hithink_market_snapshot.json": "5a0bfa6e2551aac7668ade9a5e2d2a362866a851cfab819a8f1bdc36a4b24521",
+      "data/hithink_nav_snapshot.json": "941b9c35c2068455dded64e2b23069bccd82d9e0799583f1e255da1c5efac1fc",
+      "data/hithink_valuation_snapshot.json": "384045174353a7982fa00f5286664701a7b4583e219299c35aeb8fdb3d6690a0",
+      "data/index_930955_factsheet.json": "558b24f4a77a40ea2106499dac0d65542219ddc84ef821b01939f16fade38a41",
+      "data/index_930955_price.csv": "9eb71d64ca0ccaa67ff7189a87547ed2b53bbb723bc996fe1f54c691d06b582b",
+      "data/index_930955_proxy_008114_nav.csv": "e78a4feeda12dd1cb41553acf58d347ed8d297d9ce532de4bddf3b5024cff690",
+      "data/index_930955_total_return.csv": "4094686998c1dc9473fa045ad981801c822e9444e69a9ba68eb61f6bd479d8ba",
+      "data/index_sina_links.json": "7f41e9bc6233778d4b7d51be1dfeb9a0c3b270298ca2622de4d7e70802507b91",
+      "data/model_portfolios.json": "38849815f28da4cdf36e7cace71383d29be17ab8649931143205eca76656af11",
+      "data/sample_nav.csv": "d33c74486dc76f27cc6d098be3c11596ec4ac4f3a0810b990ee86e34906615ab",
+      "data/sample_portfolio.json": "7b0316d83abcdf2b7f03dfef2f08c906c7c362a8ecc71dfc494a89666e814f8c",
+      "data/screening_config.json": "c6f4cf9c8c90eef0adf62fa63ee5501d410dd67970105a2fee001b70069f86e1",
+      "data/valuation_config.json": "dd3d38e4e071a218735616bbf78f87d5258a6ff06256ff35d123d2fef530ef7f",
+      "data/valuation_snapshot.json": "776123ec107670a06d59a1168d1ee63c9eefc77da561478761fbd4dd53296995"
+    }
+  },
+  "disclaimer": "数据质量报告仅基于仓库本地数据文件做离线一致性/新鲜度/结构校验，不能替代人工核对原始来源；历史分位、复权净值与指数全收益等口径差异请以来源说明为准。本报告仅用于研究演示，不构成投资建议。"
+}
