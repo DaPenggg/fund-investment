@@ -1,0 +1,560 @@
+{
+  "schema_version": "1.0",
+  "as_of": "2026-12-31",
+  "fetched_at": "2027-01-01T15:16:06+08:00",
+  "default_dividend_fund": {
+    "code": "021550.OF",
+    "name": "博时中证红利低波动100ETF联接A",
+    "short_name": "博时红利低波100 A",
+    "tracking_index": "930955.CSI",
+    "inception_date": "2024-07-19",
+    "history_note": "真实净值仅 2024-07-19~2026-12-31（590 日，约 2.45 年），短历史验证；不伪造 10 年历史。",
+    "metrics_available_since_inception": {
+      "available": true,
+      "start": "2024-07-19",
+      "end": "2026-12-31",
+      "observations": 590,
+      "years": 2.45,
+      "total_return": 0.2608,
+      "annualized_return": 0.099193,
+      "annualized_volatility": 0.141099,
+      "max_drawdown": 0.120627,
+      "sharpe": 0.5613,
+      "annual_returns": {
+        "2024": 0.1382,
+        "2025": 0.038306,
+        "2026": 0.066847
+      }
+    }
+  },
+  "overlap_window": {
+    "start": "2024-07-19",
+    "end": "2026-12-31",
+    "note": "以下对比均为同一重叠区间真实复权净值（021550 用同花顺 MCP 复权净值；其他场内 ETF 用天天基金/东方财富 10 年复权净值 CSV）。"
+  },
+  "overlap_comparison": [
+    {
+      "code": "512890",
+      "name": "红利低波ETF华泰柏瑞",
+      "role": "原场内备选/对比",
+      "tracking_index": "中证红利低波动指数",
+      "sub_type": "红利低波",
+      "fee_rate_pct": 0.6,
+      "inception_date": "2018-12-19",
+      "scale_billion": 312.87,
+      "tracking_error_pct": null,
+      "dividends_mcp": {
+        "dividend_count": 0,
+        "dividend_total": 0
+      },
+      "overlap": {
+        "observations": 590,
+        "start": "2024-07-19",
+        "end": "2026-12-31"
+      },
+      "021550": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 590,
+        "years": 2.45,
+        "total_return": 0.2608,
+        "annualized_return": 0.099193,
+        "annualized_volatility": 0.141099,
+        "max_drawdown": 0.120627,
+        "sharpe": 0.5613,
+        "annual_returns": {
+          "2024": 0.1382,
+          "2025": 0.038306,
+          "2026": 0.066847
+        }
+      },
+      "peer": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 590,
+        "years": 2.45,
+        "total_return": 0.206173,
+        "annualized_return": 0.079502,
+        "annualized_volatility": 0.149901,
+        "max_drawdown": 0.139816,
+        "sharpe": 0.3969,
+        "annual_returns": {
+          "2024": 0.074763,
+          "2025": 0.047445,
+          "2026": 0.071435
+        }
+      },
+      "paired": {
+        "observations": 590,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "correlation": 0.9061,
+        "tracking_error_annualized": 0.063631,
+        "cumulative_return_diff": 0.054627
+      }
+    },
+    {
+      "code": "510880",
+      "name": "红利ETF华泰柏瑞",
+      "role": "原场内备选/对比",
+      "tracking_index": "上证红利指数",
+      "sub_type": "上证红利",
+      "fee_rate_pct": 0.6,
+      "inception_date": "2006-11-17",
+      "scale_billion": 188.56,
+      "tracking_error_pct": 5.232,
+      "dividends_mcp": {
+        "dividend_count": 19,
+        "dividend_total": 1.576
+      },
+      "overlap": {
+        "observations": 590,
+        "start": "2024-07-19",
+        "end": "2026-12-31"
+      },
+      "021550": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 590,
+        "years": 2.45,
+        "total_return": 0.2608,
+        "annualized_return": 0.099193,
+        "annualized_volatility": 0.141099,
+        "max_drawdown": 0.120627,
+        "sharpe": 0.5613,
+        "annual_returns": {
+          "2024": 0.1382,
+          "2025": 0.038306,
+          "2026": 0.066847
+        }
+      },
+      "peer": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 590,
+        "years": 2.45,
+        "total_return": 0.146491,
+        "annualized_return": 0.057375,
+        "annualized_volatility": 0.11428,
+        "max_drawdown": 0.095307,
+        "sharpe": 0.327,
+        "annual_returns": {
+          "2024": 0.044167,
+          "2025": -0.004707,
+          "2026": 0.103188
+        }
+      },
+      "paired": {
+        "observations": 590,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "correlation": 0.8617,
+        "tracking_error_annualized": 0.071966,
+        "cumulative_return_diff": 0.114309
+      }
+    },
+    {
+      "code": "515080",
+      "name": "中证红利ETF招商",
+      "role": "原场内备选/对比",
+      "tracking_index": "中证红利指数",
+      "sub_type": "中证红利",
+      "fee_rate_pct": 0.3,
+      "inception_date": "2019-11-28",
+      "scale_billion": 112.68,
+      "tracking_error_pct": 3.04,
+      "dividends_mcp": {
+        "dividend_count": 19,
+        "dividend_total": 0.455
+      },
+      "overlap": {
+        "observations": 590,
+        "start": "2024-07-19",
+        "end": "2026-12-31"
+      },
+      "021550": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 590,
+        "years": 2.45,
+        "total_return": 0.2608,
+        "annualized_return": 0.099193,
+        "annualized_volatility": 0.141099,
+        "max_drawdown": 0.120627,
+        "sharpe": 0.5613,
+        "annual_returns": {
+          "2024": 0.1382,
+          "2025": 0.038306,
+          "2026": 0.066847
+        }
+      },
+      "peer": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 590,
+        "years": 2.45,
+        "total_return": 0.149932,
+        "annualized_return": 0.058669,
+        "annualized_volatility": 0.129557,
+        "max_drawdown": 0.116128,
+        "sharpe": 0.2985,
+        "annual_returns": {
+          "2024": 0.063037,
+          "2025": 0.027708,
+          "2026": 0.052577
+        }
+      },
+      "paired": {
+        "observations": 590,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "correlation": 0.9208,
+        "tracking_error_annualized": 0.055027,
+        "cumulative_return_diff": 0.110868
+      }
+    }
+  ],
+  "same_index_proxy_008114": {
+    "code": "008114.OF",
+    "name": "天弘中证红利低波动100指数A",
+    "role": "930955 同指数较长历史代理（非 021550；不同基金公司/费率/跟踪误差）",
+    "inception_date": "2019-12-10",
+    "tracking_index": "930955.CSI 中证红利低波动100指数",
+    "source": "同花顺 fund MCP get_fund_performance_nav（2022-01-04~2026-12-31 复权净值）+ 天天基金 pingzhongdata 008114.js（2019-12-10~2021-12-31 日增长率回推）",
+    "out_path": "data/index_930955_proxy_008114_nav.csv",
+    "rows": 1702,
+    "start": "2019-12-10",
+    "end": "2026-12-31",
+    "note": "008114 跟踪同一 930955 指数但为另一只基金（非 021550），仅用于展示同指数较长真实历史（2019-12-10 起，约 7 年），不能冒充 021550 业绩。",
+    "overlap_with_021550": {
+      "overlap": {
+        "observations": 590,
+        "start": "2024-07-19",
+        "end": "2026-12-31"
+      },
+      "021550": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 590,
+        "years": 2.45,
+        "total_return": 0.2608,
+        "annualized_return": 0.099193,
+        "annualized_volatility": 0.141099,
+        "max_drawdown": 0.120627,
+        "sharpe": 0.5613,
+        "annual_returns": {
+          "2024": 0.1382,
+          "2025": 0.038306,
+          "2026": 0.066847
+        }
+      },
+      "peer": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 590,
+        "years": 2.45,
+        "total_return": 0.220234,
+        "annualized_return": 0.08462,
+        "annualized_volatility": 0.142165,
+        "max_drawdown": 0.128747,
+        "sharpe": 0.4545,
+        "annual_returns": {
+          "2024": 0.114183,
+          "2025": 0.029255,
+          "2026": 0.064053
+        }
+      },
+      "paired": {
+        "observations": 590,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "correlation": 0.9948,
+        "tracking_error_annualized": 0.014487,
+        "cumulative_return_diff": 0.040566
+      }
+    },
+    "long_window_since_inception": {
+      "available": true,
+      "start": "2019-12-10",
+      "end": "2026-12-31",
+      "observations": 1702,
+      "years": 7.058,
+      "total_return": 0.872614,
+      "annualized_return": 0.09295,
+      "annualized_volatility": 0.144899,
+      "max_drawdown": 0.140583,
+      "sharpe": 0.5035,
+      "annual_returns": {
+        "2019": 0.0,
+        "2020": 0.04256,
+        "2021": 0.225474,
+        "2022": 0.018521,
+        "2023": 0.128443,
+        "2024": 0.164412,
+        "2025": 0.029255,
+        "2026": 0.064053
+      }
+    }
+  },
+  "underlying_etf_159307": {
+    "code": "159307.SZ",
+    "name": "博时中证红利低波动100ETF",
+    "overlap_with_021550": {
+      "overlap": {
+        "observations": 590,
+        "start": "2024-07-19",
+        "end": "2026-12-31"
+      },
+      "021550": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 590,
+        "years": 2.45,
+        "total_return": 0.2608,
+        "annualized_return": 0.099193,
+        "annualized_volatility": 0.141099,
+        "max_drawdown": 0.120627,
+        "sharpe": 0.5613,
+        "annual_returns": {
+          "2024": 0.1382,
+          "2025": 0.038306,
+          "2026": 0.066847
+        }
+      },
+      "peer": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 590,
+        "years": 2.45,
+        "total_return": 0.261561,
+        "annualized_return": 0.099463,
+        "annualized_volatility": 0.147222,
+        "max_drawdown": 0.127576,
+        "sharpe": 0.5397,
+        "annual_returns": {
+          "2024": 0.129026,
+          "2025": 0.042329,
+          "2026": 0.072011
+        }
+      },
+      "paired": {
+        "observations": 590,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "correlation": 0.9947,
+        "tracking_error_annualized": 0.016042,
+        "cumulative_return_diff": -0.000761
+      }
+    },
+    "note": "021550 持有 159307 约 94.53%（2026-09-30 持仓）；同为博时/同一跟踪指数，可作为联接基金跟踪效果的真实短期参照。"
+  },
+  "index_930955_factsheet": {
+    "schema_version": "1.0",
+    "index_code": "930955.CSI",
+    "index_name": "中证红利低波动100指数",
+    "short_name": "红利低波100",
+    "as_of": "2026-11-30",
+    "source": "中证指数有限公司官方 factsheet（930955factsheet.pdf，2026-11-30 数据）",
+    "source_url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/930955factsheet.pdf",
+    "fetched_at": "2027-01-01",
+    "extraction": "已下载官方 PDF 并用 PDF 文本提取核对页面字段（页面日期 2026年11月30日）。",
+    "basic": {
+      "launch_date": "2017-05-26",
+      "base_date": "2005-12-30",
+      "base_value": 1000,
+      "rebalance_frequency": "每季度",
+      "constituents": 100,
+      "total_return_index": "H20955",
+      "net_return_index": "H20954"
+    },
+    "valuation": {
+      "pe_ttm": 9.36,
+      "pb": 0.79,
+      "dividend_yield": 0.049,
+      "note": "官方 factsheet 页面显示滚动市盈率 9.36、市净率 0.79、股息率 4.90%（as_of 2026-11-30）；无 PE/PB 历史分位，不编造分位，valuation_snapshot 中 930955 标记 pending_data。"
+    },
+    "performance_price_index_pct": {
+      "1m": 0.56,
+      "3m": 3.14,
+      "ytd": -1.0,
+      "1y": -3.07,
+      "3y_annualized": 2.8,
+      "5y_annualized": 4.61,
+      "2022": -3.92,
+      "2023": 8.74,
+      "2024": 12.7,
+      "2025": -0.71
+    },
+    "volatility_pct": {
+      "1y_annualized": 12.14,
+      "3y_annualized": 14.51,
+      "5y_annualized": 14.59
+    },
+    "size_billion_cny": {
+      "index_market_cap": 2115,
+      "constituent_total_market_cap": 180625
+    },
+    "note": "以上收益率/波动率为中证指数官方 factsheet 的价格指数口径（不含现金分红）；全收益指数为 H20955。930955 与 512890 跟踪的 H30269（中证红利低波动，50 只样本）不是同一指数。"
+  },
+  "index_930955_official": {
+    "price_index": {
+      "code": "930955.CSI",
+      "name": "中证红利低波动100指数（价格指数）",
+      "source": "中证指数有限公司官方历史行情 API https://www.csindex.com.cn/csindex-home/perf/index-perf（按年真实抓取 2016-01-04~2026-12-31，已去除年初非交易日合成行）",
+      "file": "data/index_930955_price.csv",
+      "metrics_10y": {
+        "available": true,
+        "start": "2016-01-04",
+        "end": "2026-12-31",
+        "observations": 2673,
+        "years": 10.99,
+        "total_return": 0.476423,
+        "annualized_return": 0.036089,
+        "annualized_volatility": 0.156452,
+        "max_drawdown": 0.286324,
+        "sharpe": 0.1028,
+        "annual_returns": {
+          "2016": 0.05402,
+          "2017": 0.120326,
+          "2018": -0.169885,
+          "2019": 0.124255,
+          "2020": -0.019795,
+          "2021": 0.139048,
+          "2022": -0.039237,
+          "2023": 0.087357,
+          "2024": 0.127,
+          "2025": -0.007068,
+          "2026": 0.026417
+        }
+      },
+      "metrics_overlap_2024_07_19": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 596,
+        "years": 2.45,
+        "total_return": 0.1323,
+        "annualized_return": 0.052014,
+        "annualized_volatility": 0.14888,
+        "max_drawdown": 0.154198,
+        "sharpe": 0.215,
+        "annual_returns": {
+          "2024": 0.11101,
+          "2025": -0.007068,
+          "2026": 0.026417
+        }
+      },
+      "latest_pe_ttm": 9.2,
+      "latest_pe_ttm_as_of": "2026-12-31",
+      "latest_pe_ttm_source": "中证指数官方 index-perf API 字段 peg（与 factsheet 2026-11-30 PE 9.36 口径一致）"
+    },
+    "total_return_index": {
+      "code": "H20955.CSI",
+      "name": "中证红利低波动100全收益指数",
+      "source": "中证指数有限公司官方历史行情 API（按年真实抓取 2016-01-04~2026-12-31，已去除年初非交易日合成行）",
+      "file": "data/index_930955_total_return.csv",
+      "metrics_10y": {
+        "available": true,
+        "start": "2016-01-04",
+        "end": "2026-12-31",
+        "observations": 2673,
+        "years": 10.99,
+        "total_return": 1.335912,
+        "annualized_return": 0.080258,
+        "annualized_volatility": 0.156029,
+        "max_drawdown": 0.261742,
+        "sharpe": 0.3862,
+        "annual_returns": {
+          "2016": 0.091797,
+          "2017": 0.154951,
+          "2018": -0.14117,
+          "2019": 0.168806,
+          "2020": 0.023385,
+          "2021": 0.192711,
+          "2022": 0.007745,
+          "2023": 0.132615,
+          "2024": 0.186362,
+          "2025": 0.039665,
+          "2026": 0.073948
+        }
+      },
+      "metrics_overlap_2024_07_19": {
+        "available": true,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "observations": 596,
+        "years": 2.45,
+        "total_return": 0.255375,
+        "annualized_return": 0.09726,
+        "annualized_volatility": 0.14849,
+        "max_drawdown": 0.1341,
+        "sharpe": 0.5203,
+        "annual_returns": {
+          "2024": 0.124337,
+          "2025": 0.039665,
+          "2026": 0.073948
+        }
+      },
+      "overlap_vs_021550": {
+        "observations": 590,
+        "start": "2024-07-19",
+        "end": "2026-12-31",
+        "correlation": 0.9945,
+        "tracking_error_annualized": 0.017434,
+        "cumulative_return_diff": 0.005425,
+        "note": "021550 为场外联接基金（扣费+现金仓位），相对全收益指数存在费用/跟踪拖累；累计收益差为 021550 减 H20955。"
+      }
+    },
+    "note": "官方 930955 价格/全收益指数 10 年真实历史已获取（2016-01-04~2026-12-31，2673 个交易日）：价格指数 930955 年化 +3.61%、波动 15.65%、最大回撤 28.63%（不含分红）；全收益 H20955 年化 +8.03%、波动 15.60%、最大回撤 26.17%（含分红再投）；重叠区间 2024-07-19~2026-12-31：H20955 年化 +9.73%、最大回撤 13.41%，021550 年化 +9.92%、最大回撤 12.06%，021550 相对 H20955 年化跟踪误差 1.74%、累计差 +0.54%（扣费后仍略高，可能受联接基金现金仓位/申赎/估值日与复权口径影响）。模型 10 年回测/前瞻仍使用原长历史代表基金与 H30269 估值近似并清晰标注，未把 512890 数据冒充 021550。"
+  },
+  "fees_dividends_summary": {
+    "021550": {
+      "ongoing_fee_pct": 0.2,
+      "purchase_standard_pct": 1.0,
+      "purchase_discounted_pct": 0.1,
+      "redemption": "<7天 1.50%；≥7天 0.00%（MCP/天天基金；与截图 7-30天0.30%/≥30天0.05% 不一致，以真实来源为准）",
+      "dividend_count": 8,
+      "dividend_total_per_unit": 0.1068,
+      "dividend_frequency": "按季"
+    },
+    "512890": {
+      "ongoing_fee_pct": 0.6,
+      "dividends_mcp": {
+        "dividend_count": 0,
+        "dividend_total": 0
+      }
+    },
+    "510880": {
+      "ongoing_fee_pct": 0.6,
+      "dividends_mcp": {
+        "dividend_count": 19,
+        "dividend_total": 1.576
+      }
+    },
+    "515080": {
+      "ongoing_fee_pct": 0.3,
+      "dividends_mcp": {
+        "dividend_count": 19,
+        "dividend_total": 0.455
+      }
+    }
+  },
+  "tracking_difference_note": "021550 为场外联接基金，无场内折溢价/换手率；跟踪误差用日收益差年化标准差计算。同花顺 fund MCP 对 512890 分红记录返回 0 条（ETF 分红未在该接口体现），不编造；510880/515080 为接口真实分红记录。",
+  "sources": [
+    "同花顺 fund MCP /mcp/fund 真实调用（021550.OF、512890.SH、510880.SH、515080.SH、159307.SZ、008114.OF）",
+    "天天基金/东方财富 fund_universe_nav_10y.csv（场内 ETF 真实复权净值）",
+    "天天基金 pingzhongdata 008114.js + 同花顺 MCP 008114 复权净值（同指数代理）",
+    "中证指数官网 930955 factsheet PDF（as_of 2026-11-30）"
+  ],
+  "disclaimer": "历史业绩不代表未来；021550 成立仅约 2.45 年，短窗口表现可能严重偏离长期；仅研究演示，不构成投资建议。"
+}

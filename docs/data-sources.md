@@ -13,6 +13,8 @@
 | --- | --- | --- | --- |
 | 指数 PE/PB/历史分位（条件卫星与 10 年估值均值回归） | **蛋卷基金公开指数估值 API**（`https://danjuanfunds.com/djapi/index_eva/dj`） | `data/valuation_snapshot.json`、`scripts/fetch_valuation.py` | 截至 2026-12-31（美股 2026-12-30）；`python3 scripts/fetch_valuation.py` 刷新 |
 | 基金历史复权净值（10 年收益/波动/相关性/回测） | **天天基金/东方财富** | `data/fund_universe_nav_10y.csv`、`data/fund_metadata.csv`、`scripts/fetch_eastmoney.py` | 截至 2026-12-31/30；见 `data/fetch_report_10y.json` |
+| 021550.OF 资料/净值/费率/分红/回撤（场外联接默认红利标的） | **同花顺 MCP fund 端点** `hithink-finance-fund` 多工具 + 天天基金 F10 费率页交叉校验 | `data/fund_021550_profile.json`、`data/fund_021550_nav.csv`、`data/fund_021550_comparison.json`、`scripts/fetch_fund_021550.py` | 真实调用；净值 2024-07-19~2026-12-31（590 行，约 2.45 年短历史）；as_of 2026-12-31 |
+| 930955 红利低波100 估值/10年指数历史 | **中证指数官方 factsheet PDF（2026-11-30）** + **中证指数官方历史行情 API** `index-perf`（930955 价格 / H20955 全收益） | `data/index_930955_factsheet.json`、`data/index_930955_price.csv`、`data/index_930955_total_return.csv`、`data/index_930955_proxy_008114_nav.csv` | factsheet as_of 2026-11-30；官方 10 年 2016-01-04~2026-12-31 共 2,673 交易日；930955 历史估值分位 pending_data |
 | 19 只 ETF 最新行情快照 | **同花顺 MCP fund 端点** `hithink-finance-fund` · `get_fund_market_snapshot` | `data/hithink_market_snapshot.json`、`scripts/refresh_hithink.py`、`python3 -m fund_portfolio refresh-market --provider hithink-fund` | 抓取 `2027-01-01T14:27:35+08:00`；`market_state=休市`、最近交易日 `2026-12-31`；19/19 真实行情 |
 | 19 只 ETF 最新净值（交叉验证/展示） | **同花顺 MCP fund 端点** `hithink-finance-fund` · `get_fund_performance_nav_snapshot` | `data/hithink_nav_snapshot.json`、同一刷新命令 | 抓取 `2027-01-01T14:27:35+08:00`；19/19 真实单位净值/复权净值 |
 | A 股个股估值样例（仅记录能力边界，**不参与指数估值/条件卫星**） | **同花顺 MCP a-share 端点** `hithink-finance-a-share` · `get_a_share_valuations_snapshot` | `data/hithink_valuation_snapshot.json` | 抓取 `2027-01-01T14:27:35+08:00`；4 只个股样例 + 5 个指数探测 |
@@ -59,7 +61,7 @@
 ### 2.2 fund 端点 `get_fund_performance_nav_snapshot`（19/19 最新净值）
 
 - 入参 `thscodes`（1-20 个完整代码，逗号分隔）；19/19 返回 `unit_nav/adj_nav/nav_date/chg_pct`，写入 `data/hithink_nav_snapshot.json`。
-- 典型值：`510880.SH` 单位净值 `3.5143`、复权净值 `4.1796`（2026-12-31，日涨跌 `-0.77%`）；`518880.SH` 单位净值 `7.2943`、复权净值 `2.7554`（2026-12-31，`+0.37%`）；`512890.SH` 单位净值 `1.2584`、复权净值 `2.5168`。
+- 典型值：`021550.OF` 为场外联接基金，单独由 `get_fund_profile_detail` / 公开资料获取（见 2.6）；`510880.SH` 单位净值 `3.5143`、复权净值 `4.1796`（2026-12-31，日涨跌 `-0.77%`）；`518880.SH` 单位净值 `7.2943`、复权净值 `2.7554`（2026-12-31，`+0.37%`）；`512890.SH` 单位净值 `1.2584`、复权净值 `2.5168`。
 - 与本地天天基金最新复权净值交叉验证（`data/hithink_nav_snapshot.json` 字段 `eastmoney_latest_nav` / `adj_vs_eastmoney_pct`）：
   - **完全一致（0.00%）**：512890、159915、588000、588090、513100、513300、159941、513500、511360 等；
   - **接近（≤0.4%）**：511010（+0.36%）、511260（+0.13%）、511660（+0.09%）、518880（+0.04%）、588080（-0.13%）；
@@ -93,6 +95,32 @@
 
 - 真实调用 `q=510880, asset_type=fund-etf` 返回 `thscode=510880.SH, ticker=510880, name=红利ETF华泰柏瑞, asset_type=fund-etf, exchange=SH`；`q=平安` 可返回跨市场多结果（A股/场外基金），用于不确定代码/名称时先消歧再取数。
 - 另提供 `get_meta_tickers_list`（按资产类别分页代码表）。客户端 `resolve_endpoint(provider="meta")` 默认指向 `/mcp/meta`，可通过 `--meta-endpoint` / `HITHINK_MCP_BASE_URL` 配置。
+
+
+### 2.6 021550.OF（博时中证红利低波动100ETF联接A）真实调用与 930955 公开数据
+
+**同花顺 fund 端点真实调用（`data/fund_021550_profile.json`）**：
+
+- `get_fund_profile_detail`：fund_name「低波动A」、公司「博时基金管理有限公司」、经理杨振建、成立日 2024-07-19、规模 29.78 亿元（2026-09-30）、跟踪指数 `930955.CSI` 红利低波100、最新单位净值 1.1467；费率：管理 0.15%/年、托管 0.05%/年、销售服务 0.00%/年（合计 0.20%），申购标准 1.00%/优惠 0.10%（<100 万，1 折），赎回 <7 天 1.50%、≥7 天 0.00%（与天天基金 F10 当前一致）。
+- `get_fund_performance_nav`（`range=fyear`, `nav_type=unit,adj`）：2024-07-19~2026-12-31 共 **590 个净值日**（约 2.45 年）；首日单位/复权净值 1.0000，末日 1.1467/1.2608 → 写入 `data/fund_021550_nav.csv`。
+- `get_fund_performance_returns`：近 1 月 +3.76%、近 3 月 +7.49%、近 6 月 +15.85%、近 1 年 **+6.69%**、近 2 年 +10.78%、成立以来 +26.08%（3 年无，因成立不足 3 年）。
+- `get_fund_performance_drawdowns`：近 1 年最大回撤 **11.8271%**、近 2 年/成立以来 12.0629%、近 6 月 5.1506%。
+- `get_fund_corporate_actions_dividends`：**8 次分红，累计 0.1068 元/份**，除息日 2025-03-11、2025-06-16、2025-09-08、2025-12-08、2026-03-10、2026-06-08、2026-09-08、2026-12-08（按季）；记录写入 profile JSON。
+- `get_fund_portfolio_holdings`：2026-09-30 持有 159307.SZ「博时中证红利低波动100ETF」占净值 94.53%；`get_fund_portfolio_asset_allocation` 等一并存 profile JSON。
+- `get_fund_performance_indicators_historical`：`track_index_pe_ttm_five_year_percentile` 序列在 2026-12 出现 99.89→0.00→0.11 跳变，口径不稳定，**不采用为估值分位**，profile JSON 中明确记录并说明。
+- **截图差异（真实校验）**：规模 29.78 亿、年运营费 0.20%、申购 1.00%/常见 1 折 0.10%、近 1 年 +6.69%、近 1 年最大回撤 11.83%、分红 8 次累计 0.1068 元/份按季均与真实来源一致；但用户截图中的赎回「7-30 天 0.30%、≥30 天 0.05%」与同花顺 MCP、天天基金 F10 当前展示的「≥7 天 0.00%」不一致，页面/文档如实标注差异，实际以基金合同/销售机构最新公告为准。
+- 场外基金特性：申购 T+1 确认、赎回确认 T+1、到账时间以销售机构为准；无场内折溢价/换手率，基金池用场外联接专属通道（不套用 ETF 3 年成立/750 日门槛）。
+
+**天天基金 F10 费率页交叉校验**：`https://fundf10.eastmoney.com/jjfl_021550.html`（2027-01-01 实际抓取 HTTP 200）：管理 0.15%、托管 0.05%、销售服务 0.00%；申购 <100 万 1.00%/优惠 0.10%、100-500 万 0.80%/0.08%、≥500 万 1000 元/笔；赎回 <7 天 1.50%、≥7 天 0.00%；确认 T+1。
+
+**930955 官方数据（中证指数官方，非蛋卷）**：
+
+- `data/index_930955_factsheet.json`：官方 factsheet PDF（`https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/930955factsheet.pdf`，as_of 2026-11-30）：PE 9.36、PB 0.79、股息率 4.90%；价格指数 1年 -3.07%、3年年化 2.80%、5年年化 4.61%、2022 -3.92%、2023 8.74%、2024 12.70%、2025 -0.71%；全收益指数代码 H20955。
+- `data/index_930955_price.csv` / `index_930955_total_return.csv`：中证指数官方 `https://www.csindex.com.cn/csindex-home/perf/index-perf` 真实抓取 2016-01-04~2026-12-31（2,673 交易日；按年抓取后去除年初非交易日合成行）：
+  - 价格指数 930955（不含分红）：10 年年化 +3.61%、波动 15.65%、最大回撤 28.63%；
+  - 全收益 H20955（含分红再投）：10 年年化 +8.03%、波动 15.60%、最大回撤 26.17%；重叠区间 2024-07-19~2026-12-31 年化 +9.73%、最大回撤 13.41%（021550 同期年化 +9.92%、最大回撤 12.06%，相对 H20955 年化跟踪误差 1.74%、累计差 +0.54%）。
+- `data/index_930955_proxy_008114_nav.csv`：008114 天弘中证红利低波动100A（同一 930955，2019-12-10 成立）真实复权净值代理，2019-12-10~2026-12-31 共 1702 行，年化 +9.30%、波动 14.49%、最大回撤 14.06%；明确标注为另一只基金（非 021550），仅作同指数较长历史参考，不冒充 021550。
+- `data/valuation_snapshot.json` 中新增 `930955`：PE 9.36 / PB 0.79 / 股息率 4.90%（factsheet 2026-11-30；官方 API 2026-12-31 PE 9.20），历史分位 `percentile=null`、`status=pending_data`（蛋卷未覆盖 930955），**不把 H30269 的 72.68% 分位当成 930955 分位**。
 
 ## 3. 客户端与刷新命令
 
@@ -142,7 +170,7 @@ python3 scripts/refresh_hithink.py \
 
 - 本地仪表盘（`/`，`#hithink-market-section`）、静态 `dashboard.html`、`index.html`、`forecast.html`、`research.html`、`rsi-research.html` 均展示「指数估值与分红」区块（替换原「同花顺实时行情 / 数据源」19 只 ETF 净值涨跌列表）：
   - 主表按资产逐行展示：资产/指数名称、估值状态（高估/低估/中性 + 历史分位，如「高估 · 84%分位」）、PE/PB、是否分红与股息率（如「有分红 · 股息率 4.07%」）、新浪财经行情页链接（`target="_blank" rel="noopener"`）。
-  - 覆盖 8 项资产：上证红利 000015、中证红利 000922、红利低波 H30269、创业板指 399006、科创50 000688、纳斯达克100 NDX、标普500 SP500、黄金 518880；数值全部来自 `data/valuation_snapshot.json`（as_of 2026-12-31；美股 2026-12-30），不编造。
+  - 覆盖 9 项资产：上证红利 000015、中证红利 000922、红利低波 H30269、红利低波100 930955（021550.OF 跟踪，PE/PB/股息率来自官方 factsheet，历史分位 pending_data）、创业板指 399006、科创50 000688、纳斯达克100 NDX、标普500 SP500、黄金 518880；数值全部来自 `data/valuation_snapshot.json`（as_of 2026-12-31；美股 2026-12-30），不编造。
   - 黄金 518880 如实标注「不适用 PE/PB（商品无盈利）」「无股息（商品无分红）」；债券类（511010/511260/511360/511220 等）与货币类（511880/511990/511660 等）在表下注明属非权益资产、不适用 PE/PB 权益指数估值、非股息（票息/利息收益）。
   - 数据源小字：指数估值/股息率来自蛋卷基金 API；同花顺 fund MCP 行情/净值/个股估值仅作交叉校验/后台数据（数据文件 `data/hithink_*_snapshot.json` 与刷新脚本保留）；免责声明：历史分位不代表未来，不构成投资建议。
   - 缺失数据如实 **N/A**，不编造。
@@ -158,7 +186,7 @@ python3 scripts/refresh_hithink.py \
 
 - 配置：`data/index_sina_links.json`（每项记录 `url`、`verified_status`、`verified_title`、`note`），模板渲染时本地读取，不依赖运行时外网；`fund_portfolio/hithink.py::load_sina_links()` 在文件缺失时回退内置映射。
 - 校验方式：对每个最终 URL 执行 `curl -sL -o /dev/null -w "%{http_code} %{url_effective}" --max-time 20 <url>`，并检查最终页面标题与标的对应，要求 HTTP 200 且非错误页/死链。
-- 结果（8/8 通过）：
+- 结果（9/9 通过；新增 930955 红利低波100 → 新浪无指数页，改用跟踪场外基金 021550 的新浪基金页，实测 HTTP 200）：
 
 | 资产 | 代码 | 最终链接 | HTTP | 页面标题（校验） |
 | --- | --- | --- | ---: | --- |
@@ -170,5 +198,6 @@ python3 scripts/refresh_hithink.py \
 | 纳斯达克100 | NDX | https://stock.finance.sina.com.cn/usstock/quotes/.NDX.html | 200 | 纳斯达克100指数(.NDX)股票股价,实时行情,新闻,财报,研报评级_新浪财经_新浪网 |
 | 标普500 | SP500 | https://stock.finance.sina.com.cn/usstock/quotes/.INX.html | 200 | 标普500指数(.INX)股票股价,实时行情,新闻,财报,研报评级_新浪财经_新浪网 |
 | 黄金 | 518880 | https://finance.sina.com.cn/fund/quotes/518880/bc.shtml | 200 | 华安黄金_华安黄金ETF(518880)_基金行情_新浪财经_新浪网（realstock sh518880 为 404，改用基金页） |
+| 红利低波100 | 930955 | https://finance.sina.com.cn/fund/quotes/021550/bc.shtml | 200 | 博时中证红利低波动100ETF联接A(021550)_基金行情_新浪财经_新浪网（新浪无 930955 指数页，改用跟踪基金 021550 页面） |
 
 - 说明：`https://finance.sina.com.cn/realstock/company/sh512890/nc.shtml`、`sh513100/nc.shtml`、`sh513500/nc.shtml`、`sh518880/nc.shtml`、`H30269/nc.shtml`、`ndx/nc.shtml` 实测均为 404，不采用；`https://stock.finance.sina.com.cn/usstock/quotes/SPX.html` 会跳转错误页（sorry.php），不采用；标普500 使用可访问的 `.INX` 页面。

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "index_code": "930955.CSI",
+  "index_name": "中证红利低波动100指数",
+  "short_name": "红利低波100",
+  "as_of": "2026-11-30",
+  "source": "中证指数有限公司官方 factsheet（930955factsheet.pdf，2026-11-30 数据）",
+  "source_url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/930955factsheet.pdf",
+  "fetched_at": "2027-01-01",
+  "extraction": "已下载官方 PDF 并用 PDF 文本提取核对页面字段（页面日期 2026年11月30日）。",
+  "basic": {
+    "launch_date": "2017-05-26",
+    "base_date": "2005-12-30",
+    "base_value": 1000,
+    "rebalance_frequency": "每季度",
+    "constituents": 100,
+    "total_return_index": "H20955",
+    "net_return_index": "H20954"
+  },
+  "valuation": {
+    "pe_ttm": 9.36,
+    "pb": 0.79,
+    "dividend_yield": 0.049,
+    "note": "官方 factsheet 页面显示滚动市盈率 9.36、市净率 0.79、股息率 4.90%（as_of 2026-11-30）；无 PE/PB 历史分位，不编造分位，valuation_snapshot 中 930955 标记 pending_data。"
+  },
+  "performance_price_index_pct": {
+    "1m": 0.56,
+    "3m": 3.14,
+    "ytd": -1.00,
+    "1y": -3.07,
+    "3y_annualized": 2.80,
+    "5y_annualized": 4.61,
+    "2022": -3.92,
+    "2023": 8.74,
+    "2024": 12.70,
+    "2025": -0.71
+  },
+  "volatility_pct": {
+    "1y_annualized": 12.14,
+    "3y_annualized": 14.51,
+    "5y_annualized": 14.59
+  },
+  "size_billion_cny": {
+    "index_market_cap": 2115,
+    "constituent_total_market_cap": 180625
+  },
+  "note": "以上收益率/波动率为中证指数官方 factsheet 的价格指数口径（不含现金分红）；全收益指数为 H20955。930955 与 512890 跟踪的 H30269（中证红利低波动，50 只样本）不是同一指数。"
+}

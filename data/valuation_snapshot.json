@@ -2,9 +2,9 @@
   "schema_version": "1.1",
   "as_of": "2026-12-31",
   "fetched_at": "2027-01-01T01:45:10+08:00",
-  "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。",
+  "source": "真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。",
   "percentile_convention": "percentile 统一为 0-1 历史估值分位（0=极低估，1=极高估），= (pe_percentile + pb_percentile) / 2；条件卫星沿用 399006/000688 的 percentile <= 0.30 规则；state 为展示口径（<=0.30 低估 / >=0.70 高估 / 其余中性 / 无数据待数据）。",
-  "note": "真实抓取，不编造；各指数 as_of 来自来源交易日（美股 2026-12-30，A股 2026-12-31）。手动修正请在 data/valuation_config.json 的 manual_overrides 填写或使用 `python3 -m fund_portfolio valuation --set CODE=PERCENTILE --write`；历史估值不代表未来。",
+  "note": "真实抓取，不编造；各指数 as_of 来自来源交易日（美股 2026-12-30，A股 2026-12-31）。手动修正请在 data/valuation_config.json 的 manual_overrides 填写或使用 `python3 -m fund_portfolio valuation --set CODE=PERCENTILE --write`；历史估值不代表未来。 930955 与 H30269 为不同指数分别列示；930955 仅有官方 factsheet PE/PB/股息率（2026-11-30），无历史分位故 pending_data，不把 H30269 分位当成 930955 分位。",
   "indices": {
     "000015": {
       "name": "上证红利",
@@ -324,6 +324,78 @@
       "source_url": null,
       "percentile_window": null,
       "note": "黄金不产生股息/利息、无 PE 估值；valuation_adjustment 不按 PE/PB 分位调整，前瞻假设采用透明长期名义年化 1.5%-3.5% 区间并明确标注为假设。"
+    },
+    "930955": {
+      "name": "红利低波100",
+      "code": "930955",
+      "source_index_code": "930955.CSI",
+      "tracking_funds": [
+        "021550.OF"
+      ],
+      "kind": "dividend",
+      "pe": 9.36,
+      "pb": 0.79,
+      "pe_percentile": null,
+      "pb_percentile": null,
+      "percentile": null,
+      "dividend_yield": 0.049,
+      "eva_type": null,
+      "status": "pending_data",
+      "state": "待分位数据",
+      "as_of": "2026-11-30",
+      "percentile_window": null,
+      "source": "中证指数有限公司官方 factsheet（930955factsheet.pdf，as_of 2026-11-30）提供 PE/PB/股息率；蛋卷指数估值 API 未覆盖 930955，历史分位未获取，标 pending_data，不编造",
+      "source_url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/930955factsheet.pdf",
+      "note": "021550.OF 跟踪 930955.CSI 中证红利低波动100（100 只样本），与 512890 跟踪的 H30269 中证红利低波动（50 只样本）不是同一指数；不得把 H30269 的综合分位/估值当作 930955 的估值。PE 9.36 / PB 0.79 / 股息率 4.90% 为中证指数官方 factsheet 2026-11-30 数据；官方 index-perf API 2026-12-31 最新 PE 字段为 9.20；历史估值分位未获取，按 pending_data 处理，不参与估值均值回归与条件触发。",
+      "factsheet": {
+        "schema_version": "1.0",
+        "index_code": "930955.CSI",
+        "index_name": "中证红利低波动100指数",
+        "short_name": "红利低波100",
+        "as_of": "2026-11-30",
+        "source": "中证指数有限公司官方 factsheet（930955factsheet.pdf，2026-11-30 数据）",
+        "source_url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/930955factsheet.pdf",
+        "fetched_at": "2027-01-01",
+        "extraction": "已下载官方 PDF 并用 PDF 文本提取核对页面字段（页面日期 2026年11月30日）。",
+        "basic": {
+          "launch_date": "2017-05-26",
+          "base_date": "2005-12-30",
+          "base_value": 1000,
+          "rebalance_frequency": "每季度",
+          "constituents": 100,
+          "total_return_index": "H20955",
+          "net_return_index": "H20954"
+        },
+        "valuation": {
+          "pe_ttm": 9.36,
+          "pb": 0.79,
+          "dividend_yield": 0.049,
+          "note": "官方 factsheet 页面显示滚动市盈率 9.36、市净率 0.79、股息率 4.90%（as_of 2026-11-30）；无 PE/PB 历史分位，不编造分位，valuation_snapshot 中 930955 标记 pending_data。"
+        },
+        "performance_price_index_pct": {
+          "1m": 0.56,
+          "3m": 3.14,
+          "ytd": -1.0,
+          "1y": -3.07,
+          "3y_annualized": 2.8,
+          "5y_annualized": 4.61,
+          "2022": -3.92,
+          "2023": 8.74,
+          "2024": 12.7,
+          "2025": -0.71
+        },
+        "volatility_pct": {
+          "1y_annualized": 12.14,
+          "3y_annualized": 14.51,
+          "5y_annualized": 14.59
+        },
+        "size_billion_cny": {
+          "index_market_cap": 2115,
+          "constituent_total_market_cap": 180625
+        },
+        "note": "以上收益率/波动率为中证指数官方 factsheet 的价格指数口径（不含现金分红）；全收益指数为 H20955。930955 与 512890 跟踪的 H30269（中证红利低波动，50 只样本）不是同一指数。"
+      },
+      "latest_pe_ttm_api": 9.2
     }
   }
 }

@@ -27,6 +27,9 @@ TOTAL_ASSETS_DEFAULT = 100000.0
 MAX_SINGLE_FUND_WEIGHT = 0.35
 
 ALLOWED_SUB_KEYS = set(INDEX_CATEGORIES) | {"纳斯达克100", "标普500", "红利低波", "红利", "创业板指", "科创50"}
+DEFAULT_DIVIDEND_FUND_CODE = "021550.OF"
+DEFAULT_DIVIDEND_SUB_KEYS = ("红利指数", "红利低波", "红利")
+DEFAULT_DIVIDEND_FOR = ["红利指数", "红利低波", "红利"]
 
 # 风险等级与目标年化收益的合理映射约束（用于校验模型库）
 ALLOWED_RISK_BY_TARGET: dict[int, tuple[str, ...]] = {
@@ -429,11 +432,43 @@ def format_model_card(model: Mapping[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def _catalog_from_portfolio(portfolio: Portfolio) -> list[dict[str, str]]:
-    return [
-        {"code": fund.code, "name": fund.name, "category": fund.category}
-        for fund in portfolio.funds
-    ]
+def _catalog_from_portfolio(portfolio: Portfolio) -> list[dict[str, Any]]:
+    catalog: list[dict[str, Any]] = []
+    for fund in portfolio.funds:
+        is_default = fund.code == DEFAULT_DIVIDEND_FUND_CODE
+        catalog.append(
+            {
+                "code": fund.code,
+                "name": fund.name,
+                "category": fund.category,
+                "default_for": list(DEFAULT_DIVIDEND_FOR) if is_default else [],
+                "role": "default" if is_default else None,
+            }
+        )
+    return catalog
+
+
+def _candidate_default_keys(candidate: Mapping[str, Any]) -> set[str]:
+    raw = candidate.get("default_for")
+    keys: set[str] = set()
+    if isinstance(raw, (list, tuple, set)):
+        keys.update(str(item) for item in raw)
+    elif isinstance(raw, str) and raw.strip():
+        keys.update(part for part in raw.replace(";", ",").split(",") if part.strip())
+    if str(candidate.get("role") or "") == "default":
+        keys.update(DEFAULT_DIVIDEND_FOR)
+    return keys
+
+
+def _is_default_for_sub(candidate: Mapping[str, Any], sub_key: str) -> bool:
+    keys = _candidate_default_keys(candidate)
+    if not keys:
+        return False
+    if sub_key in keys:
+        return True
+    if sub_key in DEFAULT_DIVIDEND_SUB_KEYS:
+        return any(key in keys for key in DEFAULT_DIVIDEND_SUB_KEYS)
+    return False
 
 
 def _allocate_category_weights(
@@ -656,6 +691,11 @@ def _build_index_portfolio_from_pool(
             raise ModelLibraryError(
                 f"基金池/NAV 数据中没有可用的指数基金，无法生成模型组合 {model_id} 的子类「{sub_key}」"
             )
+        # 默认首选标的：模型红利/红利低波配置优先映射到 021550.OF（如基金池/NAV 中存在），
+        # 原场内 ETF（510880/512890/515080）保留在基金池作为备选/对比，不删除历史数据。
+        default_chosen = [item for item in chosen if _is_default_for_sub(item, sub_key)]
+        if default_chosen:
+            chosen = default_chosen
         if sub_key in SPECIFIC_SUB_TARGETS:
             cap = max(max_single_fund_weight, sub_weight)
         else:
@@ -758,6 +798,7 @@ def build_model_portfolio(
         series = nav_data[code]
         if not series.navs:
             continue
+        is_default_fund = code == DEFAULT_DIVIDEND_FUND_CODE
         categories[category].append(
             {
                 "fund_code": code,
@@ -767,6 +808,12 @@ def build_model_portfolio(
                 "sub_type": item.get("sub_type") or item.get("tracking_index") or item.get("index_name"),
                 "tracking_index": item.get("tracking_index") or item.get("index_name"),
                 "index_name": item.get("index_name") or item.get("tracking_index"),
+                "default_for": (
+                    list(DEFAULT_DIVIDEND_FOR)
+                    if is_default_fund
+                    else list(item.get("default_for") or [])
+                ),
+                "role": "default" if is_default_fund else item.get("role"),
                 "metrics": {"latest_nav": float(series.navs[-1])},
                 "score": 1.0,
                 "status": "pass",

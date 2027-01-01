@@ -156,6 +156,11 @@ code { font-size: 12px; color: var(--muted); }
 
 .grid-main { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
 .grid-two { display: grid; grid-template-columns: 1fr 1.18fr; gap: 18px; }
+.dividend-fund-section .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+.dividend-fund-section .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.dividend-fund-section .stat span { display: block; color: var(--muted); font-size: 11.5px; }
+.dividend-fund-section .stat strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.dividend-fund-section .subsection-title { margin: 16px 0 8px; font-size: 14px; }
 .section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .section-head p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
 .legend-row { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 12px; margin-bottom: 12px; }
@@ -713,6 +718,7 @@ td.num { font-variant-numeric: tabular-nums; }
       <div id="model-disclaimer" class="model-disclaimer"></div>
     </section>
     __HITHINK_SECTION__
+    __DIVIDEND_FUND_SECTION__
   </div>
 
   <div class="tab-panel" id="panel-trend" data-tab-panel="trend" role="tabpanel" aria-labelledby="tab-btn-trend" tabindex="0" hidden>
@@ -887,18 +893,19 @@ td.num { font-variant-numeric: tabular-nums; }
         </div>
       </div>
       <div class="inline-note" role="note">
-        条件卫星：创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 30% 时配置；真实估值快照（蛋卷基金指数估值 API，截至 2026-12-31）：创业板指 低估→已触发（综合分位 9.1%，实际 10%）；科创50 中性→未触发（综合分位 43.6%，5% 转入货币）。红利估值处于高估（上证红利 000015 84.3% / 中证红利 000922 76.2% / 红利低波 H30269 72.7%），10 年预测已计入估值均值回归拖累，新增资金宜分批避免追高。美股 NDX 46.7% / SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），三情景下美股预期收益一致。黄金 518880 仅 10a/10c 各 5% 小仓位避险卫星。
+        条件卫星：创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 30% 时配置；真实估值快照（蛋卷基金指数估值 API，截至 2026-12-31）：创业板指 低估→已触发（综合分位 9.1%，实际 10%）；科创50 中性→未触发（综合分位 43.6%，5% 转入货币）。红利默认标的已改为 <strong>博时中证红利低波动100ETF联接A / 博时红利低波100 A（021550.OF，场外联接）</strong>，跟踪 930955.CSI 红利低波100；其 PE 9.36 / PB 0.79 / 股息率 4.90%（中证指数官方 factsheet，as_of 2026-11-30），历史分位 pending_data（蛋卷无覆盖），不与 H30269 混用。H30269 红利低波（512890 跟踪，与 930955 不是同一指数）综合分位 72.7% 仍单独列示为高估；上证红利 000015 84.3% / 中证红利 000922 76.2%。10 年预测已计入估值均值回归拖累，新增资金宜分批避免追高。美股 NDX 46.7% / SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），三情景下美股预期收益一致。黄金 518880 仅 10a/10c 各 5% 小仓位避险卫星。
       </div>
       <div class="inline-note" role="note">
-        数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；两者相关性约 0.85，不互为分散。红利+美股（+债券/货币压舱石）是数据支持的核心；10 年周期视角见下方「10 年周期视角」区块（2016-01~2026-12 真实数据，历史不代表未来）。以下为真实复权净值统计（2021-12~2026-12 短窗口；黄金为 2022-2026 真实数据）。
+        数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；两者相关性约 0.85，不互为分散。红利+美股（+债券/货币压舱石）是数据支持的核心；10 年周期视角见下方「10 年周期视角」区块（2016-01~2026-12 真实数据，历史不代表未来）。以下为真实复权净值统计（2021-12~2026-12 短窗口；黄金为 2022-2026 真实数据；021550.OF 成立 2024-07-19 仅约 2.45 年短历史，单独标注，不冒充 10 年）。
       </div>
       <div class="table-wrap">
         <table class="pref-table">
           <thead><tr><th>标的</th><th class="right">年化收益</th><th class="right">年化波动</th><th class="right">最大回撤</th><th class="right">2026 年</th><th class="right">夏普</th></tr></thead>
           <tbody>
+            <tr><td><strong>博时红利低波100 A（021550.OF，2024-07 成立短历史，默认红利标的）</strong></td><td class="num">+9.9%（成立以来 2.45 年）</td><td class="num">14.1%</td><td class="num">12.1%（近1年11.83%）</td><td class="num">+6.7%</td><td class="num">0.56</td></tr>
             <tr><td>科创50（588000/588080/588090）</td><td class="num">约 -2.9% ~ -3.4%</td><td class="num">34.1%</td><td class="num">约 55.5%</td><td class="num">约 -11.3%</td><td class="num">约 -0.14</td></tr>
             <tr><td>创业板指（159915）</td><td class="num">-7.9%</td><td class="num">31.6%</td><td class="num">55.7%</td><td class="num">-31.6%</td><td class="num">-0.31</td></tr>
-            <tr><td>红利低波（512890）</td><td class="num">+10.8%</td><td class="num">15.6%</td><td class="num">14.0%</td><td class="num">+7.2%</td><td class="num">0.57</td></tr>
+            <tr><td>红利低波（512890，原场内备选/对比，H30269）</td><td class="num">+10.8%</td><td class="num">15.6%</td><td class="num">14.0%</td><td class="num">+7.2%</td><td class="num">0.57</td></tr>
             <tr><td>红利ETF（510880）</td><td class="num">+6.4%</td><td class="num">11.4%</td><td class="num">10.0%</td><td class="num">+10.4%</td><td class="num">-</td></tr>
             <tr><td>纳指100（513100）</td><td class="num">+12.4%</td><td class="num">23.8%</td><td class="num">29.8%</td><td class="num">+3.1%</td><td class="num">-</td></tr>
             <tr><td>标普500（513500）</td><td class="num">+11.6%</td><td class="num">17.5%</td><td class="num">19.5%</td><td class="num">+1.3%</td><td class="num">-</td></tr>
@@ -2756,6 +2763,10 @@ def render_dashboard_html(
     hithink_html = render_hithink_section_html(
         market, hithink_val, sources, nav_snapshot=nav_snapshot
     )
+    from .dividend_fund import render_dividend_fund_section_html
+
+    dividend_html = render_dividend_fund_section_html()
     html = HTML_TEMPLATE.replace("__HITHINK_SECTION__", hithink_html)
+    html = html.replace("__DIVIDEND_FUND_SECTION__", dividend_html)
     html = html.replace("__INITIAL_DATA_JSON__", payload)
     return html.replace("__STATIC_BOOTSTRAP__", bootstrap)

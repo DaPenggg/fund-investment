@@ -1228,6 +1228,7 @@ SINA_QUOTE_LINKS: dict[str, dict[str, str]] = {
     "000015": {"name": "上证红利", "url": "https://finance.sina.com.cn/realstock/company/sh000015/nc.shtml"},
     "000922": {"name": "中证红利", "url": "https://finance.sina.com.cn/realstock/company/sh000922/nc.shtml"},
     "H30269": {"name": "红利低波", "url": "https://finance.sina.com.cn/fund/quotes/512890/bc.shtml"},
+    "930955": {"name": "红利低波100（021550.OF 跟踪）", "url": "https://finance.sina.com.cn/fund/quotes/021550/bc.shtml"},
     "399006": {"name": "创业板指", "url": "https://finance.sina.com.cn/realstock/company/sz399006/nc.shtml"},
     "000688": {"name": "科创50", "url": "https://finance.sina.com.cn/realstock/company/sh000688/nc.shtml"},
     "NDX": {"name": "纳斯达克100", "url": "https://stock.finance.sina.com.cn/usstock/quotes/.NDX.html"},
@@ -1235,7 +1236,7 @@ SINA_QUOTE_LINKS: dict[str, dict[str, str]] = {
     "518880": {"name": "黄金", "url": "https://finance.sina.com.cn/fund/quotes/518880/bc.shtml"},
 }
 VALUATION_ASSET_ORDER: tuple[str, ...] = (
-    "000015", "000922", "H30269", "399006", "000688", "NDX", "SP500", "518880",
+    "000015", "000922", "H30269", "930955", "399006", "000688", "NDX", "SP500", "518880",
 )
 KIND_LABELS: dict[str, str] = {
     "dividend": "红利指数",

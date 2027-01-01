@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from .forecast import DISCLAIMER, build_forecast, load_forward_assumptions
+from .dividend_fund import build_dividend_fund_payload, render_dividend_fund_section_html
 from .history_cycle import build_cycle_analysis, render_cycle_section_html
 from .hithink import (
     build_data_sources,
@@ -221,6 +222,7 @@ def build_forecast_payload(
         "cycle_analysis": cycle_data,
         "preference_note": PREFERENCE_NOTE,
         "conditional_note": CONDITIONAL_NOTE,
+        "dividend_fund": build_dividend_fund_payload(),
         "real_data_reference": {
             "note": REAL_DATA_NOTE,
             "conclusion": REAL_DATA_CONCLUSION,
@@ -700,6 +702,7 @@ def render_forecast_page(payload: Mapping[str, Any]) -> str:
         payload.get("data_sources") if isinstance(payload.get("data_sources"), Mapping) else None,
         nav_snapshot=payload.get("hithink_nav") if isinstance(payload.get("hithink_nav"), Mapping) else None,
     )
+    dividend_section = render_dividend_fund_section_html()
     body = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -749,6 +752,13 @@ tr:last-child td {{ border-bottom:none; }}
 .hithink-details {{ margin-top:12px; }}
 .hithink-details summary {{ cursor:pointer; color:var(--muted); font-size:12px; }}
 .hithink-disclaimer {{ white-space:normal; line-height:1.6; }}
+.dividend-fund-section {{ margin-top:16px; }}
+.dividend-fund-section .stats {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin:12px 0; }}
+.dividend-fund-section .stat {{ background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px 12px; }}
+.dividend-fund-section .stat span {{ display:block; color:var(--muted); font-size:11.5px; }}
+.dividend-fund-section .stat strong {{ font-size:15px; font-variant-numeric:tabular-nums; }}
+.dividend-fund-section .grid-two {{ display:grid; grid-template-columns:1fr 1.18fr; gap:16px; }}
+.dividend-fund-section .subsection-title {{ margin:16px 0 8px; font-size:14px; }}
 </style>
 </head>
 <body>
@@ -762,6 +772,7 @@ tr:last-child td {{ border-bottom:none; }}
   </nav>
   {section}
   {hithink_section}
+  {dividend_section}
 </div>
 </body>
 </html>

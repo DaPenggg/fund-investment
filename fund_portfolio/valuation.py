@@ -52,11 +52,12 @@ MONITORED_INDEX_NAMES: dict[str, str] = {
     "000015": "上证红利",
     "000922": "中证红利",
     "H30269": "红利低波",
+    "930955": "红利低波100",
     "NDX": "纳斯达克100",
     "SP500": "标普500",
     "518880": "黄金（518880）",
 }
-DIVIDEND_INDEX_CODES: tuple[str, ...] = ("000015", "000922", "H30269")
+DIVIDEND_INDEX_CODES: tuple[str, ...] = ("000015", "000922", "H30269", "930955")
 US_INDEX_CODES: tuple[str, ...] = ("NDX", "SP500")
 
 

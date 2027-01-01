@@ -29,6 +29,10 @@ if str(ROOT) not in sys.path:
 
 from fund_portfolio.categories import INDEX_CATEGORIES
 from fund_portfolio.data import load_nav_csv, load_portfolio
+from fund_portfolio.dividend_fund import (
+    build_dividend_fund_payload,
+    render_dividend_fund_section_html,
+)
 from fund_portfolio.evolution_dashboard import build_evolution_summary
 from fund_portfolio.forecast_pages import build_forecast_payload, render_forecast_section_html, write_forecast_pages
 from fund_portfolio.history_cycle import build_cycle_analysis, render_cycle_section_html
@@ -58,10 +62,12 @@ from fund_portfolio.valuation import evaluate_valuation
 from fund_portfolio.web import build_dashboard_data
 
 DATA_AS_OF_NOTE = (
-    "真实数据来源：天天基金/东方财富（10 年复权净值与元数据，截至 2026-12-31/30）"
-    " + 蛋卷基金公开 API（指数 PE/PB/历史分位，截至 2026-12-31/30）"
-    " + 同花顺 MCP（hithink-finance-fund：19 只 ETF 行情/最新净值；hithink-finance-a-share：A 股个股估值样例；hithink-finance-meta：代码消歧；"
-    "a-share 端点不支持指数估值分位，指数估值仍用蛋卷）；仅研究演示，不构成投资建议；历史业绩不代表未来。"
+    "真实数据来源：天天基金/东方财富（10 年复权净值与元数据，截至 2026-12-31/30；021550.OF 费率页）"
+    " + 蛋卷基金公开 API（指数 PE/PB/历史分位，截至 2026-12-31/30；930955 无覆盖标 pending_data）"
+    " + 中证指数官方 930955 factsheet（PE/PB/股息率 as_of 2026-11-30，历史分位 pending）"
+    " + 同花顺 MCP（hithink-finance-fund：19 只 ETF 行情/最新净值 + 021550.OF 真实资料/净值/分红/区间收益/回撤；"
+    "hithink-finance-a-share：A 股个股估值样例；hithink-finance-meta：代码消歧；a-share 端点不支持指数估值分位，指数估值仍用蛋卷）；"
+    "021550.OF 成立 2024-07-19 历史仅约 2.45 年，仅短历史验证，不伪造 10 年历史；仅研究演示，不构成投资建议；历史业绩不代表未来。"
 )
 
 SITE_CSS = """
@@ -147,6 +153,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .hithink-details { margin-top: 12px; }
 .hithink-details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 .hithink-disclaimer { white-space: normal; line-height: 1.6; }
+.dividend-fund-section .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+.dividend-fund-section .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.dividend-fund-section .stat span { display: block; color: var(--muted); font-size: 11.5px; }
+.dividend-fund-section .stat strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.dividend-fund-section .grid-two { display: grid; grid-template-columns: 1fr 1.18fr; gap: 16px; }
+.dividend-fund-section .subsection-title { margin: 16px 0 8px; font-size: 15px; }
 @media (max-width: 640px) {
   .site-hero { padding: 20px; }
   .site-hero h1 { font-size: 22px; }
@@ -417,6 +429,7 @@ def build_site_data() -> dict[str, Any]:
     static_data["data_sources"] = build_data_sources()
     static_data["preference_note"] = PREFERENCE_NOTE
     static_data["conditional_note"] = CONDITIONAL_NOTE
+    static_data["dividend_fund"] = build_dividend_fund_payload()
     try:
         cycle_analysis = build_cycle_analysis(library=library, nav_path=ROOT / "data" / "fund_universe_nav_10y.csv")
     except Exception as exc:
@@ -594,6 +607,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         cycle_section = render_cycle_section_html(bundle.get("cycle_analysis") or {})
     except Exception:
         cycle_section = ""
+    dividend_section = render_dividend_fund_section_html()
     hithink_section = render_hithink_section_html(
         (bundle.get("static_data") or {}).get("hithink_market"),
         (bundle.get("static_data") or {}).get("hithink_valuation"),
@@ -673,7 +687,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     <p>{html.escape(PREFERENCE_NOTE)}</p>
     <p>{html.escape(CONDITIONAL_NOTE)}</p>
     <p class="doc-footer">当前指数估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(str(valuation_meta.get("source") or "-"))}<br>{html.escape(str(valuation_meta.get("percentile_convention") or ""))}<br>数据源状态：同花顺 MCP（hithink-finance-fund ETF 行情/净值 + hithink-finance-a-share 个股估值样例 + hithink-finance-meta 代码消歧）+ 蛋卷 API（指数估值分位）+ 天天基金（历史净值）；指数估值来自蛋卷API，同花顺 a-share 端点仅个股估值样例，不用于指数分位。</p>
-    <div class="note">真实估值数据核实：上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，均处于高估区间（≥70%）；10 年预测已计入估值均值回归拖累，新增资金可分批/降低红利追高比例，等待回归（不擅自改 5 套模型目标权重）。创业板指 399006 综合分位 9.1% 低估→条件卫星已触发 10%；科创50 000688 综合分位 43.6% 中性→未触发 5% 转入货币。美股 NDX 46.7%、SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），base/mean_reversion/undervalued 三情景下美股预期收益一致。黄金 518880 无 PE/PB，仅作 10a/10c 各 5% 小仓位避险卫星，不编造估值。</div>
+    <div class="note">真实估值数据核实：上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，均处于高估区间（≥70%）；10 年预测已计入估值均值回归拖累，新增资金可分批/降低红利追高比例，等待回归（不擅自改 5 套模型目标权重）。红利默认标的 021550.OF 跟踪的 <strong>930955.CSI 红利低波100</strong> 与 H30269 不是同一指数：其 PE 9.36 / PB 0.79 / 股息率 4.90%（中证指数官方 factsheet，as_of 2026-11-30），历史分位 pending_data（蛋卷无覆盖、不编造），<strong>不把 H30269 的 72.7% 分位当成 930955 的</strong>。创业板指 399006 综合分位 9.1% 低估→条件卫星已触发 10%；科创50 000688 综合分位 43.6% 中性→未触发 5% 转入货币。美股 NDX 46.7%、SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），base/mean_reversion/undervalued 三情景下美股预期收益一致。黄金 518880 无 PE/PB，仅作 10a/10c 各 5% 小仓位避险卫星，不编造估值。</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>指数</th><th>状态</th><th class="num">PE</th><th class="num">PB</th><th class="num">综合分位</th><th class="num">阈值</th><th>fallback/说明</th><th>as_of</th></tr></thead>
@@ -692,6 +706,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   </div>
 
   {hithink_section}
+  {dividend_section}
 
   <h2 class="section-title">10 年周期视角（2016-01 ~ 2026-12 真实复权净值）</h2>
   {cycle_section}
@@ -820,7 +835,7 @@ def build_static_site(out_dir: Path) -> dict[str, Any]:
             ROOT / "docs" / "research.md",
             "基金组合相关项目调研 · fund-investment",
             "research.html",
-            extra_html=cycle_section + doc_hithink_section + '<div class="note">前瞻预测 1/3/5/10 年、估值均值回归三情景（仅红利/创业板/科创50；美股不纳入均值回归）与 10 年周期数据见 <a href="forecast.html">forecast.html</a>；模型与估值规则见 docs/fund-selection.md、docs/forward-looking.md。</div>',
+            extra_html=cycle_section + doc_hithink_section + render_dividend_fund_section_html() + '<div class="note">前瞻预测 1/3/5/10 年、估值均值回归三情景（仅红利/创业板/科创50；美股不纳入均值回归）与 10 年周期数据见 <a href="forecast.html">forecast.html</a>；模型与估值规则见 docs/fund-selection.md、docs/forward-looking.md。</div>',
         ),
         encoding="utf-8",
     )

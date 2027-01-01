@@ -2,7 +2,7 @@
 
 面向个人投资者的**纯指数基金组合构建与研究工具**：覆盖「资产配置 → 指数基金筛选/基金池 → 组合分析与再平衡 → 前瞻预测（1/3/5/10 年）/估值周期/目标规划 → 可审计的自我进化研究」；全部使用 **Python 3.10 标准库**，本地离线可运行。
 
-> **数据来源与声明**：真实数据来自天天基金/东方财富（指数基金复权净值与元数据；截至 **2026-12-31**，部分美股净值截至 2026-12-30）、蛋卷基金公开指数估值 API（真实指数 PE/PB/历史分位，截至 2026-12-31/30）与同花顺 MCP 多端点（`hithink-finance-fund`：19 只 ETF 真实行情/最新净值；`hithink-finance-a-share`：A 股个股估值样例，不支持指数分位；`hithink-finance-meta`：代码检索/名称消歧）。**指数估值来自蛋卷 API；同花顺 fund 端点提供 ETF 行情/净值，a-share 端点仅个股估值样例**；仅研究演示，不构成投资建议；历史业绩不代表未来。详见 [docs/data-sources.md](docs/data-sources.md)。
+> **数据来源与声明**：真实数据来自天天基金/东方财富（指数基金复权净值与元数据；截至 **2026-12-31**，部分美股净值截至 2026-12-30）、蛋卷基金公开指数估值 API（真实指数 PE/PB/历史分位，截至 2026-12-31/30）与同花顺 MCP 多端点（`hithink-finance-fund`：19 只 ETF 真实行情/最新净值 + 021550.OF 真实资料/净值/分红/费率；`hithink-finance-a-share`：A 股个股估值样例，不支持指数分位；`hithink-finance-meta`：代码检索/名称消歧）。**指数估值来自蛋卷 API；同花顺 fund 端点提供 ETF 行情/净值，a-share 端点仅个股估值样例**；仅研究演示，不构成投资建议；历史业绩不代表未来。详见 [docs/data-sources.md](docs/data-sources.md)。
 >
 > **用户偏好范围**：A股只认可**红利指数**与「**低估时的创业板/科创50**」；不配置沪深300/中证500/中证1000/中证A500/上证50等A股宽基；美股只认可**纳斯达克100 与 标普500**；防守仓位保留**债券指数与货币指数**；**黄金 518880 仅作为 10a/10c 各 5% 的小仓位避险卫星（不加入 6a/8a/10d，不重仓、不追高）**；不配置主动股票/混合基金。
 
@@ -34,11 +34,11 @@ python3 scripts/build_pages.py --out site_dist
    - 页面与 `/api/forecast` 同时展示**估值三情景**：`base` 基准（仅 building blocks）、`mean_reversion` 估值回归（仅红利/创业板/科创50 按当前真实分位回归 50% 中位，默认主结果）、`undervalued` 低估（仅上述资产假设分位 25%，敏感性情景非预测）对 5 套模型 10 年 P(≥6%/8%/10%) 的影响；美股在三种情景下预期收益一致。
    - 手动填写/更新：`data/valuation_config.json` 的 `manual_overrides`（0-1 校验、必须带 source/as_of、缺失/非法报错），或 CLI `valuation --set 000922=0.85 --source manual --as-of 2026-12-31 --write`；`pending` 可标记待数据。
 3. **历史拉长到 10 年 + 周期分段**：
-   - 新增 `data/fund_universe_nav_10y.csv`（2016-01-04 ~ 2026-12-31，42,681 行真实复权净值，19 只，各基金从实际成立/可得日起；诊断 `data/fetch_report_10y.json` 记录 fetched_at 与每只基金起止日/行数）；`fetch_eastmoney.py` 支持 `--start/--end/--nav-name/--report-name/--no-trading-day-filter/--skip-metadata` 复现；原 `data/fund_universe_nav.csv`（2022–2026，23,059 行）保留兼容与短窗口对比。
+   - 新增 `data/fund_universe_nav_10y.csv`（2016-01-04 ~ 2026-12-31，43,271 行真实复权净值，20 只（含 021550.OF 2024-07-19 起 590 行真实净值），各基金从实际成立/可得日起；诊断 `data/fetch_report_10y.json` 记录 fetched_at 与每只基金起止日/行数）；`fetch_eastmoney.py` 支持 `--start/--end/--nav-name/--report-name/--no-trading-day-filter/--skip-metadata` 复现；原 `data/fund_universe_nav.csv`（2022–2026，23,649 行）保留兼容与短窗口对比。
    - 新增 `fund_portfolio/history_cycle.py` 用真实 10 年数据输出：单指数长周期 vs 2022–2026 短窗口、周期分段（2016–2018 / 2019–2021 / 2022–2024 / 2025–2026）累计收益、5 套模型长/短窗口真实回测与偏差、黄金真实指标与相关性；嵌入 index/dashboard/research/forecast 页面「10 年周期视角」区块，并写入 docs/forward-looking.md、docs/fund-selection.md、docs/research.md。
    - 前瞻模拟默认用 10 年真实 NAV 估计波动率/相关性（不足 <40 观测回退假设），docs/页面明确说明窗口。
 4. **黄金 518880 作为 10a/10c 各 5% 避险卫星**：
-   - 真实数据 19 只（新增黄金指数 518880，2022-2026 与 10 年 2016-2026 均真实抓取）；筛选 19 只样本 **14 通过 / 5 被拒**，518880 通过并如实展示指标，不编造。
+   - 真实数据 20 只（19 只 ETF + 默认红利场外联接 021550.OF；黄金 518880 真实抓取；021550.OF 仅 2024-07-19 起短历史）；筛选 20 只样本 **15 通过 / 5 被拒**（021550.OF 走场外联接专属通道），518880 通过并如实展示指标，不编造。
    - 模型：10a 红利 25% / 创业板 10% / 科创50 5%（条件，未触发转货币）/ 纳指100 15% / 标普500 20% / 债券 15% / **黄金 5%** / 货币 5%；10c 纳指100 25% / 标普500 30% / 红利低波 25% / 债券 10% / **黄金 5%** / 货币 5%。6a/8a/10d 不变且不配黄金。
    - 黄金透明假设：无股息/利息、无 PE 估值，长期名义年化 1.5%/2.5%/3.5%（base 2.5%），明确标注假设非预测；波动/相关性用真实数据。
    - 黄金真实指标（518880）：2022–2026 年化 +15.04%、波动 18.48%、最大回撤 39.40%、2026 年 -21.70%；长周期 2016–2026 年化 +11.30%、波动 15.5%、最大回撤 39.4%。日收益相关性 2016–2026：上证红利 0.03 / 创业板 0.06 / 纳指100 0.01 / 标普500 0.01 / 国债 0.08 / 货币 0.00（2022–2026 分别 0.12/0.12/0.02/0.02/0.02/-0.01）；低相关但不保证危机中有效，仅 5% 小仓位不重仓不追高。
@@ -61,13 +61,43 @@ python3 scripts/build_pages.py --out site_dist
 - **客户端与刷新**：`fund_portfolio/hithink.py`（标准库 Streamable HTTP MCP：initialize + notifications/initialized + tools/call，解析 JSON/SSE，支持会话、超时/重试/错误处理与 key 脱敏；多端点 fund/a-share/meta + 可配置 `HITHINK_MCP_BASE_URL` 或 `--base-url`/各端点参数）+ `scripts/refresh_hithink.py` + CLI `python3 -m fund_portfolio refresh-market --provider hithink-fund | hithink-a-share | hithink`；API key 只从本机环境变量 `HITHINK_FINANCE_API_KEY` 读取（可选 `--key-file` 指向仓库外私有文件，自动跳过 `{env:...}` 占位符），缺 key 清晰报错；不打印/写入 header/key，提交前检查仓库无 key 前缀。
 - **页面展示**：本地仪表盘（`#hithink-market-section`）、静态 `dashboard.html`、`index.html`、`forecast.html`、`research.html`、`rsi-research.html` 的「指数估值与分红」区块按资产逐行展示估值状态（高估/低估/中性 + 历史分位，数值来自 `data/valuation_snapshot.json`）、PE/PB、是否分红与股息率、以及新浪财经行情页链接（`target="_blank" rel="noopener"`，链接配置见 `data/index_sina_links.json`）；黄金 518880 如实标注「无股息（商品无分红）/不适用 PE/PB」，债券/货币类注明不适用权益估值、非股息；主页面不再罗列 19 只 ETF 行情/净值涨跌表（同花顺快照仅作后台交叉校验，数据文件与刷新脚本保留）；`GET /api/hithink` 返回行情/净值/估值与数据源状态。
 
+
+## 红利默认标的：博时中证红利低波动100ETF联接A / 博时红利低波100 A（021550.OF）
+
+用户要求把项目红利标的改为 **021550.OF（博时中证红利低波动100ETF联接A，场外联接）**，跟踪 **930955.CSI 中证红利低波动100指数**（100 只样本），与 512890 跟踪的 **H30269 中证红利低波动**（50 只样本）**不是同一指数**。原场内 510880/512890/515080 保留在基金池作为备选/对比，不删除真实历史。
+
+- **真实资料（同花顺 fund MCP + 天天基金 F10 交叉校验，as_of 2026-12-31）**：
+  - 成立日 **2024-07-19**，真实净值区间 2024-07-19~2026-12-31，共 **590 个净值日（约 2.45 年，短历史，不伪造更早数据）**；最新单位净值 1.1467、累计净值约 1.2535（单位净值+累计分红）。
+  - 规模 **29.78 亿元**（2026-09-30，同花顺 MCP/天天基金 F10，与用户截图一致；新浪页面另显示 31.63 亿，日期/口径不同已标注）。
+  - 年运营费 **0.20%** = 管理费 0.15% + 托管费 0.05% + 销售服务费 0.00%（低于 512890/510880 的 0.60%、515080 的 0.30%）。
+  - 申购费：<100 万元标准 **1.00%** / 天天基金常见 **1 折 0.10%**（100-500 万元 0.80%/0.08%，≥500 万 1000 元/笔）；同花顺时点显示买入确认 T+1。
+  - 赎回费：同花顺 fund MCP 与天天基金 F10 均为 **<7 天 1.50%、≥7 天 0.00%**；用户截图中的「7-30 天 0.30%、≥30 天 0.05%」未在真实来源核实到，页面/文档如实标注差异，实际以基金合同/销售机构为准。场外赎回确认 T+1，到账时间以销售机构为准（通常 T+1~T+3 或更长）。
+  - 分红：**8 次累计 0.1068 元/份（按季，约每 3 个月一次；2025-03~2026-12）**；与截图一致。
+  - 真实区间收益/回撤（同花顺 MCP）：近 3 月 +7.49%、近 6 月 +15.85%、近 1 年 **+6.69%**、近 2 年 +10.78%、成立以来 +26.08%；近 1 年最大回撤 **11.83%**、成立以来最大回撤 12.06%（与截图一致）。
+  - 底层持有 **159307.SZ 博时中证红利低波动100ETF** 约 94.53%（2026-09-30 持仓）；021550 与 159307 重叠区间相关性 0.9947、年化跟踪误差 1.60%、累计差 -0.08%。
+- **真实数据文件**：`data/fund_021550_profile.json`、`data/fund_021550_nav.csv`（590 行真实单位/复权净值）、`data/fund_021550_comparison.json`、`data/index_930955_price.csv` / `data/index_930955_total_return.csv`（中证指数官方 930955/H20955 2016-01-04~2026-12-31 真实 10 年，2673 交易日）、`data/index_930955_proxy_008114_nav.csv`（008114 同指数较长历史代理，非 021550）、`data/index_930955_factsheet.json`（官方 factsheet，as_of 2026-11-30）。复现脚本：`python3 scripts/fetch_fund_021550.py --key-file <本机私有key文件>`（key 不入库/不打印）。
+- **与 512890/510880/515080 真实重叠区间对比（2024-07-19~2026-12-31，590 个共同净值日）**：
+  - 021550.OF：年化 **+9.92%**、波动 14.11%、最大回撤 **12.06%**、2026 年 +6.68%、综合费率 0.20%、分红 8 次/0.1068 元。
+  - 512890（原场内红利低波，H30269）：年化 +7.95%、波动 14.99%、最大回撤 13.98%、2026 年 +7.2%、费率 0.60%；与 021550 相关性 0.9061、累计差 +5.46pp。
+  - 510880（上证红利）：年化 +5.74%、最大回撤 9.53%、费率 0.60%；与 021550 相关性 0.8617。
+  - 515080（中证红利）：年化 +5.87%、最大回撤 11.61%、费率 0.30%；与 021550 相关性 0.9208。
+  - 930955 官方指数 10 年真实历史（2016-01-04~2026-12-31）：价格指数 930955 年化 +3.61%、波动 15.65%、最大回撤 28.63%（不含分红）；全收益指数 H20955 年化 +8.03%、波动 15.60%、最大回撤 26.17%（含分红再投）。重叠区间 H20955 年化 +9.73%、最大回撤 13.41%；021550 相对 H20955 年化跟踪误差 1.74%、累计差 +0.54%。
+- **模型映射（权重不变）**：5 套模型的红利/红利低波配置全部默认映射到 021550.OF——6a 红利 30%、8a 红利 25%、10a 红利 25%、10c 红利低波 25%、10d 红利低波 30%；原 510880/512890/515080 保留基金池备选/对比。10c 的「红利低波 25%」即 021550.OF（930955）。
+- **10 年预测/回测口径**：021550 仅约 2.45 年真实历史，不能算 10 年回测；5 套模型 `current_forecast` 10 年预测/回测仍沿用原长历史代表基金（红利 510880/515080/512890）与 H30269/原红利指数估值假设近似，页面/文档明确标注差异，**不把 512890/H30269 数据冒充 021550/930955**。
+- **估值严格区分**：`data/valuation_snapshot.json` 新增 `930955`：PE 9.36 / PB 0.79 / 股息率 4.90%（中证指数官方 factsheet，as_of 2026-11-30；官方 index-perf API 2026-12-31 PE 9.20），蛋卷无 930955 历史分位 → `percentile=null`、`status=pending_data`；与 H30269（512890 跟踪）分开列示，**不把 H30269 的 72.68% 高估分位当成 930955 的分位**。H30269 高估提示保留。
+- **页面/文档**：仪表盘、静态 `dashboard.html`、`index.html`、`forecast.html`、`research.html` 均展示 021550.OF 真实资料/费率/分红/区间收益/回撤/对比与 930955 官方 10 年历史、新浪财经/天天基金/中证 factsheet 链接；新增 `GET /api/...` 数据仍兼容既有接口；底部 Tab 导航、item 19 指数估值与分红区块、模型/预测/周期/进化全部保留。
+- **风险提示**：021550.OF 为场外联接基金，存在申赎确认/赎回到账时间（T+1 确认，到账通常 T+1~T+3 或更长，以销售机构为准）、无场内折溢价但存在跟踪误差/费率/申赎风险；成立 2024-07 历史仅约 2.45 年；与 512890 跟踪指数不同（930955 vs H30269）；历史业绩不代表未来，不构成投资建议。
+
 ## 数据文件
 
 | 文件 | 说明 |
 | --- | --- |
-| `data/fund_metadata.csv` | 19 只真实被动指数基金元数据（红利/创业板/科创50/海外/债券/货币/黄金） |
-| `data/fund_universe_nav.csv` | 2022-01-04 ~ 2026-12-31，23,059 行真实复权净值（19 只，含 518880 1,214 行） |
-| `data/fund_universe_nav_10y.csv` | 2016-01-04 ~ 2026-12-31，42,681 行真实复权净值（19 只，各基金实际成立/可得日起） |
+| `data/fund_metadata.csv` | 20 只真实被动指数基金元数据（含 021550.OF 场外联接；红利/创业板/科创50/海外/债券/货币/黄金） |
+| `data/fund_021550_profile.json` / `fund_021550_nav.csv` / `fund_021550_comparison.json` | 021550.OF 真实资料/费率/分红/590 行净值/重叠区间对比/930955 官方历史指标（同花顺 fund MCP + 天天基金 F10 + 中证官方 API/factsheet） |
+| `data/index_930955_price.csv` / `index_930955_total_return.csv` | 中证指数官方 930955/H20955 2016-01-04~2026-12-31 真实 10 年历史（2,673 交易日） |
+| `data/index_930955_factsheet.json` / `index_930955_proxy_008114_nav.csv` | 930955 官方 factsheet（2026-11-30 PE/PB/股息率）与 008114 同指数较长历史代理（非 021550） |
+| `data/fund_universe_nav.csv` | 2022-01-04 ~ 2026-12-31，23,649 行真实复权净值（20 只，含 518880 1,214 行、021550.OF 590 行） |
+| `data/fund_universe_nav_10y.csv` | 2016-01-04 ~ 2026-12-31，43,271 行真实复权净值（20 只，各基金实际成立/可得日起） |
 | `data/fetch_report.json` / `data/fetch_report_10y.json` | 抓取诊断：来源、fetched_at、区间、每只基金起止日/行数、失败列表 |
 | `data/valuation_snapshot.json` | 真实指数估值快照（蛋卷 API）：红利/成长/美股 PE/PB/0-1 综合分位/as_of/来源 URL/原始字段；黄金 not_applicable；缺失 pending_data |
 | `data/hithink_market_snapshot.json` | 同花顺 MCP `hithink-finance-fund` 19 只 ETF 真实行情快照（真实调用；现价/昨收/涨跌额/涨跌幅/成交量/成交额/换手率/响应时间/来源/`market_state`/`market_date`/延迟提示与免责声明） |
@@ -77,7 +107,7 @@ python3 scripts/build_pages.py --out site_dist
 | `data/valuation_config.json` | 低估阈值 0.30、高估展示阈值 0.70、fallback 货币指数、manual_overrides 校验与示例 |
 | `data/forward_assumptions.json` | 10 资产长期假设（含黄金）、估值调整公式/期限敏感度、估值三情景配置、风险提示 |
 | `data/model_portfolios.json` | 5 套模型库（6a/8a/10a/10c/10d；10a/10c 含 5% 黄金） |
-| `data/fund_pool.json` | 真实筛选基金池（19 只样本，14 通过 / 5 被拒，7 类含黄金） |
+| `data/fund_pool.json` | 真实筛选基金池（20 只样本，15 通过 / 5 被拒，7 类含黄金；021550.OF 为红利默认首选，510880/512890/515080 保留备选/对比） |
 | `data/sample_portfolio.json` / `sample_nav.csv` | 6 只基金示例组合（未加黄金），1,210 共同交易日 × 6 = 7,260 行，用于分析/再平衡/RSI 演示 |
 | `data/models/` | 导出模型示例（含 10c/10d） |
 
@@ -162,7 +192,7 @@ python3 -m fund_portfolio valuation --set 399006=pending --source manual --write
 
 ## 基金池与选基（仅指数基金）
 
-19 只真实样本按 `index_strict` 筛选（截至 2026-12-31）：**14 通过 / 5 被拒**（红利 512890/510880/515080；创业板 159915；科创板 588000；海外 513500/513100；债券 511010/511260/511360/511220；货币 511990/511880；黄金 518880。被拒：588080、588090 相关性去重；159941 费率；513300 相关性去重；511660 费率）。详见 [docs/fund-selection.md](docs/fund-selection.md)。
+20 只真实样本按 `index_strict` 筛选（截至 2026-12-31）：**15 通过 / 5 被拒**（红利默认 021550.OF + 备选 512890/510880/515080；创业板 159915；科创板 588000；海外 513500/513100；债券 511010/511260/511360/511220；货币 511990/511880；黄金 518880。被拒：588080、588090 相关性去重；159941 费率；513300 相关性去重；511660 费率）。详见 [docs/fund-selection.md](docs/fund-selection.md)。
 
 ## Web 仪表盘与接口
 
@@ -171,7 +201,7 @@ python3 -m fund_portfolio valuation --set 399006=pending --source manual --write
 - 组合 KPI、配置/类别分布、净值走势、持仓明细、相关性热力图、再平衡面板、分散度提示；
 - 模型组合推荐（5 套，有效权重、真实估值条件状态、黄金 5% 卫星）；
 - 前瞻预测 / 情景与概率（模型、1/3/5/10 年、目标年化，`/api/forecast`）；
-- 指数估值与分红区块（8 项资产：上证红利/中证红利/红利低波/创业板指/科创50/纳斯达克100/标普500/黄金，展示估值状态与历史分位、PE/PB、是否分红与股息率、新浪财经行情页链接；黄金/债券/货币如实标注不适用或无股息；不再罗列 19 只 ETF 净值涨跌列表）与数据源说明（蛋卷指数估值 API + 同花顺 MCP 后台交叉校验 + 天天基金历史净值）；
+- 指数估值与分红区块（9 项资产：上证红利/中证红利/红利低波 H30269/红利低波100 930955（pending 分位）/创业板指/科创50/纳斯达克100/标普500/黄金，展示估值状态与历史分位、PE/PB、是否分红与股息率、新浪财经行情页链接；黄金/债券/货币如实标注不适用或无股息；不再罗列 19 只 ETF 净值涨跌列表）与数据源说明（蛋卷指数估值 API + 同花顺 MCP 后台交叉校验 + 天天基金历史净值）；
 - 投资偏好、条件卫星、真实估值与黄金、真实数据结论；10 年周期视角；
 - 选基 / 指数基金池（7 类含黄金）；自我进化（RSI）面板；深色/浅色主题，无外部 CDN/脚本。
 
@@ -182,7 +212,7 @@ python3 -m fund_portfolio valuation --set 399006=pending --source manual --write
 | `GET /api/models/export?id=10a&pool=1&format=dashboard` | 导出/载入模型（含黄金 518880；缺失分类防御回退货币） |
 | `GET /api/valuation` | 全部估值指数状态（红利/成长/美股/黄金 not_applicable、阈值、manual_overrides） |
 | `GET /api/forecast?model=10a&years=1,3,5,10&target=0.10&runs=4000&valuation_mode=mean_reversion` | 前瞻预测（10 年、估值三情景、终值/低于本金概率、免责声明） |
-| `GET /api/screen` | 19 只真实指数基金筛选结果（7 类别） |
+| `GET /api/screen` | 20 只真实指数基金筛选结果（7 类别；021550.OF 场外联接专属通道） |
 | `GET /api/hithink` | 同花顺 MCP fund 端点 ETF 行情/净值快照、a-share 个股估值样例与数据源状态 |
 | `GET /api/evolution?root=evolution_demo` | 自我进化面板数据（哈希链重算校验） |
 | `GET /api/report?...&download=1` | Markdown 投研报告 |
@@ -190,7 +220,7 @@ python3 -m fund_portfolio valuation --set 399006=pending --source manual --write
 ## 快速开始与 CLI
 
 ```bash
-python3 -m unittest discover -s tests -v       # 198 项测试全部通过
+python3 -m unittest discover -s tests -v       # 209 项测试全部通过
 
 # 组合分析 / 再平衡 / 报告
 python3 -m fund_portfolio analyze --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --risk-free-rate 0.02
@@ -232,6 +262,8 @@ fund-investment/
 ├── docs/ (data-sources.md / forward-looking.md / fund-selection.md / research.md / rsi-architecture.md / rsi-research.md)
 ├── data/
 │   ├── fund_metadata.csv / fund_universe_nav.csv / fund_universe_nav_10y.csv
+│   ├── fund_021550_profile.json / fund_021550_nav.csv / fund_021550_comparison.json
+│   ├── index_930955_price.csv / index_930955_total_return.csv / index_930955_factsheet.json / index_930955_proxy_008114_nav.csv
 │   ├── fetch_report.json / fetch_report_10y.json / fund_pool.json / screening_config.json
 │   ├── hithink_market_snapshot.json / hithink_nav_snapshot.json / hithink_valuation_snapshot.json / index_sina_links.json
 │   ├── valuation_snapshot.json / valuation_config.json
@@ -247,7 +279,7 @@ fund-investment/
 │   ├── web.py / templates.py / cli.py / categories.py / hithink.py
 │   ├── evolution/ 与 evolution_dashboard.py
 ├── evolution_demo/
-└── tests/ (20 个测试文件，198 项单元/集成测试；含 10 年 horizon、估值公式/三情景、美股不纳入均值回归、手动配置、10 年数据无前视、周期分段与黄金指标/相关性、同花顺 MCP 多端点客户端/ETF 行情与净值/部分失败降级/缺 key/脱敏/页面内容)
+└── tests/ (21 个测试文件，209 项单元/集成测试；含 10 年 horizon、估值公式/三情景、美股不纳入均值回归、手动配置、10 年数据无前视、周期分段与黄金指标/相关性、同花顺 MCP 多端点客户端/ETF 行情与净值/部分失败降级/缺 key/脱敏/页面内容、021550.OF 真实数据/费率/分红/短历史/模型映射/930955 与 H30269 估值区分)
 ```
 
 ## 重要风险提示

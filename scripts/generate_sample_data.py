@@ -2,13 +2,14 @@
 
 数据来源：天天基金/东方财富真实复权净值（由 scripts/fetch_eastmoney.py 抓取，截至 2026-12-31）。
 本脚本不联网，仅从仓库内真实数据提取以下偏好资产组合（不配置 A股宽基与黄金）：
-- 512890 红利低波ETF华泰柏瑞（红利指数）25%
-- 510880 红利ETF华泰柏瑞（红利指数）15%
+- 021550.OF 博时中证红利低波动100ETF联接A（红利指数，默认首选，跟踪 930955.CSI）25%
+- 512890 红利低波ETF华泰柏瑞（红利指数，原场内备选/对比，跟踪 H30269）15%
 - 513100 纳指ETF国泰（海外指数）15%
 - 513500 标普500ETF博时（海外指数）20%
 - 511010 国债ETF国泰（债券指数）15%
 - 511880 银华日利ETF（货币指数）10%
 创业板指与科创50 仅在估值历史分位 <= 阈值时配置；示例组合不包含当前未触发低估条件的条件卫星。
+注意：021550.OF 成立于 2024-07-19，故示例组合共同区间从 2024-07-19 开始（不伪造更早历史）；这是短窗口演示，不代表长期。
 
 用法: python3 scripts/generate_sample_data.py
 """
@@ -22,8 +23,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 SAMPLE_FUNDS: list[tuple[str, float]] = [
-    ("512890", 0.25),
-    ("510880", 0.15),
+    ("021550.OF", 0.25),
+    ("512890", 0.15),
     ("513100", 0.15),
     ("513500", 0.20),
     ("511010", 0.15),
@@ -33,7 +34,7 @@ TOTAL_ASSETS = 100000.0
 
 
 def load_metadata() -> dict[str, dict[str, str]]:
-    with (DATA_DIR / "fund_metadata.csv").open("r", encoding="utf-8", newline="") as handle:
+    with (DATA_DIR / "fund_metadata.csv").open("r", encoding="utf-8-sig", newline="") as handle:
         return {row["fund_code"]: row for row in csv.DictReader(handle)}
 
 
@@ -63,7 +64,7 @@ def main() -> None:
     end_date = common_dates[-1]
 
     with (DATA_DIR / "sample_nav.csv").open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(["date", "fund_code", "nav"])
         for day in common_dates:
             for code in codes:
@@ -92,7 +93,7 @@ def main() -> None:
         "start_date": start_date,
         "observations": len(common_dates),
         "total_assets": TOTAL_ASSETS,
-        "note": "真实指数基金偏好示例组合（红利/美股/债券/货币；创业板与科创50仅在低估时配置，示例组合不含条件卫星与黄金；条件卫星按真实估值动态触发）；仅研究演示，不构成投资建议；历史业绩不代表未来。",
+        "note": "真实指数基金偏好示例组合（红利默认 021550.OF 博时红利低波100 A，保留 512890 原场内红利低波对比；美股/债券/货币；创业板与科创50仅在低估时配置，示例组合不含条件卫星与黄金；条件卫星按真实估值动态触发）。021550.OF 成立 2024-07-19，示例共同区间自 2024-07-19 起（约 2.5 年短窗口，不伪造历史）；仅研究演示，不构成投资建议；历史业绩不代表未来。",
         "funds": funds,
     }
     (DATA_DIR / "sample_portfolio.json").write_text(

@@ -670,6 +670,13 @@ def load_historical_asset_returns(
             meta = metadata.get(code)
             if not meta:
                 continue
+            # 场外联接基金（021550.OF，成立 2024-07 历史短）单独用于短窗口验证，
+            # 不并入 10 年历史波动/相关性估计；10 年模型仍使用原长历史代表性基金，
+            # 避免短历史/不同跟踪指数改变 10 年协方差口径（页面/文档明确标注）。
+            if str(meta.get("is_otc") or "").strip().lower() in ("true", "1", "yes", "y", "t"):
+                continue
+            if str(meta.get("screening_channel") or "").strip() == "otc_feeder":
+                continue
             key = _match_fund_key(meta, keys)
             if key:
                 code_to_key[code] = key

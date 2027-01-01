@@ -726,6 +726,9 @@ class TestHithinkCliAndPages(unittest.TestCase):
             "中性 · 52%分位",
             "有分红 · 股息率 1.11%",
             "有分红 · 股息率 4.39%",
+            "有分红 · 股息率 4.90%",
+            "待分位数据",
+            "PE 9.36 · PB 0.79",
             "无股息（商品无分红）",
             "不适用 PE/PB",
             "新浪财经 ↗",
@@ -796,15 +799,15 @@ class TestHithinkCliAndPages(unittest.TestCase):
         links = load_sina_links()
         self.assertEqual(
             set(links),
-            {"000015", "000922", "H30269", "399006", "000688", "NDX", "SP500", "518880"},
+            {"000015", "000922", "H30269", "930955", "399006", "000688", "NDX", "SP500", "518880"},
         )
         for code, info in links.items():
             self.assertTrue(info["url"].startswith("https://"))
             self.assertIn("sina.com.cn", info["url"])
         html = render_hithink_section_html()
-        for title in ("指数估值与分红", "上证红利", "中证红利", "红利低波", "创业板指", "科创50", "纳斯达克100", "标普500", "黄金"):
+        for title in ("指数估值与分红", "上证红利", "中证红利", "红利低波", "红利低波100", "创业板指", "科创50", "纳斯达克100", "标普500", "黄金"):
             self.assertIn(title, html)
-        self.assertEqual(html.count("<tr data-code="), 8)
+        self.assertEqual(html.count("<tr data-code="), 9)
         for expected in ("高估", "低估", "中性", "4.07%", "1.37%", "4.39%", "0.18%", "0.52%", "1.11%"):
             self.assertIn(expected, html)
 

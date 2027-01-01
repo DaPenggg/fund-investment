@@ -6,6 +6,7 @@ import argparse
 import csv
 import json
 import math
+import re
 import sys
 from datetime import date
 from functools import lru_cache
@@ -111,6 +112,19 @@ def _parse_bool(value: str | None) -> bool:
     return str(value or "").strip().lower() in ("true", "1", "yes", "y", "t")
 
 
+def _is_otc_candidate(candidate: Mapping[str, Any]) -> bool:
+    """场外联接/场外指数基金：单独通道，不套用场内 ETF 折溢价/流动性/相关性去重规则。"""
+    return bool(candidate.get("is_otc")) or str(
+        candidate.get("screening_channel") or ""
+    ) == "otc_feeder"
+
+
+def _is_default_candidate(candidate: Mapping[str, Any]) -> bool:
+    """默认红利首选标的（如 021550.OF）：default_for 非空或 role=default。"""
+    defaults = candidate.get("default_for")
+    return bool(defaults) or str(candidate.get("role") or "") == "default"
+
+
 def load_fund_metadata(path: str | Path) -> list[dict[str, Any]]:
     """读取指数基金元数据 CSV，解析数字/布尔/日期字段；仅允许指数类别。"""
     file_path = Path(path)
@@ -186,6 +200,31 @@ def load_fund_metadata(path: str | Path) -> list[dict[str, Any]]:
                 record["liquidity_million"] = _parse_float(
                     row.get("liquidity_million"), "liquidity_million", context
                 )
+            # 可选字段：场外联接基金专属通道 / 默认标的标记 / 场外费率
+            record["fund_type"] = str(row.get("fund_type", "") or "").strip() or None
+            for pct_field in ("management_fee_pct", "custody_fee_pct", "sales_service_fee_pct"):
+                if pct_field in fields:
+                    record[pct_field] = _parse_float(row.get(pct_field), pct_field, context)
+            if "tracking_index_code" in fields:
+                record["tracking_index_code"] = (
+                    str(row.get("tracking_index_code", "") or "").strip() or None
+                )
+            if "is_otc" in fields:
+                record["is_otc"] = _parse_bool(row.get("is_otc"))
+            if "screening_channel" in fields:
+                record["screening_channel"] = (
+                    str(row.get("screening_channel", "") or "").strip() or None
+                )
+            if "role" in fields:
+                record["role"] = str(row.get("role", "") or "").strip() or None
+            if "default_for" in fields:
+                raw_default = str(row.get("default_for", "") or "").strip()
+                defaults = [
+                    item.strip()
+                    for item in re.split(r"[;,|/、\s]+", raw_default)
+                    if item.strip()
+                ]
+                record["default_for"] = defaults
             records.append(record)
     return records
 
@@ -345,6 +384,7 @@ def evaluate_hard_filters(
     if category not in INDEX_CATEGORIES:
         reasons.append(f"指数类别非法: {category}（需为 {INDEX_CATEGORIES} 之一）")
 
+    otc_feeder = bool(candidate.get("is_otc")) or candidate.get("screening_channel") == "otc_feeder"
     min_inception = float(
         _strict_cfg(config).get("min_inception_years", config["min_inception_years"])
         if strict
@@ -360,7 +400,8 @@ def evaluate_hard_filters(
             reasons.append(f"成立日期非法: {inception_raw}")
         else:
             age_years = (as_of_date - inception).days / 365.25
-            if age_years < min_inception:
+            # 场外联接基金单独通道：不套用 ETF 3 年成立门槛（021550 成立于 2024-07-19）
+            if not otc_feeder and age_years < min_inception:
                 reasons.append(f"成立时间不足 {min_inception:g} 年（当前 {age_years:.2f} 年）")
 
     history_days = int(metrics.get("history_days") or 0)
@@ -371,7 +412,7 @@ def evaluate_hard_filters(
     )
     if history_days <= 0:
         reasons.append("缺少净值数据")
-    elif history_days < min_history:
+    elif not otc_feeder and history_days < min_history:
         reasons.append(f"历史净值数据不足（{history_days} < {min_history} 个交易日）")
 
     scale = candidate.get("scale_billion")
@@ -405,7 +446,7 @@ def evaluate_hard_filters(
     # 跟踪误差缺失（如海外/债券/货币/部分红利）时标注 N/A，不因空值误杀
 
     premium = candidate.get("premium_discount_pct")
-    if premium is not None:
+    if premium is not None and not otc_feeder:
         abs_premium = abs(float(premium))
         sane_limit = premium_sane_limit(config)
         if abs_premium <= sane_limit:
@@ -678,13 +719,23 @@ def deduplicate_by_correlation(
         group = by_category.get(category, [])
         group_sorted = sorted(
             group,
-            key=lambda item: (-float(item.get("score", 0.0)), str(item.get("fund_code"))),
+            key=lambda item: (
+                0 if _is_default_candidate(item) else 1,
+                -float(item.get("score", 0.0)),
+                str(item.get("fund_code")),
+            ),
         )
         chosen: list[dict[str, Any]] = []
         for candidate in group_sorted:
             code = str(candidate.get("fund_code") or candidate.get("code"))
+            if _is_otc_candidate(candidate):
+                # 场外联接基金单独通道：不参与场内 ETF 相关性去重，保留作为默认/对比标的
+                chosen.append(candidate)
+                continue
             conflict: tuple[str, float] | None = None
             for existing in chosen:
+                if _is_otc_candidate(existing):
+                    continue
                 existing_code = str(existing.get("fund_code") or existing.get("code"))
                 if code not in return_maps or existing_code not in return_maps:
                     continue
@@ -722,6 +773,7 @@ def deduplicate_by_correlation(
     selected.sort(
         key=lambda item: (
             INDEX_CATEGORIES.index(str(item["category"])),
+            0 if _is_default_candidate(item) else 1,
             -float(item.get("score", 0.0)),
             str(item.get("fund_code")),
         )
@@ -779,6 +831,14 @@ def screen_funds(
         candidate["ranking"] = None
         candidate["status"] = "pass"
         candidate["score"] = 0.0
+        if _is_otc_candidate(candidate):
+            candidate["screening_channel"] = "otc_feeder"
+            candidate["etf_rules_applicable"] = False
+            candidate["channel_note"] = (
+                "场外联接基金专属通道：不套用 ETF 3 年成立/750 日历史门槛与场内折溢价、换手率规则；"
+                "保留被动指数、规模、费率校验；历史仅约 2.5 年，指标与得分仅按可得短窗口参考，不冒充 10 年历史。"
+            )
+            candidate["score_scope_note"] = "场外联接基金得分仅按可得短窗口指标参考，非 ETF 同口径长期排名。"
         if candidate.get("tracking_error_pct") is None:
             candidate["tracking_error_note"] = "N/A（数据源暂无跟踪误差）"
         premium_value = candidate.get("premium_discount_pct")
@@ -795,8 +855,12 @@ def screen_funds(
         )
         if not reasons:
             candidate["pass_reasons"].append("指数硬性门槛通过")
-            if use_strict:
+            if use_strict and not _is_otc_candidate(candidate):
                 candidate["pass_reasons"].append("指数严选门槛通过")
+            if _is_otc_candidate(candidate):
+                candidate["pass_reasons"].append(
+                    "场外联接基金专属通道（2024-07-19 成立，历史约 2.5 年；不套用 ETF 3 年/750 日门槛）"
+                )
         else:
             candidate["reasons"].extend(reasons)
 
@@ -851,7 +915,13 @@ def screen_funds(
         if category is not None and cat != category:
             continue
         cat_selected = [item for item in final_passed if item["category"] == cat]
-        cat_selected.sort(key=lambda item: (-float(item["score"]), str(item["fund_code"])))
+        cat_selected.sort(
+            key=lambda item: (
+                0 if _is_default_candidate(item) else 1,
+                -float(item.get("score", 0.0)),
+                str(item.get("fund_code")),
+            )
+        )
         cat_rejected = [item for item in rejected if item["category"] == cat]
         categories_result[cat] = {"selected": cat_selected, "rejected": cat_rejected}
 
@@ -895,7 +965,11 @@ def build_fund_pool(
     for cat, group in result.get("categories", {}).items():
         selected = sorted(
             group.get("selected", []),
-            key=lambda item: (-float(item.get("score", 0.0)), str(item.get("fund_code"))),
+            key=lambda item: (
+                0 if _is_default_candidate(item) else 1,
+                -float(item.get("score", 0.0)),
+                str(item.get("fund_code")),
+            ),
         )
         if top_n is not None and top_n > 0:
             selected = selected[:top_n]

@@ -1,0 +1,1009 @@
+{
+  "schema_version": "1.0",
+  "fund_code": "021550.OF",
+  "name": "博时中证红利低波动100ETF联接A",
+  "short_name": "博时红利低波100 A",
+  "mcp_fund_name": "低波动A",
+  "ticker": "021550",
+  "company": "博时基金管理有限公司",
+  "company_id": "00010223",
+  "manager": {
+    "name": "杨振建",
+    "manager_id": "T141064500",
+    "start_date": "2024-07-19",
+    "tenure_days": 896,
+    "tenure_return_pct": 26.09
+  },
+  "inception_date": "2024-07-19",
+  "tracking_index": {
+    "code": "930955.CSI",
+    "name": "中证红利低波动100指数",
+    "short_name": "红利低波100",
+    "different_from": [
+      {
+        "code": "H30269",
+        "name": "中证红利低波动指数",
+        "fund": "512890 华泰柏瑞红利低波ETF",
+        "note": "021550 跟踪 930955.CSI（红利低波100，100 只样本），与 512890 跟踪的 H30269（红利低波，50 只样本）不是同一指数。"
+      }
+    ]
+  },
+  "underlying_etf": {
+    "code": "159307.SZ",
+    "name": "博时中证红利低波100ETF",
+    "holding_ratio_pct": 94.53,
+    "market_value": 3039882155.49,
+    "end_date": "2026-09-30",
+    "total_fund_ratio_pct": 94.53,
+    "asset_allocation_latest": {
+      "other_ratio_pct": 0.44,
+      "report_date_ms": null,
+      "stock_ratio_pct": 0,
+      "bond_ratio_pct": 0,
+      "deposit_ratio_pct": 6.31
+    }
+  },
+  "history": {
+    "start": "2024-07-19",
+    "end": "2026-12-31",
+    "nav_count": 590,
+    "years": 2.45,
+    "is_short_history": true,
+    "note": "成立日 2024-07-19，至 2026-12-31 仅约 2.45 年（590 个净值日）；不能用于 10 年长期回测，不伪造更早净值。"
+  },
+  "scale": {
+    "value_billion": 29.78,
+    "raw_yuan": 2978081021.8,
+    "as_of": "2026-09-30",
+    "source": "同花顺 fund MCP get_fund_profile_detail + 天天基金 F10（净资产规模 29.78 亿元，截止 2026-09-30）；与用户截图 29.78 亿一致",
+    "cross_check": {
+      "sina_latest_billion": 31.63,
+      "sina_note": "新浪财经 021550 页面显示最新规模 31.63 亿（页面口径/日期可能更晚），与 MCP/F10 的 2026-09-30 29.78 亿不同；页面主口径采用同花顺 MCP/天天基金 29.78 亿并标注日期。"
+    }
+  },
+  "fees": {
+    "ongoing": {
+      "management_pct": 0.15,
+      "custody_pct": 0.05,
+      "sales_service_pct": 0.0,
+      "ongoing_total_pct": 0.2,
+      "note": "年运营费 = 管理费 0.15% + 托管费 0.05% + 销售服务费 0.00% = 0.20%/年，从基金资产每日计提；与截图 0.20% 一致。"
+    },
+    "purchase": [
+      {
+        "condition": "100万元以下",
+        "standard_rate": "1.00%",
+        "discounted_rate": "0.10%",
+        "discount": "1折"
+      },
+      {
+        "condition": "100万元(含)-500万元",
+        "standard_rate": "0.80%",
+        "discounted_rate": "0.08%",
+        "discount": "1折"
+      },
+      {
+        "condition": "500万元(含)以上",
+        "standard_rate": "1000元/笔",
+        "discounted_rate": "1000元/笔"
+      }
+    ],
+    "recurring_investment": [
+      {
+        "condition": "100万元以下",
+        "standard_rate": "1.00%",
+        "discounted_rate": "0.10%"
+      },
+      {
+        "condition": "100万元(含)-500万元",
+        "standard_rate": "0.80%",
+        "discounted_rate": "0.08%"
+      },
+      {
+        "condition": "500万元(含)以上",
+        "standard_rate": "1000元/笔",
+        "discounted_rate": "1000元/笔"
+      }
+    ],
+    "redemption": [
+      {
+        "condition": "小于7天",
+        "standard_rate": "1.50%"
+      },
+      {
+        "condition": "大于等于7天",
+        "standard_rate": "0.00%"
+      }
+    ],
+    "screenshot_discrepancy": {
+      "screenshot_claim": "赎回 <7天 1.5%、7-30天 0.30%、≥30天 0.05%",
+      "verified": "同花顺 fund MCP get_fund_profile_detail 与天天基金 F10 费率页均显示：<7天 1.50%，≥7天 0.00%（无 7-30 天 0.30%/≥30 天 0.05% 档位）。",
+      "handling": "页面/文档以本次真实来源为准，并标注与截图差异；实际费率以基金合同/销售机构最新公告为准。"
+    },
+    "trade_rule": [
+      {
+        "title": "买入提交",
+        "time_ms": 1798732800000,
+        "display_time": "今日15点后"
+      },
+      {
+        "title": "确认份额",
+        "time_ms": 1798992000000,
+        "display_time": "01-04(星期一)"
+      },
+      {
+        "title": "查询收益",
+        "time_ms": 1799078400000,
+        "display_time": "01-05(星期二)"
+      }
+    ],
+    "confirmation": {
+      "buy": "T+1",
+      "sell": "T+1"
+    },
+    "eastmoney_fee_page": {
+      "url": "https://fundf10.eastmoney.com/jjfl_021550.html",
+      "fetched_at": "2027-01-01T15:16:05+08:00",
+      "management_fee_pct": "0.15",
+      "custody_fee_pct": "0.05",
+      "sales_service_fee_pct": "0.00",
+      "purchase_under_1m": "1.00%",
+      "purchase_1m_to_5m": "0.80%",
+      "redemption_under_7d": "1.50%",
+      "redemption_ge_7d": "0.00%",
+      "confirmation": {
+        "buy": "T+1",
+        "sell": "T+1"
+      },
+      "raw_note": "天天基金 F10 基金费率页当前展示：申购<100万 原费率1.00%/优惠0.10%（1折）；赎回<7天1.50%、≥7天0.00%；管理费0.15%/年、托管费0.05%/年、销售服务费0.00%/年。"
+    },
+    "mcp_rate_info": [
+      {
+        "charge_mode": "front",
+        "condition": "100万元以下",
+        "standard_rate": "1.00%",
+        "discounted_rate": "0.10%",
+        "rate_type": "purchase"
+      },
+      {
+        "charge_mode": "front",
+        "condition": "100万元(包含)-500万元",
+        "standard_rate": "0.80%",
+        "discounted_rate": "0.08%",
+        "rate_type": "purchase"
+      },
+      {
+        "charge_mode": "front",
+        "condition": "500万元以上(包含)",
+        "standard_rate": "1000元/笔",
+        "discounted_rate": "1000元/笔",
+        "rate_type": "purchase"
+      },
+      {
+        "standard_rate": "1.50%",
+        "charge_mode": "default",
+        "condition": "7天以下",
+        "rate_type": "redemption"
+      },
+      {
+        "standard_rate": "0.00%",
+        "charge_mode": "default",
+        "condition": "7天以上(包含)",
+        "rate_type": "redemption"
+      },
+      {
+        "charge_mode": "front",
+        "condition": "100万元以下",
+        "standard_rate": "1.00%",
+        "discounted_rate": "0.10%",
+        "rate_type": "recurring_investment"
+      },
+      {
+        "charge_mode": "front",
+        "condition": "100万元(包含)-500万元",
+        "standard_rate": "0.80%",
+        "discounted_rate": "0.08%",
+        "rate_type": "recurring_investment"
+      },
+      {
+        "charge_mode": "front",
+        "condition": "500万元以上(包含)",
+        "standard_rate": "1000元/笔",
+        "discounted_rate": "1000元/笔",
+        "rate_type": "recurring_investment"
+      },
+      {
+        "charge_mode": "ongoing",
+        "standard_rate": "0.15%",
+        "rate_type": "management"
+      },
+      {
+        "charge_mode": "ongoing",
+        "standard_rate": "0.05%",
+        "rate_type": "custody"
+      }
+    ]
+  },
+  "latest_nav": {
+    "date": "2026-12-31",
+    "unit_nav": 1.1467,
+    "adj_nav": 1.2608,
+    "chg_pct": -0.37,
+    "cumulative_nav_with_dividends": 1.2535,
+    "source": "同花顺 fund MCP get_fund_performance_nav_snapshot / get_fund_performance_nav"
+  },
+  "returns_pct": {
+    "week": 1.28,
+    "month": 3.76,
+    "3m": 7.49,
+    "6m": 15.85,
+    "ytd": 6.69,
+    "1y": 6.69,
+    "2y": 10.78,
+    "3y": null,
+    "since_inception": 26.08,
+    "source": "同花顺 fund MCP get_fund_performance_returns（截至 2026-12-31；1y 6.69% / 2y 10.78% / 3y 无 as 成立不足3年）"
+  },
+  "drawdowns_pct": {
+    "week": 0.3736,
+    "month": 1.9376,
+    "3m": 2.6687,
+    "6m": 5.1506,
+    "1y": 11.8271,
+    "2y": 12.0629,
+    "since_inception": 12.0629,
+    "source": "同花顺 fund MCP get_fund_performance_drawdowns（最大回撤为非负幅度；1y 11.83% 与截图一致）"
+  },
+  "dividends": {
+    "count": 8,
+    "total_per_unit": 0.1068,
+    "computed_total_per_unit": 0.1068,
+    "frequency": "按季（约每 3 个月一次；2025-03 至 2026-12 共 8 次）",
+    "records": [
+      {
+        "ex_dividend_date": "2025-03-11",
+        "payment_date": "2025-03-13",
+        "per_ten_cash": 0.133,
+        "per_unit_cash": 0.0133
+      },
+      {
+        "ex_dividend_date": "2025-06-16",
+        "payment_date": "2025-06-18",
+        "per_ten_cash": 0.137,
+        "per_unit_cash": 0.0137
+      },
+      {
+        "ex_dividend_date": "2025-09-09",
+        "payment_date": "2025-09-11",
+        "per_ten_cash": 0.131,
+        "per_unit_cash": 0.0131
+      },
+      {
+        "ex_dividend_date": "2025-12-08",
+        "payment_date": "2025-12-10",
+        "per_ten_cash": 0.139,
+        "per_unit_cash": 0.0139
+      },
+      {
+        "ex_dividend_date": "2026-03-10",
+        "payment_date": "2026-03-12",
+        "per_ten_cash": 0.14,
+        "per_unit_cash": 0.014
+      },
+      {
+        "ex_dividend_date": "2026-06-08",
+        "payment_date": "2026-06-10",
+        "per_ten_cash": 0.133,
+        "per_unit_cash": 0.0133
+      },
+      {
+        "ex_dividend_date": "2026-09-08",
+        "payment_date": "2026-09-10",
+        "per_ten_cash": 0.119,
+        "per_unit_cash": 0.0119
+      },
+      {
+        "ex_dividend_date": "2026-12-08",
+        "payment_date": "2026-12-10",
+        "per_ten_cash": 0.136,
+        "per_unit_cash": 0.0136
+      }
+    ],
+    "source": "同花顺 fund MCP get_fund_corporate_actions_dividends；8 次累计 0.1068 元/份与截图一致"
+  },
+  "realized_metrics_from_nav": {
+    "available": true,
+    "start": "2024-07-19",
+    "end": "2026-12-31",
+    "observations": 590,
+    "years": 2.45,
+    "total_return": 0.2608,
+    "annualized_return": 0.099193,
+    "annualized_volatility": 0.141099,
+    "max_drawdown": 0.120627,
+    "sharpe": 0.5613,
+    "annual_returns": {
+      "2024": 0.1382,
+      "2025": 0.038306,
+      "2026": 0.066847
+    }
+  },
+  "diagnostics": {
+    "fund_type": "282001002",
+    "peer_code": "000300.SH",
+    "resilience": [
+      {
+        "time_type": "hYear",
+        "sharpe": "2.125915701861",
+        "max_down": "5.1455899389395"
+      },
+      {
+        "time_type": "oYear",
+        "sharpe": "0.466460782335",
+        "max_down": "11.834455055566"
+      },
+      {
+        "time_type": "tYear",
+        "sharpe": "",
+        "max_down": "12.074422057113"
+      }
+    ],
+    "probabilities": [
+      {
+        "time_type": "oMonth",
+        "profits": "0.5591"
+      },
+      {
+        "time_type": "tMonth",
+        "profits": "0.6720"
+      },
+      {
+        "time_type": "hYear",
+        "profits": "0.7417"
+      },
+      {
+        "time_type": "oYear",
+        "profits": "0.8401"
+      },
+      {
+        "time_type": "twoYear",
+        "profits": "1.0000"
+      },
+      {
+        "time_type": "tYear",
+        "profits": null
+      }
+    ]
+  },
+  "financials_latest": {
+    "report_end_date": "2026-09-30",
+    "asset_nav": 2978081021.8,
+    "share_nav": 1.0796,
+    "current_profit": 211828577.22
+  },
+  "valuation_indicator_note": {
+    "indicator": "track_index_pe_ttm_five_year_percentile",
+    "observations": 894,
+    "min": 0,
+    "max": 100,
+    "latest": 0.11,
+    "adopted": false,
+    "note": "同花顺 fund 指标序列在 2026-12 出现 99.89→0.00→0.11 的异常跳变，口径不稳定，不用于 valuation_snapshot 分位；930955 估值另用中证指数官方 factsheet（PE/PB/股息率，无历史分位，pending_data）。"
+  },
+  "as_of": "2026-12-31",
+  "fetched_at": "2027-01-01T15:16:05+08:00",
+  "sources": [
+    "同花顺 fund MCP (/mcp/fund)：get_fund_profile_detail / get_fund_performance_nav / get_fund_performance_returns / get_fund_performance_drawdowns / get_fund_corporate_actions_dividends / get_fund_performance_nav_snapshot / get_fund_performance_indicators_historical / get_fund_portfolio_holdings / get_fund_portfolio_asset_allocation / get_fund_diagnostics_detail / get_fund_financials_indicators",
+    "天天基金 F10 费率页：https://fundf10.eastmoney.com/jjfl_021550.html",
+    "天天基金 021550 页面：https://fund.eastmoney.com/021550.html"
+  ],
+  "notes": [
+    "场外联接基金（ETF 联接）：T+1 确认份额；赎回确认 T+1，赎回到账时间以销售机构为准（通常 T+1~T+3 或更长）。",
+    "021550 成立 2024-07-19，历史仅约 2.45 年；10 年长窗口不能使用其净值，需明确标注为短历史验证。",
+    "021550 跟踪 930955.CSI 中证红利低波动100；512890 跟踪 H30269 中证红利低波动，两者不是同一指数。",
+    "场外基金无场内折溢价/换手率，ETF 折溢价/流动性筛选规则不适用；基金池使用场外联接专属通道。"
+  ],
+  "raw_mcp": {
+    "profile": {
+      "request_id": "4a4e3130876243d48e3a0e2507b947c6",
+      "data": {
+        "item": [
+          {
+            "fund_name": "低波动A",
+            "estab_date": 1721318400000,
+            "company_id": "00010223",
+            "trade_rule": [
+              {
+                "title": "买入提交",
+                "time_ms": 1798732800000,
+                "display_time": "今日15点后"
+              },
+              {
+                "title": "确认份额",
+                "time_ms": 1798992000000,
+                "display_time": "01-04(星期一)"
+              },
+              {
+                "title": "查询收益",
+                "time_ms": 1799078400000,
+                "display_time": "01-05(星期二)"
+              }
+            ],
+            "manager_name": "杨振建",
+            "manager_info": [
+              {
+                "tenure_return_pct": 26.09,
+                "tenure_days": 896,
+                "start_date_ms": 1721318400000,
+                "manager_name": "杨振建",
+                "manager_id": "T141064500"
+              }
+            ],
+            "rate_info": [
+              {
+                "charge_mode": "front",
+                "condition": "100万元以下",
+                "standard_rate": "1.00%",
+                "discounted_rate": "0.10%",
+                "rate_type": "purchase"
+              },
+              {
+                "charge_mode": "front",
+                "condition": "100万元(包含)-500万元",
+                "standard_rate": "0.80%",
+                "discounted_rate": "0.08%",
+                "rate_type": "purchase"
+              },
+              {
+                "charge_mode": "front",
+                "condition": "500万元以上(包含)",
+                "standard_rate": "1000元/笔",
+                "discounted_rate": "1000元/笔",
+                "rate_type": "purchase"
+              },
+              {
+                "standard_rate": "1.50%",
+                "charge_mode": "default",
+                "condition": "7天以下",
+                "rate_type": "redemption"
+              },
+              {
+                "standard_rate": "0.00%",
+                "charge_mode": "default",
+                "condition": "7天以上(包含)",
+                "rate_type": "redemption"
+              },
+              {
+                "charge_mode": "front",
+                "condition": "100万元以下",
+                "standard_rate": "1.00%",
+                "discounted_rate": "0.10%",
+                "rate_type": "recurring_investment"
+              },
+              {
+                "charge_mode": "front",
+                "condition": "100万元(包含)-500万元",
+                "standard_rate": "0.80%",
+                "discounted_rate": "0.08%",
+                "rate_type": "recurring_investment"
+              },
+              {
+                "charge_mode": "front",
+                "condition": "500万元以上(包含)",
+                "standard_rate": "1000元/笔",
+                "discounted_rate": "1000元/笔",
+                "rate_type": "recurring_investment"
+              },
+              {
+                "charge_mode": "ongoing",
+                "standard_rate": "0.15%",
+                "rate_type": "management"
+              },
+              {
+                "charge_mode": "ongoing",
+                "standard_rate": "0.05%",
+                "rate_type": "custody"
+              }
+            ],
+            "main_index_thscode": "930955.CSI",
+            "thscode": "021550.OF",
+            "main_index_name": "红利低波100",
+            "unit_nav": 1.1467,
+            "mgmt_name": "博时基金管理有限公司",
+            "fund_scale": 2978081021.8,
+            "ticker": "021550"
+          }
+        ],
+        "timestamp": 1798786820539
+      },
+      "message": "success",
+      "code": 0
+    },
+    "returns": {
+      "code": 0,
+      "request_id": "5a7f990af60d41cf9f946e2386d2071a",
+      "message": "success",
+      "data": {
+        "item": [
+          {
+            "return_year": 6.69,
+            "return_week": 1.28,
+            "return_tyear": null,
+            "return_twoyear": 10.78,
+            "return_tmonth": 7.49,
+            "return_nowyear": 6.69,
+            "return_now": 26.08,
+            "return_month": 3.76,
+            "return_hyear": 15.85,
+            "return_fyear": null,
+            "rank_year": 300,
+            "rank_week": 1987,
+            "rank_tyear": 1082,
+            "rank_twoyear": 1359,
+            "rank_total_year": 5659,
+            "rank_total_week": 5659,
+            "rank_total_tyear": 5659,
+            "rank_total_twoyear": 5659,
+            "rank_total_tmonth": 5659,
+            "rank_total_month": 5659,
+            "rank_total_hyear": 5659,
+            "rank_total_fyear": 5659,
+            "rank_tmonth": 201,
+            "rank_month": 609,
+            "rank_hyear": 299,
+            "rank_fyear": 675,
+            "peer_average_year": -14.35249094,
+            "peer_average_week": -0.53641453,
+            "peer_average_tyear": null,
+            "peer_average_twoyear": 7.260983,
+            "peer_average_tmonth": -11.4356922,
+            "peer_average_month": -4.21177972,
+            "peer_average_hyear": -18.24343843,
+            "peer_average_fyear": null
+          }
+        ],
+        "timestamp": 1798787867728
+      }
+    },
+    "drawdowns": {
+      "request_id": "2a20b4606eea4f3da3c914aa2f2cfc78",
+      "data": {
+        "item": [
+          {
+            "fyear": 12.0629,
+            "now": 12.0629,
+            "nowyear": 11.8271,
+            "tyear": 12.0629,
+            "month": 1.9376,
+            "week": 0.3736,
+            "thscode": "021550.OF",
+            "tmonth": 2.6687,
+            "hyear": 5.1506,
+            "year": 11.8271,
+            "twoyear": 12.0629,
+            "ticker": "021550"
+          }
+        ],
+        "timestamp": 1798787867859
+      },
+      "message": "success",
+      "code": 0
+    },
+    "dividends": {
+      "request_id": "82d2595ce93d446ba53037157f53c95d",
+      "data": {
+        "dividend_total": 0.1068,
+        "item": [
+          {
+            "reinvestment_date_ms": 1796745600000,
+            "profit_base_date_ms": 1795968000000,
+            "in_dividend_date_ms": null,
+            "per_ten_cash_before_tax": 0.136,
+            "per_ten_cash_after_tax": 0.136,
+            "progress": "2",
+            "publish_date_ms": 1796313600000,
+            "registration_date_ms": 1796659200000,
+            "ex_dividend_date_ms": 1796659200000,
+            "payment_date_ms": 1796832000000
+          },
+          {
+            "reinvestment_date_ms": 1788883200000,
+            "profit_base_date_ms": 1788105600000,
+            "in_dividend_date_ms": null,
+            "per_ten_cash_before_tax": 0.119,
+            "per_ten_cash_after_tax": 0.119,
+            "progress": "2",
+            "publish_date_ms": 1788451200000,
+            "registration_date_ms": 1788796800000,
+            "ex_dividend_date_ms": 1788796800000,
+            "payment_date_ms": 1788969600000
+          },
+          {
+            "reinvestment_date_ms": 1780934400000,
+            "profit_base_date_ms": 1779984000000,
+            "in_dividend_date_ms": null,
+            "per_ten_cash_before_tax": 0.133,
+            "per_ten_cash_after_tax": 0.133,
+            "progress": "2",
+            "publish_date_ms": 1780502400000,
+            "registration_date_ms": 1780848000000,
+            "ex_dividend_date_ms": 1780848000000,
+            "payment_date_ms": 1781020800000
+          },
+          {
+            "reinvestment_date_ms": 1773158400000,
+            "profit_base_date_ms": 1772121600000,
+            "in_dividend_date_ms": null,
+            "per_ten_cash_before_tax": 0.14,
+            "per_ten_cash_after_tax": 0.14,
+            "progress": "2",
+            "publish_date_ms": 1772726400000,
+            "registration_date_ms": 1773072000000,
+            "ex_dividend_date_ms": 1773072000000,
+            "payment_date_ms": 1773244800000
+          },
+          {
+            "reinvestment_date_ms": 1765209600000,
+            "profit_base_date_ms": 1764259200000,
+            "in_dividend_date_ms": null,
+            "per_ten_cash_before_tax": 0.139,
+            "per_ten_cash_after_tax": 0.139,
+            "progress": "2",
+            "publish_date_ms": 1764777600000,
+            "registration_date_ms": 1765123200000,
+            "ex_dividend_date_ms": 1765123200000,
+            "payment_date_ms": 1765296000000
+          },
+          {
+            "reinvestment_date_ms": 1757433600000,
+            "profit_base_date_ms": 1756396800000,
+            "in_dividend_date_ms": null,
+            "per_ten_cash_before_tax": 0.131,
+            "per_ten_cash_after_tax": 0.131,
+            "progress": "2",
+            "publish_date_ms": 1757088000000,
+            "registration_date_ms": 1757347200000,
+            "ex_dividend_date_ms": 1757347200000,
+            "payment_date_ms": 1757520000000
+          },
+          {
+            "reinvestment_date_ms": 1750089600000,
+            "profit_base_date_ms": 1748534400000,
+            "in_dividend_date_ms": null,
+            "per_ten_cash_before_tax": 0.137,
+            "per_ten_cash_after_tax": 0.137,
+            "progress": "2",
+            "publish_date_ms": 1749657600000,
+            "registration_date_ms": 1750003200000,
+            "ex_dividend_date_ms": 1750003200000,
+            "payment_date_ms": 1750176000000
+          },
+          {
+            "reinvestment_date_ms": 1741708800000,
+            "profit_base_date_ms": 1740672000000,
+            "in_dividend_date_ms": null,
+            "per_ten_cash_before_tax": 0.133,
+            "per_ten_cash_after_tax": 0.133,
+            "progress": "2",
+            "publish_date_ms": 1741276800000,
+            "registration_date_ms": 1741622400000,
+            "ex_dividend_date_ms": 1741622400000,
+            "payment_date_ms": 1741795200000
+          }
+        ],
+        "timestamp": 1798787867958,
+        "dividend_count": 8
+      },
+      "message": "success",
+      "code": 0
+    },
+    "nav_snapshot": {
+      "code": 0,
+      "message": "success",
+      "data": {
+        "item": [
+          {
+            "thscode": "021550.OF",
+            "unit_nav": 1.1467,
+            "adj_nav": 1.2608,
+            "nav_date": 1798646400000,
+            "chg_pct": -0.37,
+            "chg_pct_date": 1798646400000
+          }
+        ]
+      },
+      "request_id": "c464d945285b45a5964d068a15956008"
+    },
+    "diagnostics": {
+      "code": 0,
+      "request_id": "63a4216055a9487e959aab64670c0bbc",
+      "message": "success",
+      "data": {
+        "item": [
+          {
+            "resilience": [
+              {
+                "time_type": "hYear",
+                "sharpe": "2.125915701861",
+                "max_down": "5.1455899389395"
+              },
+              {
+                "time_type": "oYear",
+                "sharpe": "0.466460782335",
+                "max_down": "11.834455055566"
+              },
+              {
+                "time_type": "tYear",
+                "sharpe": "",
+                "max_down": "12.074422057113"
+              }
+            ],
+            "peer_code": "000300.SH",
+            "dimensions": [
+              {
+                "anti_risk_score": "79",
+                "fundamentals_score": null,
+                "company_score": "89",
+                "year": "1",
+                "integrate_score": "100",
+                "manager_score": "93",
+                "performance_capability_score": "93"
+              },
+              {
+                "anti_risk_score": null,
+                "fundamentals_score": null,
+                "company_score": "90",
+                "year": "3",
+                "integrate_score": null,
+                "manager_score": "86",
+                "performance_capability_score": null
+              },
+              {
+                "anti_risk_score": null,
+                "fundamentals_score": null,
+                "company_score": "89",
+                "year": "5",
+                "integrate_score": null,
+                "manager_score": "90",
+                "performance_capability_score": null
+              },
+              {
+                "anti_risk_score": null,
+                "fundamentals_score": null,
+                "company_score": null,
+                "year": null,
+                "integrate_score": null,
+                "manager_score": "90",
+                "performance_capability_score": null
+              }
+            ],
+            "thscode": "021550.OF",
+            "peer_resilience": [
+              {
+                "time_type": "hYear",
+                "sharpe": "-2.3949443845315",
+                "max_down": "21.713260193008"
+              },
+              {
+                "time_type": "oYear",
+                "sharpe": "-0.96617684655388",
+                "max_down": "22.954566377626"
+              },
+              {
+                "time_type": "tYear",
+                "sharpe": "0.19947921540951",
+                "max_down": "22.954566377626"
+              }
+            ],
+            "ranges": [
+              {
+                "time_type": "oMonth",
+                "profits": "0.0029"
+              },
+              {
+                "time_type": "tMonth",
+                "profits": "0.0120"
+              },
+              {
+                "time_type": "hYear",
+                "profits": "0.0285"
+              },
+              {
+                "time_type": "oYear",
+                "profits": "0.0829"
+              },
+              {
+                "time_type": "twoYear",
+                "profits": "0.1859"
+              },
+              {
+                "time_type": "tYear",
+                "profits": null
+              }
+            ],
+            "ticker": "021550",
+            "fund_type": "282001002",
+            "peer_dimensions": [
+              {
+                "anti_risk_score": "50",
+                "fundamentals_score": "45",
+                "company_score": "66",
+                "year": "1",
+                "integrate_score": null,
+                "manager_score": "85",
+                "performance_capability_score": "50"
+              },
+              {
+                "anti_risk_score": "50",
+                "fundamentals_score": "45",
+                "company_score": "67",
+                "year": "3",
+                "integrate_score": null,
+                "manager_score": "79",
+                "performance_capability_score": "50"
+              },
+              {
+                "anti_risk_score": "50",
+                "fundamentals_score": "42",
+                "company_score": "65",
+                "year": "5",
+                "integrate_score": null,
+                "manager_score": "85",
+                "performance_capability_score": "50"
+              }
+            ],
+            "probabilities": [
+              {
+                "time_type": "oMonth",
+                "profits": "0.5591"
+              },
+              {
+                "time_type": "tMonth",
+                "profits": "0.6720"
+              },
+              {
+                "time_type": "hYear",
+                "profits": "0.7417"
+              },
+              {
+                "time_type": "oYear",
+                "profits": "0.8401"
+              },
+              {
+                "time_type": "twoYear",
+                "profits": "1.0000"
+              },
+              {
+                "time_type": "tYear",
+                "profits": null
+              }
+            ]
+          }
+        ],
+        "timestamp": 1798787868168
+      }
+    },
+    "holdings": {
+      "request_id": "1063506ffb9442918fbbae9a0da21d8c",
+      "data": {
+        "total_stock_ratio_pct": 0,
+        "total_fund_ratio_pct": 94.53,
+        "timestamp": 0,
+        "item": [
+          {
+            "asset_type": "stock",
+            "modify_time_ms": 1793203200000,
+            "stock_name": "南方乳业",
+            "publish_date_ms": 1793030400000,
+            "end_date_ms": 1790697600000,
+            "hold_ratio": 0,
+            "position_count": 400,
+            "position_capital": 5684,
+            "thscode": "920196.BJ",
+            "security_market_value_rate_pct": 0.62066,
+            "period_increase_rate_pct": null,
+            "investment_rank": 1,
+            "start_date_ms": 1782835200000,
+            "ticker": "920196"
+          },
+          {
+            "asset_type": "stock",
+            "modify_time_ms": 1793203200000,
+            "stock_name": "莫森泰克",
+            "publish_date_ms": 1793030400000,
+            "end_date_ms": 1790697600000,
+            "hold_ratio": 0,
+            "position_count": 200,
+            "position_capital": 3474,
+            "thscode": "920162.BJ",
+            "security_market_value_rate_pct": 0.37934,
+            "period_increase_rate_pct": null,
+            "investment_rank": 2,
+            "start_date_ms": 1782835200000,
+            "ticker": "920162"
+          },
+          {
+            "asset_type": "fund",
+            "modify_time_ms": 1793030400000,
+            "stock_name": "博时中证红利低波100ETF",
+            "publish_date_ms": 1793030400000,
+            "end_date_ms": 1790697600000,
+            "hold_ratio": 94.53,
+            "position_count": null,
+            "position_capital": 3039882155.49,
+            "thscode": "159307.SZ",
+            "security_market_value_rate_pct": null,
+            "period_increase_rate_pct": 0.33,
+            "investment_rank": 1,
+            "start_date_ms": 1782835200000,
+            "ticker": "159307"
+          }
+        ],
+        "stock_ratio_pct": 0
+      },
+      "message": "success",
+      "code": 0
+    },
+    "allocation": {
+      "code": 0,
+      "request_id": "30d516a64c024bd78dcc70665778af8f",
+      "message": "success",
+      "data": {
+        "item": [
+          {
+            "other_ratio_pct": 0.44,
+            "report_date_ms": null,
+            "stock_ratio_pct": 0,
+            "bond_ratio_pct": 0,
+            "deposit_ratio_pct": 6.31
+          },
+          {
+            "other_ratio_pct": 0.85,
+            "report_date_ms": null,
+            "stock_ratio_pct": 0,
+            "bond_ratio_pct": 0,
+            "deposit_ratio_pct": 6.07
+          },
+          {
+            "other_ratio_pct": 0.6,
+            "report_date_ms": null,
+            "stock_ratio_pct": 0,
+            "bond_ratio_pct": 0,
+            "deposit_ratio_pct": 5.62
+          },
+          {
+            "other_ratio_pct": 0.52,
+            "report_date_ms": null,
+            "stock_ratio_pct": 0,
+            "bond_ratio_pct": 3.99,
+            "deposit_ratio_pct": 2.4
+          },
+          {
+            "other_ratio_pct": 0.41,
+            "report_date_ms": null,
+            "stock_ratio_pct": 0,
+            "bond_ratio_pct": 3.38,
+            "deposit_ratio_pct": 2.31
+          }
+        ],
+        "timestamp": 1798787868403
+      }
+    },
+    "financials_first_item": {
+      "start_date_ms": 1782835200000,
+      "end_date_ms": 1790697600000,
+      "publish_date_ms": 1793030400000,
+      "distribution_profit": 0,
+      "current_profit": 211828577.22,
+      "current_income": 28548408.23,
+      "distribution_share_profit": 0,
+      "average_nav_profit_margin": 0,
+      "average_share_current_profit": 0.0788,
+      "share_nav": 1.0796,
+      "sum_nav_rate": 0,
+      "asset_nav": 2978081021.8,
+      "sum_share_nav": 0,
+      "nav_rate": 0
+    }
+  }
+}
