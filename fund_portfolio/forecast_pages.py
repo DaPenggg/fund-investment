@@ -21,6 +21,12 @@ from typing import Any, Mapping, Sequence
 
 from .forecast import DISCLAIMER, build_forecast, load_forward_assumptions
 from .history_cycle import build_cycle_analysis, render_cycle_section_html
+from .hithink import (
+    build_data_sources,
+    load_market_snapshot,
+    load_valuation_snapshot,
+    render_hithink_section_html,
+)
 from .model_portfolios import load_model_library
 from .preference import (
     CONDITIONAL_NOTE,
@@ -221,6 +227,9 @@ def build_forecast_payload(
         },
         "risk_notes": list(assumptions.get("risk_notes", [])),
         "methodology": assumptions.get("methodology"),
+        "hithink_market": load_market_snapshot(),
+        "hithink_valuation": load_valuation_snapshot(),
+        "data_sources": build_data_sources(),
         "disclaimer": f"{assumptions.get('disclaimer', '')} {DISCLAIMER}".strip(),
     }
 
@@ -683,6 +692,11 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
 def render_forecast_page(payload: Mapping[str, Any]) -> str:
     """渲染独立静态页面 forecast.html。"""
     section = render_forecast_section_html(payload)
+    hithink_section = render_hithink_section_html(
+        payload.get("hithink_market") if isinstance(payload.get("hithink_market"), Mapping) else None,
+        payload.get("hithink_valuation") if isinstance(payload.get("hithink_valuation"), Mapping) else None,
+        payload.get("data_sources") if isinstance(payload.get("data_sources"), Mapping) else None,
+    )
     body = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -724,6 +738,13 @@ tr:last-child td {{ border-bottom:none; }}
 .muted {{ color:var(--muted); }}
 .small {{ font-size:11.5px; }}
 .disclaimer {{ color:var(--muted); font-size:11.5px; margin-top:16px; border-top:1px dashed var(--border); padding-top:10px; }}
+.inline-note {{ border-radius:12px; padding:10px 14px; margin:12px 0 14px; background:var(--warn-bg); color:var(--warn); font-size:12.5px; line-height:1.65; }}
+.hithink-section {{ margin-top:16px; }}
+.hithink-section .hithink-table {{ min-width:1080px; }}
+.hithink-section .hithink-table td.wrap {{ white-space:normal; min-width:170px; font-size:11.5px; color:var(--muted); }}
+.hithink-details {{ margin-top:12px; }}
+.hithink-details summary {{ cursor:pointer; color:var(--muted); font-size:12px; }}
+.hithink-disclaimer {{ white-space:normal; line-height:1.6; }}
 </style>
 </head>
 <body>
@@ -736,6 +757,7 @@ tr:last-child td {{ border-bottom:none; }}
     <a href="rsi-research.html">RSI 调研</a>
   </nav>
   {section}
+  {hithink_section}
 </div>
 </body>
 </html>

@@ -33,6 +33,11 @@ from .screening import (
     run_default_screening,
 )
 from .evolution_dashboard import build_evolution_summary
+from .hithink import (
+    build_data_sources,
+    load_market_snapshot,
+    load_valuation_snapshot,
+)
 from .templates import render_dashboard_html
 
 DEFAULT_RISK_FREE_RATE = 0.02
@@ -306,6 +311,9 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     initial_data["valuation"] = evaluate_valuation()
                 except ValueError as exc:
                     initial_data["valuation"] = {"error": str(exc)}
+                initial_data["hithink_market"] = load_market_snapshot()
+                initial_data["hithink_valuation"] = load_valuation_snapshot()
+                initial_data["data_sources"] = build_data_sources()
                 html = render_dashboard_html(initial_data)
                 self._send_bytes(
                     HTTPStatus.OK, html.encode("utf-8"), "text/html; charset=utf-8"
@@ -369,6 +377,18 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
 
             if path == "/api/valuation":
                 self._send_json(HTTPStatus.OK, evaluate_valuation())
+                return
+
+            if path == "/api/hithink":
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "provider": "hithink-finance-a-share",
+                        "market": load_market_snapshot(),
+                        "valuation": load_valuation_snapshot(),
+                        "data_sources": build_data_sources(),
+                    },
+                )
                 return
 
             if path == "/api/models":

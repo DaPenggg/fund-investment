@@ -32,6 +32,12 @@ from fund_portfolio.data import load_nav_csv, load_portfolio
 from fund_portfolio.evolution_dashboard import build_evolution_summary
 from fund_portfolio.forecast_pages import build_forecast_payload, render_forecast_section_html, write_forecast_pages
 from fund_portfolio.history_cycle import build_cycle_analysis, render_cycle_section_html
+from fund_portfolio.hithink import (
+    build_data_sources,
+    load_market_snapshot,
+    load_valuation_snapshot,
+    render_hithink_section_html,
+)
 from fund_portfolio.model_portfolios import export_model_portfolio, load_model_library
 from fund_portfolio.models import Fund, Portfolio
 from fund_portfolio.screening import (
@@ -51,8 +57,10 @@ from fund_portfolio.valuation import evaluate_valuation
 from fund_portfolio.web import build_dashboard_data
 
 DATA_AS_OF_NOTE = (
-    "真实数据来源：天天基金/东方财富 · 截至 2026-12-31 · 仅研究演示，不构成投资建议；"
-    "历史业绩不代表未来。行情与筛选基于真实指数基金复权净值与元数据（跟踪误差辅助使用腾讯行情/基准指数）。"
+    "真实数据来源：天天基金/东方财富（10 年复权净值与元数据，截至 2026-12-31/30）"
+    " + 蛋卷基金公开 API（指数 PE/PB/历史分位，截至 2026-12-31/30）"
+    " + 同花顺 MCP（A 股行情/个股估值样例；当前不支持 ETF/指数行情与指数估值分位，页面如实显示 N/A）；"
+    "仅研究演示，不构成投资建议；历史业绩不代表未来。"
 )
 
 SITE_CSS = """
@@ -131,6 +139,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .doc table { margin: 12px 0; border: 1px solid var(--border); border-radius: 10px; }
 .doc a { word-break: break-word; }
 .doc-footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
+.hithink-section .hithink-table { min-width: 1080px; }
+.hithink-section .hithink-table td.wrap { white-space: normal; min-width: 170px; font-size: 11.5px; color: var(--muted); }
+.hithink-note { line-height: 1.65; }
+.hithink-details { margin-top: 12px; }
+.hithink-details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.hithink-disclaimer { white-space: normal; line-height: 1.6; }
 @media (max-width: 640px) {
   .site-hero { padding: 20px; }
   .site-hero h1 { font-size: 22px; }
@@ -395,6 +409,9 @@ def build_site_data() -> dict[str, Any]:
     static_data["screening"] = screen_result
     static_data["evolution"] = evolution
     static_data["valuation"] = evaluate_valuation()
+    static_data["hithink_market"] = load_market_snapshot()
+    static_data["hithink_valuation"] = load_valuation_snapshot()
+    static_data["data_sources"] = build_data_sources()
     static_data["preference_note"] = PREFERENCE_NOTE
     static_data["conditional_note"] = CONDITIONAL_NOTE
     try:
@@ -574,6 +591,11 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         cycle_section = render_cycle_section_html(bundle.get("cycle_analysis") or {})
     except Exception:
         cycle_section = ""
+    hithink_section = render_hithink_section_html(
+        (bundle.get("static_data") or {}).get("hithink_market"),
+        (bundle.get("static_data") or {}).get("hithink_valuation"),
+        (bundle.get("static_data") or {}).get("data_sources"),
+    )
     body = f"""
 <main class="site-wrap">
   <section class="site-hero">
@@ -646,7 +668,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   <div class="card">
     <p>{html.escape(PREFERENCE_NOTE)}</p>
     <p>{html.escape(CONDITIONAL_NOTE)}</p>
-    <p class="doc-footer">当前估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(str(valuation_meta.get("source") or "-"))}<br>{html.escape(str(valuation_meta.get("percentile_convention") or ""))}</p>
+    <p class="doc-footer">当前指数估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(str(valuation_meta.get("source") or "-"))}<br>{html.escape(str(valuation_meta.get("percentile_convention") or ""))}<br>数据源状态：同花顺 MCP（行情/个股估值）+ 蛋卷 API（指数估值分位）+ 天天基金（历史净值）；指数估值来自蛋卷API，同花顺MCP仅用于行情/个股估值。</p>
     <div class="note">真实估值数据核实：上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，均处于高估区间（≥70%）；10 年预测已计入估值均值回归拖累，新增资金可分批/降低红利追高比例，等待回归（不擅自改 5 套模型目标权重）。创业板指 399006 综合分位 9.1% 低估→条件卫星已触发 10%；科创50 000688 综合分位 43.6% 中性→未触发 5% 转入货币。美股 NDX 46.7%、SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），base/mean_reversion/undervalued 三情景下美股预期收益一致。黄金 518880 无 PE/PB，仅作 10a/10c 各 5% 小仓位避险卫星，不编造估值。</div>
     <div class="table-wrap">
       <table>
@@ -664,6 +686,8 @@ def build_index_html(bundle: dict[str, Any]) -> str:
       </table>
     </div>
   </div>
+
+  {hithink_section}
 
   <h2 class="section-title">10 年周期视角（2016-01 ~ 2026-12 真实复权净值）</h2>
   {cycle_section}

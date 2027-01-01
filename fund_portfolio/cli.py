@@ -294,6 +294,22 @@ def build_parser() -> argparse.ArgumentParser:
     valuation.add_argument("--write", action="store_true", help="把手动覆盖写入 valuation_config.json 的 manual_overrides")
     valuation.add_argument("--json", action="store_true", help="输出机器可读 JSON")
 
+    refresh_market = subparsers.add_parser(
+        "refresh-market",
+        help="刷新市场行情/估值快照（provider=hithink：同花顺 MCP）",
+        description="从同花顺 MCP 刷新真实行情/个股估值快照；API key 只从环境变量 HITHINK_FINANCE_API_KEY 读取（可选 --key-file 本机私有文件，不写入仓库）。",
+    )
+    refresh_market.add_argument("--provider", default="hithink", choices=["hithink"], help="数据源 provider，默认 hithink")
+    refresh_market.add_argument("--endpoint", default=None, help="同花顺 MCP endpoint，可配置")
+    refresh_market.add_argument("--key-file", default=None, help="本机私有 key 文件（默认不指向仓库）")
+    refresh_market.add_argument("--timeout", type=float, default=30.0, help="HTTP 超时秒数，默认 30")
+    refresh_market.add_argument("--retries", type=int, default=2, help="重试次数，默认 2")
+    refresh_market.add_argument("--market-out", default=None, help="行情快照输出路径（默认 data/hithink_market_snapshot.json）")
+    refresh_market.add_argument("--valuation-out", default=None, help="个股估值快照输出路径（默认 data/hithink_valuation_snapshot.json）")
+    refresh_market.add_argument("--skip-market", action="store_true", help="跳过行情快照")
+    refresh_market.add_argument("--skip-valuation", action="store_true", help="跳过个股估值快照")
+    refresh_market.add_argument("--json", action="store_true", help="输出机器可读摘要（不含 key）")
+
     return parser
 
 
@@ -320,6 +336,53 @@ def main(argv: Sequence[str] | None = None) -> int:
         return handle_forecast_command(args)
     if args.command == "plan":
         return handle_plan_command(args)
+    if args.command == "refresh-market":
+        from .hithink import HithinkError, refresh_snapshots, redact_secret
+        try:
+            result = refresh_snapshots(
+                key_file=args.key_file,
+                endpoint=args.endpoint,
+                timeout=args.timeout,
+                retries=args.retries,
+                market_out=args.market_out,
+                valuation_out=args.valuation_out,
+                include_valuation=not args.skip_valuation,
+                market=not args.skip_market,
+            )
+        except HithinkError as exc:
+            print(f"错误: {exc}", file=sys.stderr)
+            return 2
+        except Exception as exc:  # noqa: BLE001
+            print(f"错误: {redact_secret(exc)}", file=sys.stderr)
+            return 1
+        market = result.get("market")
+        valuation = result.get("valuation")
+        summary: dict[str, Any] = {"provider": args.provider, "endpoint": result.get("endpoint")}
+        if market is not None:
+            summary["market"] = {
+                "path": args.market_out or "data/hithink_market_snapshot.json",
+                "as_of": market.get("as_of"),
+                "fetched_at": market.get("fetched_at"),
+                "summary": market.get("summary"),
+            }
+        if valuation is not None:
+            summary["valuation"] = {
+                "path": args.valuation_out or "data/hithink_valuation_snapshot.json",
+                "as_of": valuation.get("as_of"),
+                "scope": valuation.get("scope"),
+                "items": len(valuation.get("items") or []),
+                "index_valuation_supported": valuation.get("index_valuation_supported"),
+            }
+        if args.json:
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
+        else:
+            print(f"同花顺 MCP 刷新完成: {result.get('endpoint')}")
+            if market is not None:
+                s = market.get("summary") or {}
+                print(f"  行情快照: as_of={market.get('as_of')} 可用 {s.get('available')}/{s.get('total')}（无数据如实 N/A）")
+            if valuation is not None:
+                print(f"  个股估值快照: as_of={valuation.get('as_of')} 个股 {len(valuation.get('items') or [])} 只；指数估值支持={valuation.get('index_valuation_supported')}（指数估值用蛋卷 API）")
+        return 0
     if args.command == "valuation":
         try:
             manual_overrides: dict[str, dict[str, Any]] = {}

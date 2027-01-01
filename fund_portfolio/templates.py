@@ -445,6 +445,13 @@ td.num { font-variant-numeric: tabular-nums; }
 .pool-toggle input { accent-color: var(--accent); width: 14px; height: 14px; }
 .inline-note { border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 12px; background: var(--info-bg); color: var(--info); }
 .inline-note.error { background: var(--negative-bg); color: var(--negative); }
+.hithink-section .hithink-table { min-width: 1080px; }
+.hithink-section .hithink-table td.wrap { white-space: normal; min-width: 170px; font-size: 11.5px; color: var(--muted); }
+.hithink-note { line-height: 1.65; }
+.hithink-details { margin-top: 12px; }
+.hithink-details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.hithink-disclaimer { white-space: normal; line-height: 1.6; margin: 10px 0 6px; }
+.small { font-size: 11.5px; }
 .screen-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .screen-cat-block { margin-top: 14px; }
 .screen-cat-block:first-child { margin-top: 0; }
@@ -704,6 +711,7 @@ td.num { font-variant-numeric: tabular-nums; }
       <div id="models-grid" class="models-grid"></div>
       <div id="model-disclaimer" class="model-disclaimer"></div>
     </section>
+    __HITHINK_SECTION__
   </div>
 
   <div class="tab-panel" id="panel-trend" data-tab-panel="trend" role="tabpanel" aria-labelledby="tab-btn-trend" tabindex="0" hidden>
@@ -2724,5 +2732,23 @@ def render_dashboard_html(
             + evolution_payload
             + "; window.__MODEL_DASHBOARDS__ = null;</script>"
         )
-    html = HTML_TEMPLATE.replace("__INITIAL_DATA_JSON__", payload)
+    from .hithink import (
+        build_data_sources,
+        load_market_snapshot,
+        load_valuation_snapshot,
+        render_hithink_section_html,
+    )
+
+    market = initial_data.get("hithink_market")
+    if not isinstance(market, dict) or not market:
+        market = load_market_snapshot()
+    hithink_val = initial_data.get("hithink_valuation")
+    if not isinstance(hithink_val, dict) or not hithink_val:
+        hithink_val = load_valuation_snapshot()
+    sources = initial_data.get("data_sources")
+    if not isinstance(sources, dict) or not sources:
+        sources = build_data_sources()
+    hithink_html = render_hithink_section_html(market, hithink_val, sources)
+    html = HTML_TEMPLATE.replace("__HITHINK_SECTION__", hithink_html)
+    html = html.replace("__INITIAL_DATA_JSON__", payload)
     return html.replace("__STATIC_BOOTSTRAP__", bootstrap)

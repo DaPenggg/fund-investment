@@ -2,7 +2,7 @@
 
 面向个人投资者的**纯指数基金组合构建与研究工具**：覆盖「资产配置 → 指数基金筛选/基金池 → 组合分析与再平衡 → 前瞻预测（1/3/5/10 年）/估值周期/目标规划 → 可审计的自我进化研究」；全部使用 **Python 3.10 标准库**，本地离线可运行。
 
-> **数据来源与声明**：真实数据来自天天基金/东方财富（指数基金复权净值与元数据；跟踪误差辅助使用腾讯行情/基准指数）与蛋卷基金公开指数估值 API（真实 PE/PB/历史分位）；截至 **2026-12-31**（部分美股估值/净值截至 2026-12-30）；仅研究演示，不构成投资建议；历史业绩不代表未来。
+> **数据来源与声明**：真实数据来自天天基金/东方财富（指数基金复权净值与元数据；截至 **2026-12-31**，部分美股净值截至 2026-12-30）、蛋卷基金公开指数估值 API（真实指数 PE/PB/历史分位，截至 2026-12-31/30）与同花顺 MCP（`hithink-finance-a-share`，A 股个股行情/个股估值样例；经真实探测目前不支持 ETF/指数行情与指数估值分位，19 只基金行情如实显示 N/A）。**指数估值来自蛋卷 API，同花顺 MCP 仅用于行情/个股估值**；仅研究演示，不构成投资建议；历史业绩不代表未来。详见 [docs/data-sources.md](docs/data-sources.md)。
 >
 > **用户偏好范围**：A股只认可**红利指数**与「**低估时的创业板/科创50**」；不配置沪深300/中证500/中证1000/中证A500/上证50等A股宽基；美股只认可**纳斯达克100 与 标普500**；防守仓位保留**债券指数与货币指数**；**黄金 518880 仅作为 10a/10c 各 5% 的小仓位避险卫星（不加入 6a/8a/10d，不重仓、不追高）**；不配置主动股票/混合基金。
 
@@ -47,6 +47,15 @@ python3 scripts/build_pages.py --out site_dist
    - `data/model_portfolios.json` 新增每模型 `current_forecast`（当前估值下 10 年预期中位、p5~p95、P(≥目标档位)、10 年末低于本金概率、预期波动、最大回撤 p50/p95、`summary_text`）与 `backtest_10y`（10 年真实回测年化/波动/最大回撤），并同步 `expected_annual_return` / `expected_annual_return_range` / `expected_volatility` / `expected_max_drawdown`，移除过时的静态区间；由 `scripts/update_model_forecasts.py` 自动生成，`python3 scripts/update_model_forecasts.py --check` 校验。
    - 本地仪表盘 / 静态 `dashboard.html` / `index.html` / `forecast.html` / README / docs 全部统一展示：**目标档位（6%/8%/10%，命名/目标非承诺）+ 当前估值 10 年中位与 p5~p95 + P(≥目标档位) + 10 年末低于本金概率 + 10 年真实回测年化/波动/回撤**，并写明「目标档位是命名/目标而非承诺，当前估值下更可能落在 X% 附近；仅顺风/低估情景下才接近目标」。测试断言 `model_portfolios.current_forecast` 与重新计算的 forecast 一致，且页面包含上述信息。
 
+## 同花顺 MCP 数据源接入（真实探测）
+
+- **真实探测结论（2027-01-01）**：
+  - `get_a_share_prices_snapshot`：A 股个股可用（如 `600519.SH` 返回现价/昨收/涨跌幅/成交量/成交额/时间戳）；代码后缀须为 `.SH/.SZ`。19 只基金（含 QDII 513100/513300/159941/513500 与黄金 518880）逐只真实调用均返回 `Target not found`，因此 `data/hithink_market_snapshot.json` 中 19 只全部如实 `N/A`、`status=not_found`，不编造。
+  - `get_a_share_valuations_snapshot`：支持 A 股个股（PE/PB/PS/PCF，如 600519.SH 贵州茅台 `pe_ttm=23.86/pb_mrq=7.23`、000001.SZ 平安银行等 4 只真实样例）；指数代码 `000922.SH/000015.SH/399006.SZ/000688.SH/000300.SH` 返回 `Target not found`、`H30269` 返回 `Invalid thscode`，**不支持指数 PE/PB/分位**。因此新增 `data/hithink_valuation_snapshot.json` 存真实个股样例与指数探测，`data/valuation_snapshot.json` 继续使用蛋卷指数估值（`as_of=2026-12-31`）。
+  - `get_a_share_prices_historical`：A 股个股后复权 K 线可用（600519.SH 成功）；A 股 ETF（510880.SH/518880.SH）返回 `Unknown thscode`，无法与天天基金 ETF 净值做直接数值对比；差异口径（场内价格 vs 复权净值、折溢价/QDII 滞后、后复权 vs 分红再投资净值）已记录在 docs/data-sources.md。
+- **客户端与刷新**：`fund_portfolio/hithink.py`（标准库 Streamable HTTP MCP：initialize + notifications/initialized + tools/call，解析 JSON/SSE，支持会话、超时/重试/错误处理与 key 脱敏）+ `scripts/refresh_hithink.py` + CLI `python3 -m fund_portfolio refresh-market --provider hithink`；API key 只从本机环境变量 `HITHINK_FINANCE_API_KEY` 读取（可选 `--key-file` 指向仓库外私有文件），缺 key 清晰报错；不打印/写入 header/key，提交前检查仓库无 key 前缀。
+- **页面展示**：本地仪表盘（`#hithink-market-section`）、静态 `dashboard.html`、`index.html`、`forecast.html` 新增「同花顺实时行情 / 数据源」区块：展示 19 只基金现价/昨收/涨跌幅/成交量/成交额/行情时间/来源与 N/A 状态、数据源状态（同花顺 MCP 行情/个股估值 + 蛋卷 API 指数估值分位 + 天天基金历史净值）与免责声明；新增 `GET /api/hithink`。
+
 ## 数据文件
 
 | 文件 | 说明 |
@@ -55,7 +64,9 @@ python3 scripts/build_pages.py --out site_dist
 | `data/fund_universe_nav.csv` | 2022-01-04 ~ 2026-12-31，23,059 行真实复权净值（19 只，含 518880 1,214 行） |
 | `data/fund_universe_nav_10y.csv` | 2016-01-04 ~ 2026-12-31，42,681 行真实复权净值（19 只，各基金实际成立/可得日起） |
 | `data/fetch_report.json` / `data/fetch_report_10y.json` | 抓取诊断：来源、fetched_at、区间、每只基金起止日/行数、失败列表 |
-| `data/valuation_snapshot.json` | 真实估值快照：红利/成长/美股 PE/PB/0-1 综合分位/as_of/来源 URL/原始字段；黄金 not_applicable；缺失 pending_data |
+| `data/valuation_snapshot.json` | 真实指数估值快照（蛋卷 API）：红利/成长/美股 PE/PB/0-1 综合分位/as_of/来源 URL/原始字段；黄金 not_applicable；缺失 pending_data |
+| `data/hithink_market_snapshot.json` | 同花顺 MCP 19 只基金最新行情快照（真实调用；当前 ETF 均 `Target not found` 如实 N/A，含 thscode/价格/成交量额/时间/来源/as_of/延迟提示） |
+| `data/hithink_valuation_snapshot.json` | 同花顺 MCP A 股个股估值真实样例（4 只）+ 指数代码不支持探测记录；明确不用于指数分位 |
 | `data/valuation_config.json` | 低估阈值 0.30、高估展示阈值 0.70、fallback 货币指数、manual_overrides 校验与示例 |
 | `data/forward_assumptions.json` | 10 资产长期假设（含黄金）、估值调整公式/期限敏感度、估值三情景配置、风险提示 |
 | `data/model_portfolios.json` | 5 套模型库（6a/8a/10a/10c/10d；10a/10c 含 5% 黄金） |
@@ -70,6 +81,11 @@ python3 scripts/fetch_eastmoney.py --start 2016-01-01 --end 2026-12-31 \
   --nav-name fund_universe_nav_10y.csv --report-name fetch_report_10y.json \
   --no-trading-day-filter --skip-metadata
 python3 scripts/fetch_valuation.py
+
+# 同花顺 MCP 行情/个股估值快照（key 只从本机环境变量读取，勿写入仓库）
+export HITHINK_FINANCE_API_KEY='<本机 key>'
+python3 -m fund_portfolio refresh-market --provider hithink
+# 或：python3 scripts/refresh_hithink.py
 ```
 
 ## 估值状态与条件卫星
@@ -147,6 +163,7 @@ python3 -m fund_portfolio valuation --set 399006=pending --source manual --write
 - 组合 KPI、配置/类别分布、净值走势、持仓明细、相关性热力图、再平衡面板、分散度提示；
 - 模型组合推荐（5 套，有效权重、真实估值条件状态、黄金 5% 卫星）；
 - 前瞻预测 / 情景与概率（模型、1/3/5/10 年、目标年化，`/api/forecast`）；
+- 同花顺实时行情 / 数据源区块（19 只基金行情、N/A 如实展示、来源标注与免责声明）与数据源状态（同花顺 MCP 行情/个股估值 + 蛋卷 API 指数估值分位 + 天天基金历史净值）；
 - 投资偏好、条件卫星、真实估值与黄金、真实数据结论；10 年周期视角；
 - 选基 / 指数基金池（7 类含黄金）；自我进化（RSI）面板；深色/浅色主题，无外部 CDN/脚本。
 
@@ -158,13 +175,14 @@ python3 -m fund_portfolio valuation --set 399006=pending --source manual --write
 | `GET /api/valuation` | 全部估值指数状态（红利/成长/美股/黄金 not_applicable、阈值、manual_overrides） |
 | `GET /api/forecast?model=10a&years=1,3,5,10&target=0.10&runs=4000&valuation_mode=mean_reversion` | 前瞻预测（10 年、估值三情景、终值/低于本金概率、免责声明） |
 | `GET /api/screen` | 19 只真实指数基金筛选结果（7 类别） |
+| `GET /api/hithink` | 同花顺 MCP 行情快照（19 只基金，无数据如实 N/A）、个股估值样例与数据源状态 |
 | `GET /api/evolution?root=evolution_demo` | 自我进化面板数据（哈希链重算校验） |
 | `GET /api/report?...&download=1` | Markdown 投研报告 |
 
 ## 快速开始与 CLI
 
 ```bash
-python3 -m unittest discover -s tests -v       # 181 项测试全部通过
+python3 -m unittest discover -s tests -v       # 193 项测试全部通过
 
 # 组合分析 / 再平衡 / 报告
 python3 -m fund_portfolio analyze --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --risk-free-rate 0.02
@@ -175,6 +193,7 @@ python3 -m fund_portfolio report --portfolio data/sample_portfolio.json --nav da
 python3 -m fund_portfolio models --target 10
 python3 -m fund_portfolio models --export 10a --pool data/fund_pool.json --out data/models/10a_pool.json
 python3 -m fund_portfolio valuation
+python3 -m fund_portfolio refresh-market --provider hithink   # 需先 export HITHINK_FINANCE_API_KEY；或 python3 scripts/refresh_hithink.py
 python3 -m fund_portfolio screen --nav data/fund_universe_nav.csv --meta data/fund_metadata.csv --rule index_strict --top 5 --show-rejected --out data/fund_pool.json
 python3 -m fund_portfolio forecast --all --years 1 3 5 10 --runs 4000
 python3 -m fund_portfolio forecast --model 10c --years 10 --valuation-mode base
@@ -202,7 +221,7 @@ python3 -m fund_portfolio evolve report --root evolution_demo --out evolution_de
 ```text
 fund-investment/
 ├── README.md
-├── docs/ (forward-looking.md / fund-selection.md / research.md / rsi-architecture.md / rsi-research.md)
+├── docs/ (data-sources.md / forward-looking.md / fund-selection.md / research.md / rsi-architecture.md / rsi-research.md)
 ├── data/
 │   ├── fund_metadata.csv / fund_universe_nav.csv / fund_universe_nav_10y.csv
 │   ├── fetch_report.json / fetch_report_10y.json / fund_pool.json / screening_config.json
@@ -210,16 +229,16 @@ fund-investment/
 │   ├── forward_assumptions.json / model_portfolios.json
 │   ├── sample_portfolio.json / sample_nav.csv / models/
 ├── scripts/
-│   ├── fetch_eastmoney.py / fetch_valuation.py / generate_sample_data.py
+│   ├── fetch_eastmoney.py / fetch_valuation.py / refresh_hithink.py / generate_sample_data.py
 │   ├── build_forecast_page.py / build_pages.py
 ├── fund_portfolio/
 │   ├── analysis.py / rebalance.py / report.py / metrics.py / models.py / data.py
 │   ├── screening.py / model_portfolios.py / valuation.py / preference.py
 │   ├── forecast.py / forecast_pages.py / history_cycle.py
-│   ├── web.py / templates.py / cli.py / categories.py
+│   ├── web.py / templates.py / cli.py / categories.py / hithink.py
 │   ├── evolution/ 与 evolution_dashboard.py
 ├── evolution_demo/
-└── tests/ (19 个测试文件，181 项单元/集成测试；含 10 年 horizon、估值公式/三情景、美股不纳入均值回归、手动配置、10 年数据无前视、周期分段与黄金指标/相关性、页面内容)
+└── tests/ (20 个测试文件，193 项单元/集成测试；含 10 年 horizon、估值公式/三情景、美股不纳入均值回归、手动配置、10 年数据无前视、周期分段与黄金指标/相关性、同花顺 MCP 客户端/刷新/缺 key/脱敏/页面内容)
 ```
 
 ## 重要风险提示
