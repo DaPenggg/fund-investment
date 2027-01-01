@@ -694,90 +694,10 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
 
 
 def render_forecast_page(payload: Mapping[str, Any]) -> str:
-    """渲染独立静态页面 forecast.html。"""
-    section = render_forecast_section_html(payload)
-    hithink_section = render_hithink_section_html(
-        payload.get("hithink_market") if isinstance(payload.get("hithink_market"), Mapping) else None,
-        payload.get("hithink_valuation") if isinstance(payload.get("hithink_valuation"), Mapping) else None,
-        payload.get("data_sources") if isinstance(payload.get("data_sources"), Mapping) else None,
-        nav_snapshot=payload.get("hithink_nav") if isinstance(payload.get("hithink_nav"), Mapping) else None,
-    )
-    dividend_section = render_dividend_fund_section_html()
-    body = f"""<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>前瞻预测 / 情景与概率（1/3/5/10 年）· 基金投资研究</title>
-<style>
-:root {{
-  --bg:#f4f6fb; --surface:#ffffff; --surface-2:#f8fafc; --border:#e2e8f0;
-  --text:#0f172a; --muted:#64748b; --accent:#4f46e5; --warn:#b45309; --warn-bg:rgba(217,119,6,.12);
-  --shadow:0 1px 2px rgba(15,23,42,.04),0 10px 28px rgba(15,23,42,.06);
-}}
-@media (prefers-color-scheme: dark) {{
-  :root {{ --bg:#080e1a; --surface:#101a2e; --surface-2:#0d1627; --border:#1f2d47;
-    --text:#e6edf7; --muted:#94a3b8; --accent:#818cf8; --warn:#fbbf24; --warn-bg:rgba(251,191,36,.12);
-    --shadow:0 1px 2px rgba(0,0,0,.25),0 12px 30px rgba(0,0,0,.28); }}
-}}
-* {{ box-sizing:border-box; }}
-body {{ margin:0; color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif; line-height:1.65; font-size:14px;
-  background:radial-gradient(1100px 500px at 8% -10%,rgba(99,102,241,.10),transparent 60%),var(--bg); }}
-.wrap {{ max-width:1240px; margin:0 auto; padding:20px 18px 52px; }}
-.nav {{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-bottom:16px; font-size:13px; }}
-.nav a {{ color:var(--muted); text-decoration:none; padding:5px 10px; border-radius:999px; }}
-.nav a.active,.nav a:hover {{ background:var(--surface); color:var(--text); box-shadow:var(--shadow); }}
-.card {{ background:var(--surface); border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow); padding:20px 22px; }}
-h2 {{ margin:0; font-size:20px; }}
-h3.subsection-title {{ margin:20px 0 8px; font-size:15px; }}
-.section-head p {{ margin:4px 0 1px; color:var(--muted); font-size:12px; }}
-.tabs {{ display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; }}
-.tabs a {{ background:var(--surface-2); border:1px solid var(--border); border-radius:999px; padding:5px 12px; color:var(--text); text-decoration:none; font-size:12.5px; }}
-.tabs a:hover {{ border-color:var(--accent); color:var(--accent); }}
-.note {{ border-radius:12px; padding:10px 14px; margin:12px 0 16px; background:var(--warn-bg); color:var(--warn); font-size:12.5px; }}
-.table-wrap {{ overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--surface); }}
-table {{ width:100%; border-collapse:collapse; font-size:12.5px; }}
-th,td {{ padding:8px 10px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }}
-th {{ background:var(--surface-2); color:var(--muted); font-weight:600; white-space:nowrap; }}
-tr:last-child td {{ border-bottom:none; }}
-.num {{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }}
-.muted {{ color:var(--muted); }}
-.small {{ font-size:11.5px; }}
-.disclaimer {{ color:var(--muted); font-size:11.5px; margin-top:16px; border-top:1px dashed var(--border); padding-top:10px; }}
-.inline-note {{ border-radius:12px; padding:10px 14px; margin:12px 0 14px; background:var(--warn-bg); color:var(--warn); font-size:12.5px; line-height:1.65; }}
-.hithink-section {{ margin-top:16px; }}
-.hithink-section .hithink-table {{ min-width:760px; }}
-.hithink-section .sina-link {{ font-weight:600; white-space:nowrap; }}
-.hithink-section .hithink-table td.wrap {{ white-space:normal; min-width:170px; font-size:11.5px; color:var(--muted); }}
-.hithink-details {{ margin-top:12px; }}
-.hithink-details summary {{ cursor:pointer; color:var(--muted); font-size:12px; }}
-.hithink-disclaimer {{ white-space:normal; line-height:1.6; }}
-.dividend-fund-section {{ margin-top:16px; }}
-.dividend-fund-section .stats {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin:12px 0; }}
-.dividend-fund-section .stat {{ background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px 12px; }}
-.dividend-fund-section .stat span {{ display:block; color:var(--muted); font-size:11.5px; }}
-.dividend-fund-section .stat strong {{ font-size:15px; font-variant-numeric:tabular-nums; }}
-.dividend-fund-section .grid-two {{ display:grid; grid-template-columns:1fr 1.18fr; gap:16px; }}
-.dividend-fund-section .subsection-title {{ margin:16px 0 8px; font-size:14px; }}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <nav class="nav">
-    <a href="index.html">首页</a>
-    <a href="dashboard.html">静态仪表盘</a>
-    <a href="forecast.html" class="active">前瞻预测 / 情景（1/3/5/10 年）</a>
-    <a href="research.html">调研报告</a>
-    <a href="rsi-research.html">RSI 调研</a>
-  </nav>
-  {section}
-  {hithink_section}
-  {dividend_section}
-</div>
-</body>
-</html>
-"""
-    return body
+    """渲染独立静态页面 forecast.html（新二级页设计系统，保留全部数据与内容）。"""
+    from .page_forecast import render_forecast_page as _render_forecast_page
+
+    return _render_forecast_page(payload)
 
 
 def write_forecast_pages(

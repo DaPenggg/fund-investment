@@ -45,6 +45,10 @@ from fund_portfolio.hithink import (
 )
 from fund_portfolio.model_portfolios import export_model_portfolio, load_model_library
 from fund_portfolio.models import Fund, Portfolio
+from fund_portfolio.page_research import (
+    render_research_page,
+    render_rsi_research_page,
+)
 from fund_portfolio.screening import (
     build_fund_pool,
     load_fund_pool,
@@ -831,21 +835,25 @@ def build_static_site(out_dir: Path) -> dict[str, Any]:
         nav_snapshot=bundle["static_data"].get("hithink_nav"),
     )
     (out_path / "research.html").write_text(
-        build_doc_page(
-            ROOT / "docs" / "research.md",
-            "基金组合相关项目调研 · fund-investment",
-            "research.html",
-            extra_html=cycle_section + doc_hithink_section + render_dividend_fund_section_html() + '<div class="note">前瞻预测 1/3/5/10 年、估值均值回归三情景（仅红利/创业板/科创50；美股不纳入均值回归）与 10 年周期数据见 <a href="forecast.html">forecast.html</a>；模型与估值规则见 docs/fund-selection.md、docs/forward-looking.md。</div>',
+        render_research_page(
+            markdown_text=(ROOT / "docs" / "research.md").read_text(encoding="utf-8"),
+            data_note=DATA_AS_OF_NOTE,
+            cycle_section=cycle_section,
+            cycle_analysis=bundle.get("cycle_analysis") if isinstance(bundle.get("cycle_analysis"), dict) else None,
+            hithink_section=doc_hithink_section,
+            dividend_section=render_dividend_fund_section_html(),
+            forecast_note="前瞻预测 1/3/5/10 年、估值均值回归三情景（仅红利/创业板/科创50；美股不纳入均值回归）与 10 年周期数据见 forecast.html；模型与估值规则见 docs/fund-selection.md、docs/forward-looking.md。",
         ),
         encoding="utf-8",
     )
     (out_path / "rsi-research.html").write_text(
-        build_doc_page(
-            ROOT / "docs" / "rsi-research.md",
-            "自我进化（RSI）基金投资系统调研 · fund-investment",
-            "rsi-research.html",
+        render_rsi_research_page(
+            markdown_text=(ROOT / "docs" / "rsi-research.md").read_text(encoding="utf-8"),
+            architecture_markdown=(ROOT / "docs" / "rsi-architecture.md").read_text(encoding="utf-8"),
+            data_note=DATA_AS_OF_NOTE,
+            hithink_section=doc_hithink_section,
             extra_note="本页为 RSI（Recursive Self-Improvement）调研文档，非技术指标 RSI；示例数据与实现详见仓库 evolution/evolution_demo。",
-            extra_html=doc_hithink_section,
+            evolution=bundle.get("evolution") if isinstance(bundle.get("evolution"), dict) else {},
         ),
         encoding="utf-8",
     )
