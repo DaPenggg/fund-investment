@@ -89,8 +89,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/merganser/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/merganser/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/w-hide021550/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/w-hide021550/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -1375,8 +1375,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/merganser/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/merganser/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/w-hide021550/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/w-hide021550/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -3034,8 +3034,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/merganser/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/merganser/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/w-hide021550/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/w-hide021550/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -4943,8 +4943,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/merganser/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/merganser/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/w-hide021550/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/w-hide021550/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -6695,8 +6695,8 @@
         "steps_per_year": 12,
         "scenario_weighted": true,
         "historical_nav_used": false,
-        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/merganser/data/fund_universe_nav_10y.csv",
-        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/merganser/data/fund_metadata.csv",
+        "historical_nav_path": "/home/pengys/orca/workspaces/fund-investment/w-hide021550/data/fund_universe_nav_10y.csv",
+        "historical_metadata_path": "/home/pengys/orca/workspaces/fund-investment/w-hide021550/data/fund_metadata.csv",
         "annualization_factor": 252,
         "min_observations": 40,
         "historical_nav_window": "10 年（data/fund_universe_nav_10y.csv，约 2016-01 至 2026-12，各基金从成立/可得日起）",
@@ -8994,7 +8994,7 @@
   },
   "cycle_analysis": {
     "data": {
-      "nav_path": "/home/pengys/orca/workspaces/fund-investment/merganser/data/fund_universe_nav_10y.csv",
+      "nav_path": "/home/pengys/orca/workspaces/fund-investment/w-hide021550/data/fund_universe_nav_10y.csv",
       "nav_source": "天天基金/东方财富（真实复权净值）",
       "period": [
         "2016-01-04",
@@ -9124,7 +9124,7 @@
         }
       },
       "nav_rows": 43271,
-      "report_path": "/home/pengys/orca/workspaces/fund-investment/merganser/data/fetch_report_10y.json"
+      "report_path": "/home/pengys/orca/workspaces/fund-investment/w-hide021550/data/fetch_report_10y.json"
     },
     "assets": {
       "021550.OF": {
@@ -10612,9 +10612,9 @@
       "note": "黄金无股息/利息、无 PE 估值；仅作 10a/10c 的 5% 小仓位避险卫星，不重仓不追高。"
     },
     "conclusion": "周期结论：上证红利 510880 长周期年化 +5.1%、最大回撤约 -20.2%；创业板 159915 在 2019–2021 成长牛累计 +173.2%，2022–2024 成长熊累计 -33.3%，2025–2026 累计 +11.0%；纳指100 513100 2022–2024 累计 +42.4%（美股并非没有熊市/回撤）；黄金 518880 2022–2026 年化 +15.0%、波动 18.5%、最大回撤 -39.4%、2026 年 -21.7%。红利不是一直赢、美股也有熊市与大幅回撤、成长在低估买入后才体现弹性；2022–2026 是红利/美股/黄金相对顺风的短窗口，不能线性外推到 10 年。10 年预测已通过估值分位均值回归反映红利高估拖累与成长低估增益；历史不代表未来，不构成投资建议。",
-    "disclaimer": "以上为真实复权净值历史统计（天天基金/东方财富，2016-01-04 ~ 2026-12-31，各基金从实际成立日起；021550.OF 默认红利标的成立于 2024-07-19，仅约 2.45 年真实历史，只能短历史验证，不伪造更早历史；历史业绩不代表未来，短窗口表现可能严重偏离长期；仅研究演示，不构成投资建议）。"
+    "disclaimer": "以上为真实复权净值历史统计（天天基金/东方财富，2016-01-04 ~ 2026-12-31，各基金从实际成立日起；历史业绩不代表未来，短窗口表现可能严重偏离长期；仅研究演示，不构成投资建议）。"
   },
-  "preference_note": "用户偏好范围：A股仅认可红利指数与「低估时的创业板/科创50」，不配置沪深300/中证500/中证1000/中证A500/上证50等A股宽基；红利/红利低波默认标的为博时中证红利低波动100ETF联接A（博时红利低波100 A，021550.OF，场外联接，跟踪 930955.CSI；原场内 510880/512890/515080 保留为备选/对比）；美股只认可纳斯达克100与标普500；防守仓位保留债券指数与货币指数；黄金（518880）仅作为 10a/10c 各 5% 的小仓位避险卫星（不加入 6a/8a/10d，不重仓、不追高）；不配置主动基金。",
+  "preference_note": "用户偏好范围：A股仅认可红利指数与「低估时的创业板/科创50」，不配置沪深300/中证500/中证1000/中证A500/上证50等A股宽基；红利/红利低波以默认红利指数基金为主，原场内 510880/512890/515080 保留为备选/对比；美股只认可纳斯达克100与标普500；防守仓位保留债券指数与货币指数；黄金（518880）仅作为 10a/10c 各 5% 的小仓位避险卫星（不加入 6a/8a/10d，不重仓、不追高）；不配置主动基金。",
   "conditional_note": "创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 阈值（默认 0.30）时配置，未触发/数据未知/高估时目标权重为 0 并转入货币指数；两者相关性约 0.85，只做小仓位卫星。",
   "dividend_fund": {
     "code": "021550.OF",
@@ -12247,17 +12247,9 @@
     }
   },
   "real_data_reference": {
-    "note": "以下为真实复权净值统计（2021-12 ~ 2026-12 短窗口，上游数据口径；不同起止日/复权口径会略有差异）；021550.OF 博时红利低波100 A 成立于 2024-07-19，真实净值仅 2024-07-19~2026-12-31（约 2.45 年，590 个净值日），仅作短历史验证，不伪造更早历史；另有 10 年周期视角（2016-01~2026-12 真实数据）用于对照短窗口偏差。历史业绩不代表未来，仅研究演示，不构成投资建议。",
-    "conclusion": "数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；红利+美股（+债券/货币压舱石）是数据支持的核心。创业板与科创50相关性约 0.85，高度同步，不互为分散。红利默认标的已改为博时中证红利低波动100ETF联接A（博时红利低波100 A，021550.OF，场外联接，跟踪 930955.CSI 红利低波100）：成立 2024-07-19 历史约 2.45 年；规模 29.78 亿元（2026-09-30）；年运营费 0.20%（管理 0.15%+托管 0.05%+销售服务 0.00%）；申购 1.00%/常见 1 折 0.10%；同花顺 MCP 与天天基金 F10 显示赎回 <7天 1.50%、≥7天 0.00%（与截图 7-30 天 0.30%/≥30 天 0.05% 不一致，以真实来源为准）；分红 8 次累计 0.1068 元/份（按季）；近 1 年 +6.69%、最大回撤 11.83%（同花顺 MCP，截至 2026-12-31）；重叠区间 2024-07-19~2026-12-31 年化 +9.92%、波动 14.11%、最大回撤 12.06%，同期 512890 年化 +7.95%/回撤 13.98%、510880 +5.74%/9.53%、515080 +5.87%/11.61%。真实估值数据核实：930955.CSI（021550 跟踪，100 只样本）与 H30269（512890 跟踪，50 只样本）不是同一指数；930955 官方 factsheet（as_of 2026-11-30）PE 9.36 / PB 0.79 / 股息率 4.90%，历史分位 pending_data（不把 H30269 分位当成 930955）；H30269 红利低波综合分位 72.7%，上证红利 000015 84.3%、中证红利 000922 76.2%（截至 2026-12-31）单独列示为高估；10 年模型前瞻/回测因 021550 历史短仍沿用原红利/红利低波长历史与假设近似并明确标注，新增资金宜分批、避免追高；美股纳斯达克100（NDX）/标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false），PE/分位仅作信息展示与风险提示；黄金 2022–2026 真实年化约 +15.0%、波动 18.5%、最大回撤 39.4%、2026 约 -21.7%，仅作 10a/10c 5% 小仓位避险卫星。",
+    "note": "以下为真实复权净值统计（2021-12 ~ 2026-12 短窗口，上游数据口径；不同起止日/复权口径会略有差异）；另有 10 年周期视角（2016-01~2026-12 真实数据）用于对照短窗口偏差。历史业绩不代表未来，仅研究演示，不构成投资建议。",
+    "conclusion": "数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；红利+美股（+债券/货币压舱石）是数据支持的核心。创业板与科创50相关性约 0.85，高度同步，不互为分散。红利指数当前整体高估（上证红利 000015 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，截至 2026-12-31）；10 年预测已计入估值均值回归拖累，新增资金宜分批/定投、避免追高。美股纳斯达克100（NDX）/标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false），PE/分位仅作信息展示与风险提示；黄金 2022–2026 真实年化约 +15.0%、波动 18.5%、最大回撤 39.4%、2026 约 -21.7%，仅作 10a/10c 5% 小仓位避险卫星。",
     "rows": [
-      {
-        "asset": "博时红利低波100 A（021550.OF，2024-07 成立，短历史 2.45 年）",
-        "annualized_return": "+9.9%",
-        "annualized_volatility": "14.1%",
-        "max_drawdown": "12.1%（近1年11.83%）",
-        "return_2026": "+6.7%",
-        "sharpe": "0.56"
-      },
       {
         "asset": "科创50（588000/588080/588090）",
         "annualized_return": "约 -2.9% ~ -3.4%",
