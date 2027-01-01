@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "verified_at": "2027-01-01",
+  "method": "curl -sL --max-time 20 逐条请求最终 URL，确认 HTTP 200 且页面标题与标的对应（详见 docs/data-sources.md）。",
+  "links": {
+    "000015": {
+      "name": "上证红利",
+      "url": "https://finance.sina.com.cn/realstock/company/sh000015/nc.shtml",
+      "verified_status": 200,
+      "verified_title": "红利指数(000015)大盘走势图,大盘指数实时行情_新浪财经_新浪网",
+      "note": "A 股指数行情页"
+    },
+    "000922": {
+      "name": "中证红利",
+      "url": "https://finance.sina.com.cn/realstock/company/sh000922/nc.shtml",
+      "verified_status": 200,
+      "verified_title": "中证红利(000922)大盘走势图,大盘指数实时行情_新浪财经_新浪网",
+      "note": "A 股指数行情页"
+    },
+    "H30269": {
+      "name": "红利低波",
+      "url": "https://finance.sina.com.cn/fund/quotes/512890/bc.shtml",
+      "verified_status": 200,
+      "verified_title": "华泰柏瑞_华泰柏瑞中证红利低波动ETF(512890)_基金行情_新浪财经_新浪网",
+      "note": "新浪无 H30269 指数页，改用跟踪 ETF 512890 的基金行情页"
+    },
+    "399006": {
+      "name": "创业板指",
+      "url": "https://finance.sina.com.cn/realstock/company/sz399006/nc.shtml",
+      "verified_status": 200,
+      "verified_title": "创业板指(399006)大盘走势图,大盘指数实时行情_新浪财经_新浪网",
+      "note": "A 股指数行情页"
+    },
+    "000688": {
+      "name": "科创50",
+      "url": "https://finance.sina.com.cn/realstock/company/sh000688/nc.shtml",
+      "verified_status": 200,
+      "verified_title": "科创50(000688)大盘走势图,大盘指数实时行情_新浪财经_新浪网",
+      "note": "A 股指数行情页"
+    },
+    "NDX": {
+      "name": "纳斯达克100",
+      "url": "https://stock.finance.sina.com.cn/usstock/quotes/.NDX.html",
+      "verified_status": 200,
+      "verified_title": "纳斯达克100指数(.NDX)股票股价,实时行情,新闻,财报,研报评级_新浪财经_新浪网",
+      "note": "新浪美股指数行情页"
+    },
+    "SP500": {
+      "name": "标普500",
+      "url": "https://stock.finance.sina.com.cn/usstock/quotes/.INX.html",
+      "verified_status": 200,
+      "verified_title": "标普500指数(.INX)股票股价,实时行情,新闻,财报,研报评级_新浪财经_新浪网",
+      "note": "新浪美股指数行情页"
+    },
+    "518880": {
+      "name": "黄金",
+      "url": "https://finance.sina.com.cn/fund/quotes/518880/bc.shtml",
+      "verified_status": 200,
+      "verified_title": "华安黄金_华安黄金ETF(518880)_基金行情_新浪财经_新浪网",
+      "note": "新浪无 sh518880 股票行情页（realstock 404），改用基金行情页"
+    }
+  }
+}

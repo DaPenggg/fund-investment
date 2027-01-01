@@ -1223,161 +1223,198 @@ def _fmt_signed_pct(value: Any) -> str:
     return f"{num:+.2f}%"
 
 
+DEFAULT_SINA_LINKS = ROOT / "data" / "index_sina_links.json"
+SINA_QUOTE_LINKS: dict[str, dict[str, str]] = {
+    "000015": {"name": "上证红利", "url": "https://finance.sina.com.cn/realstock/company/sh000015/nc.shtml"},
+    "000922": {"name": "中证红利", "url": "https://finance.sina.com.cn/realstock/company/sh000922/nc.shtml"},
+    "H30269": {"name": "红利低波", "url": "https://finance.sina.com.cn/fund/quotes/512890/bc.shtml"},
+    "399006": {"name": "创业板指", "url": "https://finance.sina.com.cn/realstock/company/sz399006/nc.shtml"},
+    "000688": {"name": "科创50", "url": "https://finance.sina.com.cn/realstock/company/sh000688/nc.shtml"},
+    "NDX": {"name": "纳斯达克100", "url": "https://stock.finance.sina.com.cn/usstock/quotes/.NDX.html"},
+    "SP500": {"name": "标普500", "url": "https://stock.finance.sina.com.cn/usstock/quotes/.INX.html"},
+    "518880": {"name": "黄金", "url": "https://finance.sina.com.cn/fund/quotes/518880/bc.shtml"},
+}
+VALUATION_ASSET_ORDER: tuple[str, ...] = (
+    "000015", "000922", "H30269", "399006", "000688", "NDX", "SP500", "518880",
+)
+KIND_LABELS: dict[str, str] = {
+    "dividend": "红利指数",
+    "growth_conditional": "成长指数",
+    "us": "美股指数",
+    "gold": "商品黄金",
+}
+
+
+def load_sina_links(path: str | Path | None = None) -> dict[str, dict[str, str]]:
+    """加载新浪财经行情页链接（data/index_sina_links.json，缺失时回退内置映射）。"""
+    file_path = Path(path) if path is not None else DEFAULT_SINA_LINKS
+    if not file_path.exists():
+        file_path = ROOT / "data" / "index_sina_links.json"
+    links: dict[str, dict[str, str]] = {
+        code: dict(info) for code, info in SINA_QUOTE_LINKS.items()
+    }
+    try:
+        raw = json.loads(file_path.read_text(encoding="utf-8"))
+        configured = raw.get("links") if isinstance(raw, Mapping) else None
+        if isinstance(configured, Mapping):
+            for code, entry in configured.items():
+                if not isinstance(entry, Mapping):
+                    continue
+                url = str(entry.get("url") or "").strip()
+                if not url:
+                    continue
+                links[str(code)] = {
+                    "name": str(entry.get("name") or ""),
+                    "url": url,
+                    "note": str(entry.get("note") or ""),
+                }
+    except (OSError, json.JSONDecodeError):
+        pass
+    return links
+
+
+def _load_danjuan_valuation_snapshot() -> dict[str, Any]:
+    return _load_json_if_exists(ROOT / "data" / "valuation_snapshot.json")
+
+
+def _fmt_valuation_percentile(value: Any) -> str:
+    if value is None or value == "":
+        return ""
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return ""
+    return f"{round(num * 100)}%分位"
+
+
+def _fmt_dividend_yield_text(item: Mapping[str, Any]) -> str:
+    kind = str(item.get("kind") or "")
+    status = str(item.get("status") or "")
+    if kind == "gold" or status == "not_applicable":
+        return "无股息（商品无分红）"
+    if kind in ("bond", "money"):
+        return "非股息（票息/利息收益）"
+    value = item.get("dividend_yield")
+    if value is None or value == "":
+        return "分红/股息率 N/A（来源无数据）"
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return "分红/股息率 N/A（来源无数据）"
+    if num <= 0:
+        return "无股息（股息率 0.00%）"
+    return f"有分红 · 股息率 {num * 100:.2f}%"
+
+
+def _fmt_pe_pb_text(item: Mapping[str, Any]) -> str:
+    pe = item.get("pe")
+    pb = item.get("pb")
+    if pe is None and pb is None:
+        return "—（不适用）"
+    pe_text = _fmt_num(pe, 2) if pe is not None else "N/A"
+    pb_text = _fmt_num(pb, 2) if pb is not None else "N/A"
+    return f"PE {pe_text} · PB {pb_text}"
+
+
 def render_hithink_section_html(
     market: Mapping[str, Any] | None = None,
     hithink_valuation: Mapping[str, Any] | None = None,
     data_sources: Mapping[str, Any] | None = None,
     *,
     nav_snapshot: Mapping[str, Any] | None = None,
+    valuation_snapshot: Mapping[str, Any] | None = None,
     section_id: str = "hithink-market-section",
 ) -> str:
-    """渲染「同花顺实时行情 / 数据源」区块（页面与静态站点复用）。"""
-    market_data = dict(market) if isinstance(market, Mapping) else load_market_snapshot()
-    nav_data = dict(nav_snapshot) if isinstance(nav_snapshot, Mapping) else load_nav_snapshot()
-    hithink_val = (
-        dict(hithink_valuation)
-        if isinstance(hithink_valuation, Mapping)
-        else load_valuation_snapshot()
+    """渲染「指数估值与分红」区块（页面与静态站点复用）。
+
+    主表按资产展示估值状态/历史分位、PE/PB、是否分红与股息率、新浪财经行情页链接；
+    数据均来自 data/valuation_snapshot.json。同花顺行情/净值快照仅作为后台交叉校验数据，
+    不在主页面罗列 19 只 ETF 净值涨跌列表。``market`` / ``hithink_valuation`` /
+    ``nav_snapshot`` 保留以兼容既有调用方。
+    """
+    snapshot = (
+        dict(valuation_snapshot)
+        if isinstance(valuation_snapshot, Mapping)
+        else _load_danjuan_valuation_snapshot()
     )
-    sources = dict(data_sources) if isinstance(data_sources, Mapping) else build_data_sources()
-    items = list(market_data.get("items") or [])
-    summary = market_data.get("summary") or {}
-    available = summary.get("available")
-    total = summary.get("total", len(items))
-    fetched_at = market_data.get("fetched_at") or "N/A"
-    market_as_of = market_data.get("as_of") or "N/A"
-    market_state = market_data.get("market_state") or "N/A"
-    market_date = market_data.get("market_date") or market_as_of
-    nav_items = list(nav_data.get("items") or [])
-    nav_summary = nav_data.get("summary") or {}
-    nav_available = nav_summary.get("available")
-    nav_total = nav_summary.get("total", len(nav_items))
-    nav_as_of = nav_data.get("as_of") or "N/A"
-    danjuan = sources.get("danjuan") or {}
-    eastmoney = sources.get("eastmoney") or {}
-    hithink_src = sources.get("hithink") or {}
-    val_items = list(hithink_val.get("items") or [])
+    indices = snapshot.get("indices") if isinstance(snapshot.get("indices"), Mapping) else {}
+    as_of = str(snapshot.get("as_of") or "N/A")
+    sina_links = load_sina_links()
+    ordered_codes = [
+        code for code in VALUATION_ASSET_ORDER if code in indices
+    ] + [code for code in indices if code not in VALUATION_ASSET_ORDER]
 
     rows: list[str] = []
-    if items:
-        for item in items:
-            status = str(item.get("status") or "")
-            status_text = {
-                "ok": "正常 · hithink-finance-fund",
-                "not_found": "N/A（接口无此代码）",
-                "invalid": "N/A（代码格式不支持）",
-                "error": "N/A（抓取失败）",
-            }.get(status, status or "N/A")
-            if status != "ok":
-                status_text = f"N/A · {item.get('error') or status_text}"
-            rows.append(
-                "<tr>"
-                f"<td>{html.escape(str(item.get('fund_code') or '-'))}</td>"
-                f"<td>{html.escape(str(item.get('name') or '-'))}</td>"
-                f"<td>{html.escape(str(item.get('category') or '-'))}</td>"
-                f"<td>{html.escape(str(item.get('thscode') or '-'))}</td>"
-                f"<td class=\"num\">{html.escape(_fmt_num(item.get('last_price')))}</td>"
-                f"<td class=\"num\">{html.escape(_fmt_num(item.get('prev_price')))}</td>"
-                f"<td class=\"num\">{html.escape(_fmt_num(item.get('price_change')))}</td>"
-                f"<td class=\"num\">{html.escape(_fmt_signed_pct(item.get('price_change_ratio_pct')))}</td>"
-                f"<td class=\"num\">{html.escape(_fmt_int_or_float(item.get('volume')))}</td>"
-                f"<td class=\"num\">{html.escape(_fmt_int_or_float(item.get('turnover')))}</td>"
-                f"<td class=\"num\">{html.escape(_fmt_signed_pct(item.get('turnover_ratio_pct')) if item.get('turnover_ratio_pct') is not None else 'N/A')}</td>"
-                f"<td>{html.escape(str(item.get('quote_time') or item.get('timestamp') or 'N/A'))}</td>"
-                f"<td class=\"wrap\">{html.escape(status_text)}</td>"
-                "</tr>"
+    for code in ordered_codes:
+        item = indices.get(code)
+        if not isinstance(item, Mapping):
+            continue
+        kind = str(item.get("kind") or "")
+        status = str(item.get("status") or "")
+        name = str(item.get("name") or code)
+        state = str(item.get("state") or "待数据")
+        if kind == "gold" or status == "not_applicable":
+            valuation_text = "不适用 PE/PB（商品无盈利）"
+            state_attr = "not_applicable"
+        else:
+            percentile_text = _fmt_valuation_percentile(item.get("percentile"))
+            valuation_text = (
+                f"{state} · {percentile_text}" if percentile_text else state
             )
-    else:
-        rows.append('<tr><td colspan="13" class="muted">暂无同花顺行情快照；请运行刷新命令，页面不编造数据。</td></tr>')
-
-    nav_rows: list[str] = []
-    if nav_items:
-        for item in nav_items:
-            if item.get("status") == "ok":
-                nav_status = "正常"
-                diff = item.get("adj_vs_eastmoney_pct")
-                diff_text = f"{float(diff):+.2f}%" if isinstance(diff, (int, float)) else "N/A"
-            else:
-                nav_status = f"N/A · {item.get('error') or item.get('status') or '无数据'}"
-                diff_text = "N/A"
-            nav_rows.append(
-                "<tr>"
-                f"<td>{html.escape(str(item.get('fund_code') or '-'))}</td>"
-                f"<td>{html.escape(str(item.get('name') or '-'))}</td>"
-                f"<td class=\"num\">{html.escape(_fmt_num(item.get('unit_nav'), 4))}</td>"
-                f"<td class=\"num\">{html.escape(_fmt_num(item.get('adj_nav'), 4))}</td>"
-                f"<td>{html.escape(str(item.get('nav_date_iso') or 'N/A'))}</td>"
-                f"<td class=\"num\">{html.escape(_fmt_signed_pct(item.get('chg_pct')))}</td>"
-                f"<td class=\"num\">{html.escape(diff_text)}</td>"
-                f"<td class=\"wrap\">{html.escape(nav_status)}</td>"
-                "</tr>"
+            state_attr = state
+        link_info = sina_links.get(code) or {}
+        url = str(link_info.get("url") or "")
+        if url:
+            link_html = (
+                f'<a class="sina-link" href="{html.escape(url)}" '
+                'target="_blank" rel="noopener">新浪财经 ↗</a>'
             )
-    else:
-        nav_rows.append('<tr><td colspan="8" class="muted">暂无同花顺最新净值快照；页面不编造净值。</td></tr>')
+        else:
+            link_html = '<span class="muted">暂无链接</span>'
+        kind_label = KIND_LABELS.get(kind, kind or "资产")
+        rows.append(
+            f'<tr data-code="{html.escape(code)}">'
+            f'<td><strong>{html.escape(name)}</strong>'
+            f'<div class="small muted">{html.escape(code)} · {html.escape(kind_label)}</div></td>'
+            f'<td><span class="valuation-state" data-state="{html.escape(state_attr)}">'
+            f'{html.escape(valuation_text)}</span></td>'
+            f'<td class="num">{html.escape(_fmt_pe_pb_text(item))}</td>'
+            f'<td>{html.escape(_fmt_dividend_yield_text(item))}</td>'
+            f'<td>{link_html}</td>'
+            "</tr>"
+        )
+    if not rows:
+        rows.append(
+            '<tr><td colspan="5" class="muted">暂无指数估值快照；页面不编造数据。</td></tr>'
+        )
 
-    stock_rows = "".join(
-        "<tr>"
-        f"<td>{html.escape(str(item.get('thscode') or '-'))}</td>"
-        f"<td>{html.escape(str(item.get('name') or '-'))}</td>"
-        f"<td class=\"num\">{html.escape(_fmt_num(item.get('pe_ttm'), 2))}</td>"
-        f"<td class=\"num\">{html.escape(_fmt_num(item.get('pb_mrq'), 2))}</td>"
-        f"<td class=\"num\">{html.escape(_fmt_num(item.get('ps_ttm'), 2))}</td>"
-        f"<td>{html.escape(str(item.get('as_of') or '-'))}</td>"
-        "</tr>"
-        for item in val_items
-    ) or '<tr><td colspan="6" class="muted">暂无个股估值样例</td></tr>'
+    sources = dict(data_sources) if isinstance(data_sources, Mapping) else {}
+    danjuan = sources.get("danjuan") or {}
+    danjuan_as_of = str(danjuan.get("as_of") or as_of)
 
     return f"""
 <section class="card hithink-section" id="{html.escape(section_id)}" aria-labelledby="hithink-title">
   <div class="section-head">
     <div>
-      <h2 id="hithink-title">同花顺实时行情 / 数据源</h2>
-      <p>同花顺 MCP（hithink-finance-fund 行情/净值 + hithink-finance-a-share 个股估值样例 + hithink-finance-meta 代码消歧）+ 蛋卷 API（指数估值分位）+ 天天基金（历史净值）；行情快照 {html.escape(str(market_as_of))}（{html.escape(str(market_state))}，最近交易日 {html.escape(str(market_date))}） · 抓取 {html.escape(str(fetched_at))} · 可用 {html.escape(str(available if available is not None else 'N/A'))}/{html.escape(str(total))} · 最新净值 {html.escape(str(nav_available if nav_available is not None else 'N/A'))}/{html.escape(str(nav_total))}（as_of {html.escape(str(nav_as_of))}）</p>
+      <h2 id="hithink-title">指数估值与分红</h2>
+      <p>按资产展示估值状态（高估/低估/中性 + 历史分位）、是否分红与股息率，并提供新浪财经行情页链接；估值快照 as_of {html.escape(as_of)}（指数估值/股息率来自蛋卷基金指数估值 API）。</p>
     </div>
   </div>
-  <div class="inline-note hithink-note" role="note">
-    <strong>数据源状态：</strong>
-    同花顺 MCP <code>hithink-finance-fund</code>：ETF/基金行情与最新净值（主行情来源）；<code>hithink-finance-a-share</code>：A 股个股估值样例（{html.escape(str(hithink_src.get('role') or '仅个股估值，不支持指数分位'))}）；<code>hithink-finance-meta</code>：代码检索与名称消歧；
-    蛋卷基金 API：指数 PE/PB/历史分位（as_of {html.escape(str(danjuan.get('as_of') or 'N/A'))}，{html.escape(str(danjuan.get('provider') or '蛋卷基金'))}）；
-    天天基金/东方财富：10 年复权净值（截至 {html.escape(str(eastmoney.get('as_of') or 'N/A'))}）。
-    <br>口径说明：指数估值来自蛋卷API；同花顺 fund 端点提供 ETF 行情/净值，a-share 端点仅个股估值样例（指数估值支持={html.escape(str(hithink_val.get('index_valuation_supported')))}），不使用其替代指数分位。
-  </div>
   <div class="table-wrap">
-    <table class="hithink-table">
+    <table class="hithink-table valuation-dividend-table">
       <thead><tr>
-        <th>代码</th><th>基金</th><th>类别</th><th>thscode</th>
-        <th class="right">现价</th><th class="right">昨收</th><th class="right">涨跌额</th><th class="right">涨跌幅</th>
-        <th class="right">成交量</th><th class="right">成交额</th><th class="right">换手率</th><th>行情时间</th><th>状态/来源</th>
+        <th>资产 / 指数</th><th>估值状态（历史分位）</th><th class="num">PE / PB</th><th>分红与股息率</th><th>新浪财经</th>
       </tr></thead>
       <tbody>{''.join(rows)}</tbody>
     </table>
   </div>
   <p class="small muted hithink-disclaimer">
-    来源：{html.escape(str(market_data.get('source') or '同花顺 MCP fund 端点'))}（endpoint {html.escape(str(market_data.get('endpoint') or 'https://fuyao.aicubes.cn/mcp/fund'))}，key 仅本机环境变量配置，不写入仓库/快照）。
-    行情状态：{html.escape(str(market_state))}，最近交易日 {html.escape(str(market_date))}（休市显示最近收盘）；{html.escape(str(market_data.get('delay_note') or '实时行情可能延迟；QDII/ETF 价格与净值存在差异。'))}
-    {html.escape(str(market_data.get('disclaimer') or '不构成投资建议。'))}
+    债券类（如 511010/511260/511360/511220）与货币类（如 511880/511990/511660）属非权益资产，不适用 PE/PB 权益指数估值、不按股息率口径展示（债券收益来自票息与资本利得，货币基金收益来自利息/短久期资产，均非股息）；黄金为商品，无分红/无股息，不适用 PE/PB 估值。
   </p>
-  <details class="hithink-details" open>
-    <summary>最新净值交叉验证（hithink-finance-fund · get_fund_performance_nav_snapshot；共 {len(nav_items)} 只，as_of {html.escape(str(nav_as_of))}）</summary>
-    <div class="table-wrap">
-      <table class="hithink-table">
-        <thead><tr><th>代码</th><th>基金</th><th class="right">单位净值</th><th class="right">复权净值</th><th>净值日期</th><th class="right">日涨跌</th><th class="right">与天天基金差异</th><th>状态/来源</th></tr></thead>
-        <tbody>{''.join(nav_rows)}</tbody>
-      </table>
-    </div>
-    <p class="small muted">来源：{html.escape(str(nav_data.get('source') or '同花顺 MCP fund 端点 get_fund_performance_nav_snapshot'))}；{html.escape(str(nav_data.get('cross_check_note') or '净值仅作交叉验证，不替换 10 年 NAV CSV。'))}</p>
-  </details>
-  <details class="hithink-details">
-    <summary>同花顺 MCP 个股估值真实样例（hithink-finance-a-share，仅 A 股个股，不用于指数分位；共 {len(val_items)} 只）</summary>
-    <div class="table-wrap">
-      <table class="hithink-table">
-        <thead><tr><th>thscode</th><th>名称</th><th class="right">PE(TTM)</th><th class="right">PB(MRQ)</th><th class="right">PS(TTM)</th><th>as_of</th></tr></thead>
-        <tbody>{stock_rows}</tbody>
-      </table>
-    </div>
-    <p class="small muted">{html.escape(str(hithink_val.get('supported_scope_note') or hithink_val.get('scope') or '仅 A 股个股估值。'))}</p>
-  </details>
-  <p class="small muted">免责声明：同花顺 fund 端点 ETF 行情可能延迟，休市/盘前/盘后为最近交易日收盘数据（本快照 market_state={html.escape(str(market_state))}、market_date={html.escape(str(market_date))}）；QDII/ETF 场内价格与基金净值存在折溢价、汇率与交易时段差异（净值按基金口径）；页面不编造数据；本页仅研究演示，不构成投资建议。</p>
+  <p class="small muted hithink-disclaimer">
+    数据来源：指数估值/股息率来自蛋卷基金 API（as_of {html.escape(danjuan_as_of)}；美股 2026-12-30，A 股 2026-12-31）；口径：指数估值来自蛋卷API；同花顺 fund MCP（hithink-finance-fund 行情/净值、hithink-finance-a-share 个股估值样例、hithink-finance-meta 代码消歧）仅作交叉校验/后台数据（主页面不再罗列 19 只 ETF 净值涨跌列表）。
+    免责声明：历史分位不代表未来，不构成投资建议。
+  </p>
 </section>
 """
 

@@ -743,7 +743,8 @@ tr:last-child td {{ border-bottom:none; }}
 .disclaimer {{ color:var(--muted); font-size:11.5px; margin-top:16px; border-top:1px dashed var(--border); padding-top:10px; }}
 .inline-note {{ border-radius:12px; padding:10px 14px; margin:12px 0 14px; background:var(--warn-bg); color:var(--warn); font-size:12.5px; line-height:1.65; }}
 .hithink-section {{ margin-top:16px; }}
-.hithink-section .hithink-table {{ min-width:1080px; }}
+.hithink-section .hithink-table {{ min-width:760px; }}
+.hithink-section .sina-link {{ font-weight:600; white-space:nowrap; }}
 .hithink-section .hithink-table td.wrap {{ white-space:normal; min-width:170px; font-size:11.5px; color:var(--muted); }}
 .hithink-details {{ margin-top:12px; }}
 .hithink-details summary {{ cursor:pointer; color:var(--muted); font-size:12px; }}

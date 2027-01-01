@@ -59,7 +59,7 @@ python3 scripts/build_pages.py --out site_dist
     - a-share 行情 `get_a_share_prices_snapshot` 仅支持 A 股个股，不用于 19 只 ETF。
   - `hithink-finance-meta`（`https://fuyao.aicubes.cn/mcp/meta`）：`get_meta_tickers_search` 真实探测 `q=510880, asset_type=fund-etf` 返回 `510880.SH 红利ETF华泰柏瑞`，用于代码/名称消歧；客户端支持 `provider="meta"` 与端点配置。
 - **客户端与刷新**：`fund_portfolio/hithink.py`（标准库 Streamable HTTP MCP：initialize + notifications/initialized + tools/call，解析 JSON/SSE，支持会话、超时/重试/错误处理与 key 脱敏；多端点 fund/a-share/meta + 可配置 `HITHINK_MCP_BASE_URL` 或 `--base-url`/各端点参数）+ `scripts/refresh_hithink.py` + CLI `python3 -m fund_portfolio refresh-market --provider hithink-fund | hithink-a-share | hithink`；API key 只从本机环境变量 `HITHINK_FINANCE_API_KEY` 读取（可选 `--key-file` 指向仓库外私有文件，自动跳过 `{env:...}` 占位符），缺 key 清晰报错；不打印/写入 header/key，提交前检查仓库无 key 前缀。
-- **页面展示**：本地仪表盘（`#hithink-market-section`）、静态 `dashboard.html`、`index.html`、`forecast.html` 的「同花顺实时行情 / 数据源」区块展示 19 只 ETF 真实现价/昨收/涨跌额/涨跌幅/成交量/成交额/换手率/行情时间/来源 `hithink-finance-fund`、最新净值交叉验证表、数据源状态（fund + a-share + meta + 蛋卷 API + 天天基金）与免责声明（行情可能延迟、休市为最近收盘、非投资建议）；`GET /api/hithink` 返回行情/净值/估值与数据源状态。
+- **页面展示**：本地仪表盘（`#hithink-market-section`）、静态 `dashboard.html`、`index.html`、`forecast.html`、`research.html`、`rsi-research.html` 的「指数估值与分红」区块按资产逐行展示估值状态（高估/低估/中性 + 历史分位，数值来自 `data/valuation_snapshot.json`）、PE/PB、是否分红与股息率、以及新浪财经行情页链接（`target="_blank" rel="noopener"`，链接配置见 `data/index_sina_links.json`）；黄金 518880 如实标注「无股息（商品无分红）/不适用 PE/PB」，债券/货币类注明不适用权益估值、非股息；主页面不再罗列 19 只 ETF 行情/净值涨跌表（同花顺快照仅作后台交叉校验，数据文件与刷新脚本保留）；`GET /api/hithink` 返回行情/净值/估值与数据源状态。
 
 ## 数据文件
 
@@ -73,6 +73,7 @@ python3 scripts/build_pages.py --out site_dist
 | `data/hithink_market_snapshot.json` | 同花顺 MCP `hithink-finance-fund` 19 只 ETF 真实行情快照（真实调用；现价/昨收/涨跌额/涨跌幅/成交量/成交额/换手率/响应时间/来源/`market_state`/`market_date`/延迟提示与免责声明） |
 | `data/hithink_nav_snapshot.json` | 同花顺 MCP `hithink-finance-fund` 19 只 ETF 最新单位净值/复权净值（与天天基金最新复权净值交叉校验字段；不替换 10 年 NAV CSV） |
 | `data/hithink_valuation_snapshot.json` | 同花顺 MCP `hithink-finance-a-share` A 股个股估值真实样例（4 只）+ 指数代码不支持探测记录；明确不用于指数分位 |
+| `data/index_sina_links.json` | 8 个资产对应的新浪财经行情页链接与 HTTP 200 校验记录（详见 docs/data-sources.md） |
 | `data/valuation_config.json` | 低估阈值 0.30、高估展示阈值 0.70、fallback 货币指数、manual_overrides 校验与示例 |
 | `data/forward_assumptions.json` | 10 资产长期假设（含黄金）、估值调整公式/期限敏感度、估值三情景配置、风险提示 |
 | `data/model_portfolios.json` | 5 套模型库（6a/8a/10a/10c/10d；10a/10c 含 5% 黄金） |
@@ -170,7 +171,7 @@ python3 -m fund_portfolio valuation --set 399006=pending --source manual --write
 - 组合 KPI、配置/类别分布、净值走势、持仓明细、相关性热力图、再平衡面板、分散度提示；
 - 模型组合推荐（5 套，有效权重、真实估值条件状态、黄金 5% 卫星）；
 - 前瞻预测 / 情景与概率（模型、1/3/5/10 年、目标年化，`/api/forecast`）；
-- 同花顺实时行情 / 数据源区块（19 只 ETF 真实行情、最新净值交叉验证、来源 `hithink-finance-fund` 标注与免责声明）与数据源状态（同花顺 MCP fund 行情/净值 + a-share 个股估值样例 + meta 代码消歧 + 蛋卷 API 指数估值分位 + 天天基金历史净值）；
+- 指数估值与分红区块（8 项资产：上证红利/中证红利/红利低波/创业板指/科创50/纳斯达克100/标普500/黄金，展示估值状态与历史分位、PE/PB、是否分红与股息率、新浪财经行情页链接；黄金/债券/货币如实标注不适用或无股息；不再罗列 19 只 ETF 净值涨跌列表）与数据源说明（蛋卷指数估值 API + 同花顺 MCP 后台交叉校验 + 天天基金历史净值）；
 - 投资偏好、条件卫星、真实估值与黄金、真实数据结论；10 年周期视角；
 - 选基 / 指数基金池（7 类含黄金）；自我进化（RSI）面板；深色/浅色主题，无外部 CDN/脚本。
 
@@ -232,7 +233,7 @@ fund-investment/
 ├── data/
 │   ├── fund_metadata.csv / fund_universe_nav.csv / fund_universe_nav_10y.csv
 │   ├── fetch_report.json / fetch_report_10y.json / fund_pool.json / screening_config.json
-│   ├── hithink_market_snapshot.json / hithink_nav_snapshot.json / hithink_valuation_snapshot.json
+│   ├── hithink_market_snapshot.json / hithink_nav_snapshot.json / hithink_valuation_snapshot.json / index_sina_links.json
 │   ├── valuation_snapshot.json / valuation_config.json
 │   ├── forward_assumptions.json / model_portfolios.json
 │   ├── sample_portfolio.json / sample_nav.csv / models/

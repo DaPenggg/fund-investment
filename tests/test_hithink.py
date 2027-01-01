@@ -700,7 +700,7 @@ class TestHithinkCliAndPages(unittest.TestCase):
             self.assertIn("ETF 净值快照", out.getvalue())
             self.assertNotIn("cli-test-api-key", out.getvalue())
 
-    def test_dashboard_and_forecast_pages_include_real_hithink_block(self) -> None:
+    def test_dashboard_and_forecast_pages_include_valuation_dividend_block(self) -> None:
         market = load_market_snapshot()
         nav = load_nav_snapshot()
         hithink_val = json.loads(DEFAULT_VALUATION_OUT.read_text(encoding="utf-8"))
@@ -710,50 +710,103 @@ class TestHithinkCliAndPages(unittest.TestCase):
         data["hithink_valuation"] = hithink_val
         data["data_sources"] = build_data_sources()
         html = render_dashboard_html(data, static_mode=True, model_dashboards={})
-        first_price = f"{float(market['items'][0]['last_price']):.3f}"
-        first_nav = f"{float(nav['items'][0]['unit_nav']):.4f}"
+        sina_links = json.loads(
+            (ROOT / "data" / "index_sina_links.json").read_text(encoding="utf-8")
+        )["links"]
         for expected in (
-            "同花顺实时行情 / 数据源",
-            "hithink-finance-fund",
-            "hithink-finance-a-share",
-            "hithink-finance-meta",
-            "蛋卷 API（指数估值分位）",
-            "天天基金（历史净值）",
-            "指数估值来自蛋卷API",
-            "成交额",
-            "涨跌幅",
-            "涨跌额",
-            "行情时间",
-            "最新净值交叉验证",
-            "510880",
-            first_price,
-            first_nav,
-            "休市",
+            "指数估值与分红",
+            "高估 · 84%分位",
+            "有分红 · 股息率 4.07%",
+            "低估 · 9%分位",
+            "有分红 · 股息率 1.37%",
+            "中性 · 44%分位",
+            "有分红 · 股息率 0.18%",
+            "中性 · 47%分位",
+            "有分红 · 股息率 0.52%",
+            "中性 · 52%分位",
+            "有分红 · 股息率 1.11%",
+            "有分红 · 股息率 4.39%",
+            "无股息（商品无分红）",
+            "不适用 PE/PB",
+            "新浪财经 ↗",
+            'target="_blank" rel="noopener"',
+            "历史分位不代表未来",
             "不构成投资建议",
             "hithink-market-section",
             'id="bottom-tab-nav"',
+            "蛋卷基金",
+            "同花顺 fund MCP",
+            "交叉校验",
+            "债券",
+            "货币",
         ):
             self.assertIn(expected, html)
+        for code, info in sina_links.items():
+            self.assertEqual(info["verified_status"], 200)
+            self.assertIn(f'href="{info["url"]}"', html)
+        # 主区块不再罗列 19 只 ETF 净值涨跌列表
+        for removed in (
+            "同花顺实时行情 / 数据源",
+            "最新净值交叉验证",
+        ):
+            self.assertNotIn(removed, html)
         self.assertNotIn("当前不支持 ETF", html)
         self.assertNotIn("仅支持个股", html)
+        self.assertEqual(html.count('class="sina-link"'), len(sina_links))
+        section = html[html.index('id="hithink-market-section"'):]
+        section = section[: section.index("</section>")]
+        self.assertEqual(section.count("<tr data-code="), len(sina_links))
+        for removed in (
+            "涨跌幅",
+            "涨跌额",
+            "成交额",
+            "昨收",
+            "行情时间",
+            "换手率",
+            "510880",
+            "3.519",
+        ):
+            self.assertNotIn(removed, section)
 
         payload = build_forecast_payload(
             years=[1, 10], runs=30, valuation_scenario_runs=20, seed=42, model_ids=["10c"]
         )
         page = render_forecast_page(payload)
         for expected in (
-            "同花顺实时行情 / 数据源",
-            "hithink-finance-fund",
-            "指数估值来自蛋卷API",
-            "天天基金（历史净值）",
-            "蛋卷 API（指数估值分位）",
-            "最新净值交叉验证",
-            "510880",
-            first_price,
-            "休市",
+            "指数估值与分红",
+            "高估 · 84%分位",
+            "有分红 · 股息率 4.07%",
+            "有分红 · 股息率 1.37%",
+            "无股息（商品无分红）",
+            "新浪财经 ↗",
+            'target="_blank" rel="noopener"',
+            "历史分位不代表未来",
             "不构成投资建议",
         ):
             self.assertIn(expected, page)
+        for code, info in sina_links.items():
+            self.assertIn(f'href="{info["url"]}"', page)
+        self.assertNotIn("同花顺实时行情 / 数据源", page)
+        self.assertNotIn("最新净值交叉验证", page)
+        self.assertNotIn("涨跌幅", page)
+
+    def test_sina_quote_links_config_and_table_rows(self) -> None:
+        from fund_portfolio.hithink import load_sina_links, render_hithink_section_html
+
+        links = load_sina_links()
+        self.assertEqual(
+            set(links),
+            {"000015", "000922", "H30269", "399006", "000688", "NDX", "SP500", "518880"},
+        )
+        for code, info in links.items():
+            self.assertTrue(info["url"].startswith("https://"))
+            self.assertIn("sina.com.cn", info["url"])
+        html = render_hithink_section_html()
+        for title in ("指数估值与分红", "上证红利", "中证红利", "红利低波", "创业板指", "科创50", "纳斯达克100", "标普500", "黄金"):
+            self.assertIn(title, html)
+        self.assertEqual(html.count("<tr data-code="), 8)
+        for expected in ("高估", "低估", "中性", "4.07%", "1.37%", "4.39%", "0.18%", "0.52%", "1.11%"):
+            self.assertIn(expected, html)
 
     def test_real_snapshot_files_are_fund_quotes_and_nav(self) -> None:
         market = json.loads(DEFAULT_MARKET_OUT.read_text(encoding="utf-8"))

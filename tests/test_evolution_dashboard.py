@@ -218,7 +218,7 @@ class TestStaticEvolutionDashboard(unittest.TestCase):
             self.assertIn('"events":273', dashboard)
             self.assertIn("回测/模拟推演，不代表未来收益，不构成投资建议", dashboard)
             self.assertIn("evolve review --root evolution_demo", dashboard)
-            self.assertIn("同花顺实时行情 / 数据源", dashboard)
+            self.assertIn("指数估值与分红", dashboard)
             self.assertIn("指数估值来自蛋卷API", dashboard)
             self.assertIn("hithink-finance-fund", dashboard)
             self.assertIn("hithink-market-section", dashboard)
@@ -237,7 +237,7 @@ class TestStaticEvolutionDashboard(unittest.TestCase):
 
             forecast_html = (out / "forecast.html").read_text(encoding="utf-8")
             self.assertIn("前瞻预测 / 情景与概率", forecast_html)
-            self.assertIn("同花顺实时行情 / 数据源", forecast_html)
+            self.assertIn("指数估值与分红", forecast_html)
             self.assertIn("指数估值来自蛋卷API", forecast_html)
             self.assertIn("hithink-finance-fund", forecast_html)
             for expected in (
@@ -268,7 +268,7 @@ class TestStaticEvolutionDashboard(unittest.TestCase):
             self.assertIn("用户偏好、条件卫星、真实估值与黄金 5% 避险卫星", index)
             self.assertIn("10 年周期视角（2016-01 ~ 2026-12", index)
             self.assertIn("273", index)
-            self.assertIn("同花顺实时行情 / 数据源", index)
+            self.assertIn("指数估值与分红", index)
             self.assertIn("指数估值来自蛋卷API", index)
             self.assertIn("hithink-finance-fund", index)
             self.assertIn("数据源状态", index)

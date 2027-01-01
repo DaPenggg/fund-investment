@@ -17,6 +17,7 @@
 | 19 只 ETF 最新净值（交叉验证/展示） | **同花顺 MCP fund 端点** `hithink-finance-fund` · `get_fund_performance_nav_snapshot` | `data/hithink_nav_snapshot.json`、同一刷新命令 | 抓取 `2027-01-01T14:27:35+08:00`；19/19 真实单位净值/复权净值 |
 | A 股个股估值样例（仅记录能力边界，**不参与指数估值/条件卫星**） | **同花顺 MCP a-share 端点** `hithink-finance-a-share` · `get_a_share_valuations_snapshot` | `data/hithink_valuation_snapshot.json` | 抓取 `2027-01-01T14:27:35+08:00`；4 只个股样例 + 5 个指数探测 |
 | 代码检索与名称消歧 | **同花顺 MCP meta 端点** `hithink-finance-meta` · `get_meta_tickers_search` | 本页探测记录；`fund_portfolio/hithink.py` 支持 `provider="meta"` / `--meta-endpoint` | 真实探测 `q=510880, asset_type=fund-etf` 返回 `510880.SH 红利ETF华泰柏瑞` |
+| 新浪财经行情页链接（页面跳转） | **新浪财经公开页面**（逐条 HTTP 校验 200） | `data/index_sina_links.json`、`fund_portfolio/hithink.py` `load_sina_links()` | 2027-01-01 校验，详见第 5 节 |
 
 **关键口径：指数估值来自蛋卷 API；同花顺 fund 端点提供 ETF/基金行情与净值；同花顺 a-share 端点仅个股估值样例，不支持指数分位；meta 端点用于代码检索/名称消歧。** 不替换、不混用 `data/valuation_snapshot.json`，不伪造指数分位。
 
@@ -139,7 +140,12 @@ python3 scripts/refresh_hithink.py \
 
 ## 4. 页面展示与限制
 
-- 本地仪表盘（`/`，`#hithink-market-section`）、静态 `dashboard.html`、`index.html`、`forecast.html` 均展示「同花顺实时行情 / 数据源」区块：19 只 ETF 真实最新价/昨收/涨跌额/涨跌幅/成交量/成交额/换手率/行情时间/状态与来源 `hithink-finance-fund`；最新净值交叉验证表（单位净值/复权净值/净值日期/日涨跌/与天天基金差异）；数据源状态（fund + a-share + meta + 蛋卷 API + 天天基金）与免责声明。缺失数据如实 **N/A**，不编造。
+- 本地仪表盘（`/`，`#hithink-market-section`）、静态 `dashboard.html`、`index.html`、`forecast.html`、`research.html`、`rsi-research.html` 均展示「指数估值与分红」区块（替换原「同花顺实时行情 / 数据源」19 只 ETF 净值涨跌列表）：
+  - 主表按资产逐行展示：资产/指数名称、估值状态（高估/低估/中性 + 历史分位，如「高估 · 84%分位」）、PE/PB、是否分红与股息率（如「有分红 · 股息率 4.07%」）、新浪财经行情页链接（`target="_blank" rel="noopener"`）。
+  - 覆盖 8 项资产：上证红利 000015、中证红利 000922、红利低波 H30269、创业板指 399006、科创50 000688、纳斯达克100 NDX、标普500 SP500、黄金 518880；数值全部来自 `data/valuation_snapshot.json`（as_of 2026-12-31；美股 2026-12-30），不编造。
+  - 黄金 518880 如实标注「不适用 PE/PB（商品无盈利）」「无股息（商品无分红）」；债券类（511010/511260/511360/511220 等）与货币类（511880/511990/511660 等）在表下注明属非权益资产、不适用 PE/PB 权益指数估值、非股息（票息/利息收益）。
+  - 数据源小字：指数估值/股息率来自蛋卷基金 API；同花顺 fund MCP 行情/净值/个股估值仅作交叉校验/后台数据（数据文件 `data/hithink_*_snapshot.json` 与刷新脚本保留）；免责声明：历史分位不代表未来，不构成投资建议。
+  - 缺失数据如实 **N/A**，不编造。
 - 本地 API：`GET /api/hithink` 返回行情快照、净值快照、个股估值样例与数据源状态。
 - 限制与风险：
   - 实时行情可能延迟（盘前/休市/网络延迟）；2027-01-01 为元旦休市，快照为 2026-12-31 最近收盘数据；`market_state` 为交易时段/已知休市日启发式推断，节假日请以交易所公告为准并可 `--market-state` 覆盖。
@@ -147,3 +153,22 @@ python3 scripts/refresh_hithink.py \
   - 同花顺历史日线实测为未复权价格，且窗口最长 5 年，不替换天天基金 10 年复权净值 CSV。
   - 同花顺 a-share 端点个股估值仅为样例与能力展示，不用于指数估值分位、条件卫星或 10 年估值均值回归；指数估值统一来自蛋卷 API。
   - 所有数据与页面仅研究演示，**不构成投资建议**；历史业绩不代表未来。
+
+## 5. 新浪财经链接校验（2027-01-01）
+
+- 配置：`data/index_sina_links.json`（每项记录 `url`、`verified_status`、`verified_title`、`note`），模板渲染时本地读取，不依赖运行时外网；`fund_portfolio/hithink.py::load_sina_links()` 在文件缺失时回退内置映射。
+- 校验方式：对每个最终 URL 执行 `curl -sL -o /dev/null -w "%{http_code} %{url_effective}" --max-time 20 <url>`，并检查最终页面标题与标的对应，要求 HTTP 200 且非错误页/死链。
+- 结果（8/8 通过）：
+
+| 资产 | 代码 | 最终链接 | HTTP | 页面标题（校验） |
+| --- | --- | --- | ---: | --- |
+| 上证红利 | 000015 | https://finance.sina.com.cn/realstock/company/sh000015/nc.shtml | 200 | 红利指数(000015)大盘走势图,大盘指数实时行情_新浪财经_新浪网 |
+| 中证红利 | 000922 | https://finance.sina.com.cn/realstock/company/sh000922/nc.shtml | 200 | 中证红利(000922)大盘走势图,大盘指数实时行情_新浪财经_新浪网 |
+| 红利低波 | H30269 | https://finance.sina.com.cn/fund/quotes/512890/bc.shtml | 200 | 华泰柏瑞_华泰柏瑞中证红利低波动ETF(512890)_基金行情_新浪财经_新浪网（新浪无 H30269 指数页，改用跟踪 ETF 512890 基金页） |
+| 创业板指 | 399006 | https://finance.sina.com.cn/realstock/company/sz399006/nc.shtml | 200 | 创业板指(399006)大盘走势图,大盘指数实时行情_新浪财经_新浪网 |
+| 科创50 | 000688 | https://finance.sina.com.cn/realstock/company/sh000688/nc.shtml | 200 | 科创50(000688)大盘走势图,大盘指数实时行情_新浪财经_新浪网 |
+| 纳斯达克100 | NDX | https://stock.finance.sina.com.cn/usstock/quotes/.NDX.html | 200 | 纳斯达克100指数(.NDX)股票股价,实时行情,新闻,财报,研报评级_新浪财经_新浪网 |
+| 标普500 | SP500 | https://stock.finance.sina.com.cn/usstock/quotes/.INX.html | 200 | 标普500指数(.INX)股票股价,实时行情,新闻,财报,研报评级_新浪财经_新浪网 |
+| 黄金 | 518880 | https://finance.sina.com.cn/fund/quotes/518880/bc.shtml | 200 | 华安黄金_华安黄金ETF(518880)_基金行情_新浪财经_新浪网（realstock sh518880 为 404，改用基金页） |
+
+- 说明：`https://finance.sina.com.cn/realstock/company/sh512890/nc.shtml`、`sh513100/nc.shtml`、`sh513500/nc.shtml`、`sh518880/nc.shtml`、`H30269/nc.shtml`、`ndx/nc.shtml` 实测均为 404，不采用；`https://stock.finance.sina.com.cn/usstock/quotes/SPX.html` 会跳转错误页（sorry.php），不采用；标普500 使用可访问的 `.INX` 页面。

@@ -445,7 +445,8 @@ td.num { font-variant-numeric: tabular-nums; }
 .pool-toggle input { accent-color: var(--accent); width: 14px; height: 14px; }
 .inline-note { border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 12px; background: var(--info-bg); color: var(--info); }
 .inline-note.error { background: var(--negative-bg); color: var(--negative); }
-.hithink-section .hithink-table { min-width: 1080px; }
+.hithink-section .hithink-table { min-width: 760px; }
+.hithink-section .sina-link { font-weight: 600; white-space: nowrap; }
 .hithink-section .hithink-table td.wrap { white-space: normal; min-width: 170px; font-size: 11.5px; color: var(--muted); }
 .hithink-note { line-height: 1.65; }
 .hithink-details { margin-top: 12px; }
