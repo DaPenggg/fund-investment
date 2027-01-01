@@ -30,10 +30,7 @@ if str(ROOT) not in sys.path:
 from fund_portfolio.action_guide import render_action_guide_section
 from fund_portfolio.categories import INDEX_CATEGORIES
 from fund_portfolio.data import load_nav_csv, load_portfolio
-from fund_portfolio.dividend_fund import (
-    build_dividend_fund_payload,
-    render_dividend_fund_section_html,
-)
+from fund_portfolio.dividend_fund import render_dividend_fund_section_html
 from fund_portfolio.evolution_dashboard import build_evolution_summary
 from fund_portfolio.forecast_pages import build_forecast_payload, render_forecast_section_html, write_forecast_pages
 from fund_portfolio.history_cycle import build_cycle_analysis, render_cycle_section_html
@@ -79,12 +76,11 @@ from fund_portfolio.valuation import evaluate_valuation
 from fund_portfolio.web import build_dashboard_data
 
 DATA_AS_OF_NOTE = (
-    "真实数据来源：天天基金/东方财富（10 年复权净值与元数据，截至 2026-12-31/30；021550.OF 费率页）"
-    " + 蛋卷基金公开 API（指数 PE/PB/历史分位，截至 2026-12-31/30；930955 无覆盖标 pending_data）"
-    " + 中证指数官方 930955 factsheet（PE/PB/股息率 as_of 2026-11-30，历史分位 pending）"
-    " + 同花顺 MCP（hithink-finance-fund：19 只 ETF 行情/最新净值 + 021550.OF 真实资料/净值/分红/区间收益/回撤；"
+    "真实数据来源：天天基金/东方财富（10 年复权净值与元数据，截至 2026-12-31/30）"
+    " + 蛋卷基金公开 API（指数 PE/PB/历史分位，截至 2026-12-31/30）"
+    " + 同花顺 MCP（hithink-finance-fund：19 只 ETF 行情/最新净值与真实资料/净值/分红/区间收益/回撤；"
     "hithink-finance-a-share：A 股个股估值样例；hithink-finance-meta：代码消歧；a-share 端点不支持指数估值分位，指数估值仍用蛋卷）；"
-    "021550.OF 成立 2024-07-19 历史仅约 2.45 年，仅短历史验证，不伪造 10 年历史；仅研究演示，不构成投资建议；历史业绩不代表未来。"
+    "仅研究演示，不构成投资建议；历史业绩不代表未来。"
 )
 
 SITE_PAGE_CSS = """
@@ -390,7 +386,6 @@ def build_site_data() -> dict[str, Any]:
     static_data["data_sources"] = build_data_sources()
     static_data["preference_note"] = PREFERENCE_NOTE
     static_data["conditional_note"] = CONDITIONAL_NOTE
-    static_data["dividend_fund"] = build_dividend_fund_payload()
     try:
         cycle_analysis = build_cycle_analysis(library=library, nav_path=ROOT / "data" / "fund_universe_nav_10y.csv")
     except Exception as exc:
@@ -636,6 +631,16 @@ def build_index_html(bundle: dict[str, Any]) -> str:
             "</tr>"
         )
     valuation_meta = evaluate_valuation()
+    valuation_source = re.sub(
+        r"另新增\s*930955.*?不混用。",
+        "",
+        str(valuation_meta.get("source") or "-"),
+    )
+    valuation_convention = re.sub(
+        r"另新增\s*930955.*?不混用。",
+        "",
+        str(valuation_meta.get("percentile_convention") or ""),
+    )
     valuation_rows = "".join(
         "<tr>"
         f"<td>{html.escape(str(info.get('index_name')))}（{html.escape(str(code))}）</td>"
@@ -648,6 +653,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         f"<td class=\"small\">{html.escape(str(info.get('as_of') or '-'))}</td>"
         "</tr>"
         for code, info in (valuation_meta.get("indices") or {}).items()
+        if str(code) != "930955"
     )
     real_rows = "".join(
         "<tr>"
@@ -661,15 +667,17 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         for row in REAL_DATA_ROWS
     )
     try:
-        cycle_section = render_cycle_section_html(bundle.get("cycle_analysis") or {})
+        cycle_section = render_cycle_section_html(
+            bundle.get("cycle_analysis") or {}, exclude_codes=("021550.OF",)
+        )
     except Exception:
         cycle_section = ""
-    dividend_section = render_dividend_fund_section_html()
     hithink_section = render_hithink_section_html(
         (bundle.get("static_data") or {}).get("hithink_market"),
         (bundle.get("static_data") or {}).get("hithink_valuation"),
         (bundle.get("static_data") or {}).get("data_sources"),
         nav_snapshot=(bundle.get("static_data") or {}).get("hithink_nav"),
+        exclude_codes=("930955",),
     )
     body = f"""
 <main class="site-wrap" id="index-main">
@@ -731,7 +739,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
       <a class="btn ghost" href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">访问 GitHub ↗</a>
     </article>
   </div>
-  {page_toc([("action-guide-section", "3 步开始"), ("models-section", "模型组合"), ("preference-section", "偏好与估值"), ("dividend-fund-section", "红利默认标的"), ("hithink-market-section", "指数估值与分红"), ("cycle-section", "10 年周期"), ("pool-section", "指数基金池"), ("evolution-summary", "RSI 摘要"), ("local-run", "本地运行")])}
+  {page_toc([("action-guide-section", "3 步开始"), ("models-section", "模型组合"), ("preference-section", "偏好与估值"), ("hithink-market-section", "指数估值与分红"), ("cycle-section", "10 年周期"), ("pool-section", "指数基金池"), ("evolution-summary", "RSI 摘要"), ("local-run", "本地运行")])}
 
 
   <div class="stats">
@@ -765,13 +773,13 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   <h2 class="section-title" id="preference-section">用户偏好、条件卫星、真实估值与黄金 5% 避险卫星</h2>
   <div class="card">
     <div class="read-guide"><strong>怎么读：</strong>柱长=年化收益绝对值；短窗口历史不代表未来，黄金仅 10a/10c 各 5% 避险卫星。<span class="conclusion-tag">结论：红利+美股+债券/货币是数据支持核心</span></div>
-    <p class="pref-short"><strong>核心结论：</strong>红利当前整体高估（上证红利 84.3% / 中证红利 76.2% / 红利低波 H30269 72.7% 分位）；创业板指 9.1% 低估已触发条件卫星 10%，科创50 43.6% 中性未触发（5% 转入货币）。红利默认标的 <strong>021550.OF 博时红利低波100 A</strong> 跟踪 930955.CSI，与 512890 跟踪的 H30269 不是同一指数；黄金 518880 仅 10a/10c 各 5% 避险卫星。</p>
+    <p class="pref-short"><strong>核心结论：</strong>红利当前整体高估（上证红利 84.3% / 中证红利 76.2% / 红利低波 H30269 72.7% 分位）；创业板指 9.1% 低估已触发条件卫星 10%，科创50 43.6% 中性未触发（5% 转入货币）；黄金 518880 仅 10a/10c 各 5% 避险卫星。</p>
     <details class="more-details">
       <summary>查看用户偏好范围、条件卫星规则与数据源状态</summary>
       <p>{html.escape(PREFERENCE_NOTE)}</p>
       <p>{html.escape(CONDITIONAL_NOTE)}</p>
-      <p class="doc-footer">当前指数估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(str(valuation_meta.get("source") or "-"))}<br>{html.escape(str(valuation_meta.get("percentile_convention") or ""))}<br>数据源状态：同花顺 MCP（hithink-finance-fund ETF 行情/净值 + hithink-finance-a-share 个股估值样例 + hithink-finance-meta 代码消歧）+ 蛋卷 API（指数估值分位）+ 天天基金（历史净值）；指数估值来自蛋卷API，同花顺 a-share 端点仅个股估值样例，不用于指数分位。</p>
-      <div class="note">真实估值数据核实：上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，均处于高估区间（≥70%）；10 年预测已计入估值均值回归拖累，新增资金可分批/降低红利追高比例，等待回归（不擅自改 5 套模型目标权重）。红利默认标的 021550.OF 跟踪的 <strong>930955.CSI 红利低波100</strong> 与 H30269 不是同一指数：其 PE 9.36 / PB 0.79 / 股息率 4.90%（中证指数官方 factsheet，as_of 2026-11-30），历史分位 pending_data（蛋卷无覆盖、不编造），<strong>不把 H30269 的 72.7% 分位当成 930955 的</strong>。创业板指 399006 综合分位 9.1% 低估→条件卫星已触发 10%；科创50 000688 综合分位 43.6% 中性→未触发 5% 转入货币。美股 NDX 46.7%、SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），base/mean_reversion/undervalued 三情景下美股预期收益一致。黄金 518880 无 PE/PB，仅作 10a/10c 各 5% 小仓位避险卫星，不编造估值。</div>
+      <p class="doc-footer">当前指数估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(valuation_source)}<br>{html.escape(valuation_convention)}<br>数据源状态：同花顺 MCP（hithink-finance-fund ETF 行情/净值 + hithink-finance-a-share 个股估值样例 + hithink-finance-meta 代码消歧）+ 蛋卷 API（指数估值分位）+ 天天基金（历史净值）；指数估值来自蛋卷API，同花顺 a-share 端点仅个股估值样例，不用于指数分位。</p>
+      <div class="note">真实估值数据核实：上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，均处于高估区间（≥70%）；10 年预测已计入估值均值回归拖累，新增资金可分批/降低红利追高比例，等待回归（不擅自改 5 套模型目标权重）。创业板指 399006 综合分位 9.1% 低估→条件卫星已触发 10%；科创50 000688 综合分位 43.6% 中性→未触发 5% 转入货币。美股 NDX 46.7%、SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），base/mean_reversion/undervalued 三情景下美股预期收益一致。黄金 518880 无 PE/PB，仅作 10a/10c 各 5% 小仓位避险卫星，不编造估值。</div>
     </details>
     <details class="more-details">
       <summary>查看指数估值快照明细表（PE/PB/分位/阈值）</summary>
@@ -797,7 +805,6 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   </div>
 
   {hithink_section}
-  {dividend_section}
 
   <h2 class="section-title">10 年周期视角（2016-01 ~ 2026-12 真实复权净值）</h2>
   <div class="read-guide"><strong>怎么读：</strong>表内对比单指数/模型的长窗口（2016 起）与 2022–2026 短窗口，短窗口顺风不代表未来。<span class="conclusion-tag">结论：看长周期与短窗口差异，避免线性外推</span></div>
@@ -906,8 +913,12 @@ def build_static_site(out_dir: Path) -> dict[str, Any]:
     cycle_analysis = bundle.get("cycle_analysis") or {}
     try:
         cycle_section = render_cycle_section_html(cycle_analysis)
+        cycle_section_dashboard = render_cycle_section_html(
+            cycle_analysis, exclude_codes=("021550.OF",)
+        )
     except Exception:
         cycle_section = ""
+        cycle_section_dashboard = ""
 
     dashboard_html = render_dashboard_html(
         bundle["static_data"],
@@ -920,10 +931,10 @@ def build_static_site(out_dir: Path) -> dict[str, Any]:
         site_nav("dashboard.html") + '\n<div class="page" id="main-content">',
         1,
     )
-    if cycle_section:
+    if cycle_section_dashboard:
         dashboard_html = dashboard_html.replace(
             '<section class="card" id="evolution-section"',
-            cycle_section.replace('<section class="card" id="cycle-section">', '<section class="card" id="cycle-section">')
+            cycle_section_dashboard.replace('<section class="card" id="cycle-section">', '<section class="card" id="cycle-section">')
             + '\n  <section class="card" id="evolution-section"',
             1,
         )

@@ -455,7 +455,6 @@ class TestDashboardActionAndHoldingsUi(unittest.TestCase):
             "复制持仓摘要",
             "不会自动交易",
             "T+1",
-            "0.20%",
             "QDII",
             "黄金",
             "怎么读",

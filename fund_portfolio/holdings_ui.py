@@ -407,7 +407,7 @@ def render_holdings_section_html(
     <form id="holding-form" novalidate>
       <div class="holdings-form-grid">
         <label class="guide-field" for="holding-date"><span>买入日期</span><input id="holding-date" name="date" type="date" required></label>
-        <label class="guide-field span-2" for="holding-fund-input"><span>基金代码 / 名称（搜索基金池或手动输入）</span><input id="holding-fund-input" name="fund" list="holding-fund-list" placeholder="如 021550.OF / 博时红利低波100 A" autocomplete="off" required></label>
+        <label class="guide-field span-2" for="holding-fund-input"><span>基金代码 / 名称（搜索基金池或手动输入）</span><input id="holding-fund-input" name="fund" list="holding-fund-list" placeholder="如 基金代码 / 基金名称" autocomplete="off" required></label>
         <label class="guide-field" for="holding-amount"><span>买入金额（元，不含申购费）</span><input id="holding-amount" name="amount" type="number" min="0" step="100" inputmode="decimal" placeholder="与份额+净值二选一"></label>
         <label class="guide-field" for="holding-shares"><span>份额（可选）</span><input id="holding-shares" name="shares" type="number" min="0" step="0.01" inputmode="decimal" placeholder="填写份额可直接使用"></label>
         <label class="guide-field" for="holding-nav"><span>成交净值（可选；留空用最新公开净值）</span><input id="holding-nav" name="nav" type="number" min="0" step="0.0001" inputmode="decimal" placeholder="缺失请手动填写"></label>
@@ -462,7 +462,7 @@ def render_holdings_section_html(
     <details class="more-details"><summary>查看费用、税、场外申赎与风险提示</summary>
       <div class="note">
         <strong>风险与执行提示：</strong>以上仅为按目标权重与当前估值条件规则的算术建议，不构成投资建议；需用户确认后自行下单，当前系统不会自动交易、不接入券商。
-        费用/税：场内佣金、印花税/过户费（如适用）、买卖价差与冲击成本需按券商实际确认；场外基金申赎确认与到账时间：021550.OF 申购 T+1 确认、赎回 T+1 确认，赎回到账通常 T+1~T+3 或更长（以销售机构为准），管理+托管费 0.20%，赎回费 &lt;7 天 1.50%、≥7 天 0.00%（真实来源；以基金合同为准）。
+        费用/税：场内佣金、印花税/过户费（如适用）、买卖价差与冲击成本需按券商实际确认；场外基金申购 T+1 确认、赎回 T+1 确认，赎回到账通常 T+1~T+3 或更长（以销售机构为准）；管理费/托管费/赎回费以基金合同为准。
         QDII 可能溢价/限购/汇率风险；10a/10c 黄金 518880 仅 5% 小仓位卫星；红利当前整体高估，分批/定投不追高；科创50 未触发时 5% 转入货币。
         个人持仓只保存在本机私有文件或当前浏览器 localStorage，不上传 GitHub Pages；请自行备份导出 JSON/CSV。
       </div>

@@ -1325,6 +1325,7 @@ def render_hithink_section_html(
     nav_snapshot: Mapping[str, Any] | None = None,
     valuation_snapshot: Mapping[str, Any] | None = None,
     section_id: str = "hithink-market-section",
+    exclude_codes: Iterable[str] = (),
 ) -> str:
     """渲染「指数估值与分红」区块（页面与静态站点复用）。
 
@@ -1341,9 +1342,13 @@ def render_hithink_section_html(
     indices = snapshot.get("indices") if isinstance(snapshot.get("indices"), Mapping) else {}
     as_of = str(snapshot.get("as_of") or "N/A")
     sina_links = load_sina_links()
+    hidden_codes = {str(code) for code in exclude_codes}
     ordered_codes = [
-        code for code in VALUATION_ASSET_ORDER if code in indices
-    ] + [code for code in indices if code not in VALUATION_ASSET_ORDER]
+        code for code in VALUATION_ASSET_ORDER if code in indices and code not in hidden_codes
+    ] + [
+        code for code in indices
+        if code not in VALUATION_ASSET_ORDER and code not in hidden_codes
+    ]
 
     rows: list[str] = []
     viz_rows: list[str] = []

@@ -133,7 +133,6 @@ class TestDashboardRedesign(unittest.TestCase):
             'id="screening-section"',
             'id="preference-section"',
             'id="hithink-market-section"',
-            'id="dividend-fund-section"',
             "模型组合推荐（纯指数基金）",
             "条件仓位",
             "选基 / 指数基金池",
@@ -143,6 +142,13 @@ class TestDashboardRedesign(unittest.TestCase):
             "指数估值与分红",
         ):
             self.assertIn(expected, html)
+        for removed in (
+            'id="dividend-fund-section"',
+            "红利默认标的：博时",
+            "博时红利低波100 A（021550.OF）",
+            "不把 H30269 分位当成 930955 分位",
+        ):
+            self.assertNotIn(removed, html)
 
     def test_no_external_assets(self) -> None:
         html = self.html
@@ -217,7 +223,6 @@ class TestStaticSiteRedesign(unittest.TestCase):
             'class="range-chart"',
             'class="prob-list"',
             'class="gauge-row"',
-            'class="divbar-row"',
             'class="more-details"',
             "纯指数基金模型组合（6% / 8% / 10%）",
             "用户偏好、条件卫星、真实估值与黄金 5% 避险卫星",
@@ -229,12 +234,21 @@ class TestStaticSiteRedesign(unittest.TestCase):
             "10c",
             "10d",
             "021550.OF",
-            "930955.CSI",
             "指数估值与分红",
+            "上证红利",
+            "新浪财经 ↗",
             "dashboard.html#evolution-section",
             "数据源状态",
         ):
             self.assertIn(expected, html)
+        for removed in (
+            "红利默认标的",
+            "930955.CSI",
+            "021550.OF 红利低波100",
+            "红利低波100（930955）",
+            "id=\"dividend-fund-section\"",
+        ):
+            self.assertNotIn(removed, html)
 
     def test_dashboard_static_has_unified_header_and_bottom_tabs(self) -> None:
         html = self.pages["dashboard.html"]

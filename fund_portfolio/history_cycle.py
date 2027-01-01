@@ -58,7 +58,6 @@ SUB_TO_FUND: dict[str, str] = {
 }
 DISCLAIMER = (
     "以上为真实复权净值历史统计（天天基金/东方财富，2016-01-04 ~ 2026-12-31，各基金从实际成立日起；"
-    "021550.OF 默认红利标的成立于 2024-07-19，仅约 2.45 年真实历史，只能短历史验证，不伪造更早历史；"
     "历史业绩不代表未来，短窗口表现可能严重偏离长期；仅研究演示，不构成投资建议）。"
 )
 
@@ -413,9 +412,18 @@ def _esc(value: Any) -> str:
     return html.escape("" if value is None else str(value))
 
 
-def render_cycle_section_html(analysis: Mapping[str, Any]) -> str:
+def render_cycle_section_html(
+    analysis: Mapping[str, Any],
+    *,
+    exclude_codes: Iterable[str] = (),
+) -> str:
     """渲染「10 年周期视角」HTML 区块（可嵌入 index/dashboard/research 页面）。"""
-    assets = analysis.get("assets") or {}
+    hidden_codes = {str(code) for code in exclude_codes}
+    assets = {
+        code: info
+        for code, info in (analysis.get("assets") or {}).items()
+        if str(code) not in hidden_codes
+    }
     parts: list[str] = ['<section class="card" id="cycle-section">']
     parts.append(
         '<div class="section-head"><div><h2>10 年周期视角（2016-01 ~ 2026-12，真实复权净值）</h2>'
@@ -473,7 +481,7 @@ def render_cycle_section_html(analysis: Mapping[str, Any]) -> str:
             f"<tr><td><strong>{_esc(info.get('name'))}</strong></td>{''.join(cells)}</tr>"
         )
     parts.append("</tbody></table></div>")
-    parts.append('<p class="muted small">* 表示该基金在区间中途成立/上市，仅统计实际可得日期；各基金成立日不同（如 021550.OF 为 2024-07-19 成立仅约 2.45 年短历史、512890 约 2018-12、515080 约 2019-11、588000 约 2020-09、518880 为 2016-01 起）。021550.OF 跟踪 930955.CSI 红利低波100，与 512890 跟踪的 H30269 不是同一指数；其余红利 ETF 保留为备选/对比。</p>')
+    parts.append('<p class="muted small">* 表示该基金在区间中途成立/上市，仅统计实际可得日期；各基金成立日不同（如 512890 约 2018-12、515080 约 2019-11、588000 约 2020-09、518880 为 2016-01 起）；其余红利 ETF 保留为备选/对比。</p>')
 
     # 3. 模型长/短窗口对比
     parts.append('<h3 class="subsection-title">5 套模型真实回测：长窗口（2016 起/各基金成立以来）vs 2022–2026 短窗口</h3>')
@@ -508,7 +516,7 @@ def render_cycle_section_html(analysis: Mapping[str, Any]) -> str:
         '<p class="muted small">模型回测按当前有效子类权重映射到长历史代表性基金（511010 国债、511880 货币等），'
         "共同区间取所有成分基金均有净值的交易日；日度再平衡、未计税费/申赎/跟踪误差；"
         "10c/10d 长窗口仍用 512890 红利低波（2018-12 起，原场内备选/长历史代理）故长窗口从成立日起；"
-        "默认红利标的 021550.OF 成立于 2024-07-19（约 2.45 年）仅作短历史验证与对比，不冒充 10 年历史；短窗口与长窗口差异提示短窗口偏差。</p>"
+        "短窗口与长窗口差异提示短窗口偏差。</p>"
     )
 
     # 4. 黄金真实指标与相关性

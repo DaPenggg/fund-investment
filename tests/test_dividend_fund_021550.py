@@ -315,8 +315,19 @@ class TestFund021550ScreeningModelsValuation(unittest.TestCase):
         for expected in (
             "021550.OF",
             "博时红利低波100 A",
-            "博时中证红利低波动100ETF联接A",
-            "930955.CSI",
+            "指数估值与分红",
+            "高估 · 84%分位",
+            "新浪财经 ↗",
+            "T+1",
+            'id="bottom-tab-nav"',
+        ):
+            self.assertIn(expected, html)
+        # 仪表盘已移除 021550 专属资料区块与红利长解读；指数估值紧凑表保留（不含 930955 专属行）
+        for removed in (
+            'id="dividend-fund-section"',
+            "红利默认标的：博时",
+            "博时红利低波100 A（021550.OF）",
+            "021550.OF 红利低波100",
             "29.78",
             "0.20%",
             "0.1068",
@@ -324,14 +335,11 @@ class TestFund021550ScreeningModelsValuation(unittest.TestCase):
             "6.69",
             "待分位数据",
             "有分红 · 股息率 4.90%",
-            "指数估值与分红",
-            "高估 · 84%分位",
-            "新浪财经 ↗",
+            "PE 9.36 · PB 0.79",
             "不把 H30269 分位当成 930955 分位",
-            "T+1",
-            'id="bottom-tab-nav"',
+            "930955",
         ):
-            self.assertIn(expected, html)
+            self.assertNotIn(removed, html)
         payload = build_forecast_payload(
             years=[1, 10], runs=20, valuation_scenario_runs=10, seed=42, include_cycle=False
         )

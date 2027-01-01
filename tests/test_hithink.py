@@ -726,9 +726,6 @@ class TestHithinkCliAndPages(unittest.TestCase):
             "中性 · 52%分位",
             "有分红 · 股息率 1.11%",
             "有分红 · 股息率 4.39%",
-            "有分红 · 股息率 4.90%",
-            "待分位数据",
-            "PE 9.36 · PB 0.79",
             "无股息（商品无分红）",
             "不适用 PE/PB",
             "新浪财经 ↗",
@@ -746,6 +743,9 @@ class TestHithinkCliAndPages(unittest.TestCase):
             self.assertIn(expected, html)
         for code, info in sina_links.items():
             self.assertEqual(info["verified_status"], 200)
+            if code == "930955":
+                self.assertNotIn(f'href="{info["url"]}"', html)
+                continue
             self.assertIn(f'href="{info["url"]}"', html)
         # 主区块不再罗列 19 只 ETF 净值涨跌列表
         for removed in (
@@ -755,10 +755,12 @@ class TestHithinkCliAndPages(unittest.TestCase):
             self.assertNotIn(removed, html)
         self.assertNotIn("当前不支持 ETF", html)
         self.assertNotIn("仅支持个股", html)
-        self.assertEqual(html.count('class="sina-link"'), len(sina_links))
+        self.assertEqual(html.count('class="sina-link"'), len(sina_links) - 1)
         section = html[html.index('id="hithink-market-section"'):]
         section = section[: section.index("</section>")]
-        self.assertEqual(section.count("<tr data-code="), len(sina_links))
+        self.assertEqual(section.count("<tr data-code="), len(sina_links) - 1)
+        for removed in ("930955", "红利低波100", "有分红 · 股息率 4.90%", "PE 9.36 · PB 0.79", "待分位数据"):
+            self.assertNotIn(removed, section)
         for removed in (
             "涨跌幅",
             "涨跌额",

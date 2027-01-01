@@ -234,13 +234,18 @@ class TestStaticEvolutionDashboard(unittest.TestCase):
                 "588000",
                 "021550.OF",
                 "博时红利低波100 A",
-                "930955.CSI",
-                "29.78",
-                "0.20%",
+                "指数估值与分红",
+                "新浪财经 ↗",
+            ):
+                self.assertIn(expected, dashboard)
+            for removed in (
+                "红利默认标的：博时",
+                "博时红利低波100 A（021550.OF）",
+                "不把 H30269 分位当成 930955 分位",
                 "0.1068",
                 "11.83%",
             ):
-                self.assertIn(expected, dashboard)
+                self.assertNotIn(removed, dashboard)
 
             forecast_html = (out / "forecast.html").read_text(encoding="utf-8")
             self.assertIn("前瞻预测 / 情景与概率", forecast_html)
@@ -248,8 +253,10 @@ class TestStaticEvolutionDashboard(unittest.TestCase):
             for expected in ("021550.OF", "博时红利低波100 A", "930955.CSI", "0.1068"):
                 self.assertIn(expected, forecast_html)
             index_html = (out / "index.html").read_text(encoding="utf-8")
-            for expected in ("021550.OF", "博时红利低波100 A", "930955.CSI", "29.78", "0.1068", "指数估值与分红"):
+            for expected in ("021550.OF", "博时红利低波100 A", "指数估值与分红", "上证红利", "新浪财经 ↗"):
                 self.assertIn(expected, index_html)
+            for removed in ("红利默认标的", "930955.CSI", "29.78", "0.1068", "不把 H30269 分位当成 930955 分位"):
+                self.assertNotIn(removed, index_html)
             self.assertIn("指数估值来自蛋卷API", forecast_html)
             self.assertIn("hithink-finance-fund", forecast_html)
             for expected in (

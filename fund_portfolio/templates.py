@@ -616,7 +616,6 @@ td.num { font-variant-numeric: tabular-nums; }
       <div id="model-disclaimer" class="model-disclaimer"></div>
     </section>
     __HITHINK_SECTION__
-    __DIVIDEND_FUND_SECTION__
   </div>
 
   <div class="tab-panel" id="panel-trend" data-tab-panel="trend" role="tabpanel" aria-labelledby="tab-btn-trend" tabindex="0" hidden>
@@ -824,13 +823,12 @@ td.num { font-variant-numeric: tabular-nums; }
       </div>
       <div class="read-guide"><strong>怎么读：</strong>柱长=年化收益绝对值；短窗口历史不代表未来，黄金仅小仓位卫星。<span class="conclusion-tag">结论：红利+美股+债券/货币是数据支持核心</span></div>
       <div class="chart-card">
-        <div class="chart-head"><h4>真实复权净值统计：年化收益对比</h4><span>短窗口：2021-12~2026-12（黄金 2022-2026；021550.OF 仅 2.45 年短历史）；历史不代表未来</span></div>
+        <div class="chart-head"><h4>真实复权净值统计：年化收益对比</h4><span>短窗口：2021-12~2026-12（黄金 2022-2026）；历史不代表未来</span></div>
         <div class="pref-viz-grid">
           <div class="divbar-row"><span>黄金 518880</span><span class="divbar-track"><span class="divbar-fill" style="display:block;width:100%"></span></span><strong class="num pos">+15.0%</strong></div>
           <div class="divbar-row"><span>纳指100 513100</span><span class="divbar-track"><span class="divbar-fill" style="display:block;width:82.7%"></span></span><strong class="num pos">+12.4%</strong></div>
           <div class="divbar-row"><span>标普500 513500</span><span class="divbar-track"><span class="divbar-fill" style="display:block;width:77.3%"></span></span><strong class="num pos">+11.6%</strong></div>
           <div class="divbar-row"><span>红利低波 512890</span><span class="divbar-track"><span class="divbar-fill" style="display:block;width:72.0%"></span></span><strong class="num pos">+10.8%</strong></div>
-          <div class="divbar-row"><span>021550.OF 红利低波100</span><span class="divbar-track"><span class="divbar-fill" style="display:block;width:66.0%"></span></span><strong class="num pos">+9.9%</strong></div>
           <div class="divbar-row"><span>红利ETF 510880</span><span class="divbar-track"><span class="divbar-fill" style="display:block;width:42.7%"></span></span><strong class="num pos">+6.4%</strong></div>
           <div class="divbar-row"><span>国债ETF 511010</span><span class="divbar-track"><span class="divbar-fill" style="display:block;width:20.7%"></span></span><strong class="num pos">+3.1%</strong></div>
           <div class="divbar-row"><span>货币 511880</span><span class="divbar-track"><span class="divbar-fill" style="display:block;width:8.0%"></span></span><strong class="num pos">+1.2%</strong></div>
@@ -842,10 +840,10 @@ td.num { font-variant-numeric: tabular-nums; }
       <details class="more-details">
       <summary>查看条件卫星规则、真实估值快照与数据结论说明</summary>
       <div class="inline-note" role="note">
-        条件卫星：创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 30% 时配置；真实估值快照（蛋卷基金指数估值 API，截至 2026-12-31）：创业板指 低估→已触发（综合分位 9.1%，实际 10%）；科创50 中性→未触发（综合分位 43.6%，5% 转入货币）。红利默认标的已改为 <strong>博时中证红利低波动100ETF联接A / 博时红利低波100 A（021550.OF，场外联接）</strong>，跟踪 930955.CSI 红利低波100；其 PE 9.36 / PB 0.79 / 股息率 4.90%（中证指数官方 factsheet，as_of 2026-11-30），历史分位 pending_data（蛋卷无覆盖），不与 H30269 混用。H30269 红利低波（512890 跟踪，与 930955 不是同一指数）综合分位 72.7% 仍单独列示为高估；上证红利 000015 84.3% / 中证红利 000922 76.2%。10 年预测已计入估值均值回归拖累，新增资金宜分批避免追高。美股 NDX 46.7% / SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），三情景下美股预期收益一致。黄金 518880 仅 10a/10c 各 5% 小仓位避险卫星。
+        条件卫星：创业板指（399006）与科创50（000688）仅在历史估值分位 ≤ 30% 时配置；真实估值快照（蛋卷基金指数估值 API，截至 2026-12-31）：创业板指 低估→已触发（综合分位 9.1%，实际 10%）；科创50 中性→未触发（综合分位 43.6%，5% 转入货币）。红利指数当前整体高估（上证红利 000015 84.3% / 中证红利 000922 76.2% / 红利低波 H30269 72.7%），10 年预测已计入估值均值回归拖累，新增资金宜分批/定投避免追高。美股 NDX 46.7% / SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），三情景下美股预期收益一致。黄金 518880 仅 10a/10c 各 5% 小仓位避险卫星。
       </div>
       <div class="inline-note" role="note">
-        数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；两者相关性约 0.85，不互为分散。红利+美股（+债券/货币压舱石）是数据支持的核心；10 年周期视角见下方「10 年周期视角」区块（2016-01~2026-12 真实数据，历史不代表未来）。以下为真实复权净值统计（2021-12~2026-12 短窗口；黄金为 2022-2026 真实数据；021550.OF 成立 2024-07-19 仅约 2.45 年短历史，单独标注，不冒充 10 年）。
+        数据结论：科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星，不能与红利/美股同等长期重仓；两者相关性约 0.85，不互为分散。红利+美股（+债券/货币压舱石）是数据支持的核心；10 年周期视角见下方「10 年周期视角」区块（2016-01~2026-12 真实数据，历史不代表未来）。以下为真实复权净值统计（2021-12~2026-12 短窗口；黄金为 2022-2026 真实数据）。
       </div>
       </details>
       <details class="more-details">
@@ -854,7 +852,6 @@ td.num { font-variant-numeric: tabular-nums; }
         <table class="pref-table">
           <thead><tr><th>标的</th><th class="right">年化收益</th><th class="right">年化波动</th><th class="right">最大回撤</th><th class="right">2026 年</th><th class="right">夏普</th></tr></thead>
           <tbody>
-            <tr><td><strong>博时红利低波100 A（021550.OF，2024-07 成立短历史，默认红利标的）</strong></td><td class="num">+9.9%（成立以来 2.45 年）</td><td class="num">14.1%</td><td class="num">12.1%（近1年11.83%）</td><td class="num">+6.7%</td><td class="num">0.56</td></tr>
             <tr><td>科创50（588000/588080/588090）</td><td class="num">约 -2.9% ~ -3.4%</td><td class="num">34.1%</td><td class="num">约 55.5%</td><td class="num">约 -11.3%</td><td class="num">约 -0.14</td></tr>
             <tr><td>创业板指（159915）</td><td class="num">-7.9%</td><td class="num">31.6%</td><td class="num">55.7%</td><td class="num">-31.6%</td><td class="num">-0.31</td></tr>
             <tr><td>红利低波（512890，原场内备选/对比，H30269）</td><td class="num">+10.8%</td><td class="num">15.6%</td><td class="num">14.0%</td><td class="num">+7.2%</td><td class="num">0.57</td></tr>
@@ -3023,13 +3020,15 @@ def render_dashboard_html(
     if not isinstance(sources, dict) or not sources:
         sources = build_data_sources()
     hithink_html = render_hithink_section_html(
-        market, hithink_val, sources, nav_snapshot=nav_snapshot
+        market,
+        hithink_val,
+        sources,
+        nav_snapshot=nav_snapshot,
+        exclude_codes=("930955",),
     )
     from .action_guide import render_action_guide_section
-    from .dividend_fund import render_dividend_fund_section_html
     from .holdings_ui import render_holdings_section_html
 
-    dividend_html = render_dividend_fund_section_html()
     model_bundle = initial_data.get("model_portfolios") if isinstance(initial_data.get("model_portfolios"), dict) else {}
     guide_models = model_bundle.get("models") if isinstance(model_bundle, dict) else None
     guide_html = render_action_guide_section(
@@ -3051,6 +3050,5 @@ def render_dashboard_html(
     html = html.replace("__ACTION_GUIDE__", guide_html)
     html = html.replace("__HOLDINGS_SECTION__", holdings_html)
     html = html.replace("__HITHINK_SECTION__", hithink_html)
-    html = html.replace("__DIVIDEND_FUND_SECTION__", dividend_html)
     html = html.replace("__INITIAL_DATA_JSON__", payload)
     return html.replace("__STATIC_BOOTSTRAP__", bootstrap)
