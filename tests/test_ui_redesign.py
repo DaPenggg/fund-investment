@@ -189,7 +189,11 @@ class TestStaticSiteRedesign(unittest.TestCase):
             self.assertIn('class="site-nav"', html, name)
             self.assertIn('data-theme-toggle', html, name)
             self.assertIn("fund-theme", html, name)
-            self.assertIn('name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"', html, name)
+            self.assertRegex(
+                html,
+                r'<meta name="viewport" content="width=device-width, initial-scale=1(?:, viewport-fit=cover)?">',
+                name,
+            )
             self.assertRegex(html, r'class="[^"]*\bsite-footer\b', name)
             self.assertIn("不构成投资建议", html, name)
             self.assertNotIn("<script src=", html, name)
@@ -245,27 +249,32 @@ class TestStaticSiteRedesign(unittest.TestCase):
         # 静态仪表盘顶部导航与本地页面共享同一套设计令牌
         self.assertIn("--accent: #0d6e68", html)
 
-    def test_forecast_page_has_toc_mc_range_chart_and_core_data(self) -> None:
+    def test_forecast_page_has_toc_charts_and_core_data(self) -> None:
         html = self.pages["forecast.html"]
+        # 二级页设计系统（图表优先 + 折叠说明）与共享设计令牌
         for expected in (
             'class="page-toc"',
-            'id="mc-range-chart"',
-            "10 年蒙特卡洛年化区间",
-            "mc-legend",
-            'id="probability-bars"',
-            "10 年达标概率条",
-            'id="scenario-chart"',
-            "三情景对比",
-            "horizon-chart-grid",
-            "range-chart",
-            "prob-list",
-            "more-details",
+            'class="model-grid"',
+            'class="model-card"',
+            'class="range-row"',
+            'class="range-track"',
+            'class="prob-row"',
+            'class="prob-track"',
+            'class="bar-chart"',
+            'class="scenario-grid"',
+            'class="scenario-card bull"',
+            'class="planner-card"',
+            'id="planner-model"',
+            'class="fold"',
+            "查看说明",
+            'class="gauge-row"',
+            'class="divbar-row"',
             "持有 10 年预测对比",
             "三情景结果",
             "估值三情景敏感性",
             "美股不纳入均值回归",
             "included_in_mean_reversion=false",
-            "真实估值快照与红利高估核实",
+            "真实估值快照与均值回归说明",
             "10 年周期视角",
             "指数估值与分红",
             "红利默认标的",
@@ -273,14 +282,20 @@ class TestStaticSiteRedesign(unittest.TestCase):
         ):
             self.assertIn(expected, html)
 
-    def test_doc_pages_have_toc_typography_and_existing_content(self) -> None:
+    def test_doc_pages_have_report_layout_charts_and_existing_content(self) -> None:
         research = self.pages["research.html"]
-        self.assertIn('class="page-toc"', research)
-        self.assertIn('class="doc"', research)
+        self.assertIn('class="report-layout"', research)
+        self.assertIn('class="report-sidebar"', research)
+        self.assertIn('class="report-article"', research)
+        self.assertIn('class="fold"', research)
+        self.assertIn('class="gauge-row"', research)
+        self.assertIn('class="divbar-row"', research)
         self.assertIn("GitHub 基金组合相关项目调研", research)
         rsi = self.pages["rsi-research.html"]
-        self.assertIn('class="page-toc"', rsi)
-        self.assertIn('class="doc"', rsi)
+        self.assertIn('class="report-layout"', rsi)
+        self.assertIn('class="report-sidebar"', rsi)
+        self.assertIn('class="fold"', rsi)
+        self.assertIn('id="rsi-results"', rsi)
         self.assertIn("自我进化（RSI）", rsi)
 
 

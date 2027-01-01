@@ -1003,6 +1003,12 @@ def shared_theme_script() -> str:
     return THEME_TOGGLE_SCRIPT
 
 
+def shared_favicon() -> str:
+    if _shared_site_ui is not None:
+        return getattr(_shared_site_ui, "FAVICON_LINK", "")
+    return ""
+
+
 def page_shell(
     *,
     title: str,
@@ -1014,13 +1020,15 @@ def page_shell(
     """统一二级页外壳：页头（含主题切换）+ 主内容 + 页脚 + 主题脚本。"""
     desc = html.escape(description, quote=True) if description else ""
     meta_desc = f'<meta name="description" content="{desc}">\n' if desc else ""
+    favicon = shared_favicon()
+    favicon_line = f"{favicon}\n" if favicon.startswith("<link ") else ""
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-{meta_desc}<title>{html.escape(title)}</title>
+{favicon_line}{meta_desc}<title>{html.escape(title)}</title>
 {secondary_head_assets()}
 </head>
 <body>
