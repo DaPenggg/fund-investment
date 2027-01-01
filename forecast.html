@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d6e68'/%3E%3Cpath d='M7 21l5-6 4 3 5-7 4 4' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta name="description" content="2027-01-01 前瞻预测：1/3/5/10 年模型目标档位与概率分布、估值均值回归三情景、10 年周期与真实回测、黄金 5% 卫星、021550.OF 红利标的、目标规划计算器与蒙特卡洛方法说明。">
 <title>前瞻预测 / 情景与概率（1/3/5/10 年）· 基金投资研究</title>
 <style>:root {
@@ -285,6 +286,12 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
 .doc-footer { color: var(--muted); font-size: 11.5px; line-height: 1.7; margin-top: 10px; }
 .subsection-title { margin: 20px 0 9px; font-size: 14.5px; letter-spacing: -0.01em; }
 .muted.small, .small.muted { font-size: 11.5px; }
+.grid-two > *, .grid-main > *, .dividend-fund-section .grid-two > *, .evolution-two-col > * { min-width: 0; }
+body { overflow-wrap: break-word; }
+.doc p, .doc li, .doc blockquote { overflow-wrap: anywhere; }
+.doc td, .doc th { overflow-wrap: break-word; word-break: normal; }
+.doc table { min-width: 640px; }
+.note { overflow-wrap: anywhere; }
 
 /* 按钮 / 徽章 / 提示 */
 .btn {
@@ -393,7 +400,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap;
 }
 .page-toc a:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
-.page-toc-label { color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; align-self: center; padding: 0 4px; }
+.page-toc-label { color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; align-self: center; padding: 0 4px; flex: none; white-space: nowrap; }
 
 /* 指数估值与分红 / 红利基金 / 周期区块 */
 .hithink-section, .dividend-fund-section, #cycle-section, #forecast-section, #screening-section, #evolution-section, #preference-section { scroll-margin-top: 84px; }
@@ -476,6 +483,345 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   table { font-size: 12px; }
   th, td { padding: 8px 10px; }
 }
+/* ===== 图表优先组件（纯 CSS / 内联 SVG，自适应不溢出） ===== */
+.more-details {
+  margin: 12px 0 4px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-2); padding: 0 14px;
+}
+.more-details > summary {
+  cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 9px 0; color: var(--accent); font-size: 12.5px; font-weight: 650;
+  user-select: none;
+}
+.more-details > summary::-webkit-details-marker { display: none; }
+.more-details > summary::before {
+  content: "▸"; font-size: 11px; color: var(--muted); transition: transform 0.16s var(--ease);
+}
+.more-details[open] > summary::before { transform: rotate(90deg); }
+.more-details > summary:hover { color: var(--accent-strong); }
+.more-details[open] { padding-bottom: 10px; }
+.more-details .table-wrap { margin-top: 8px; }
+.more-details .note:first-of-type { margin-top: 4px; }
+
+.chart-card {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px 16px; margin: 12px 0 14px; min-width: 0;
+}
+.chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; margin-bottom: 10px; }
+.chart-head h4 { font-size: 13px; letter-spacing: -0.01em; }
+.chart-head span { color: var(--muted); font-size: 11.5px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 11.5px; margin-top: 10px; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend-swatch { display: inline-block; width: 12px; height: 8px; border-radius: 3px; flex: none; }
+.legend-swatch.band { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 62%, transparent)); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.legend-swatch.median { width: 3px; height: 12px; border-radius: 2px; background: var(--accent); }
+.legend-swatch.target { width: 2px; height: 12px; border-radius: 1px; background: var(--warn); }
+.legend-swatch.positive { background: var(--positive); }
+.legend-swatch.negative { background: var(--negative); }
+
+.range-chart { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.range-row { display: grid; grid-template-columns: minmax(86px, 168px) minmax(0, 1fr) 70px; align-items: center; gap: 10px; min-width: 0; }
+.range-label { font-size: 12px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.range-label small { display: block; color: var(--muted); font-weight: 400; font-size: 10.5px; }
+.range-track {
+  position: relative; height: 18px; border-radius: 999px; background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
+  min-width: 0;
+}
+.range-band {
+  position: absolute; top: 4px; height: 10px; border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 28%, transparent), color-mix(in srgb, var(--accent) 58%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.range-median {
+  position: absolute; top: 1px; width: 4px; height: 16px; border-radius: 3px;
+  background: var(--accent); transform: translateX(-50%);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.range-target {
+  position: absolute; top: -2px; width: 2px; height: 22px; border-radius: 1px;
+  background: var(--warn); opacity: 0.9; transform: translateX(-50%);
+}
+.range-value { text-align: right; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.range-value small { display: block; color: var(--muted); font-weight: 500; font-size: 10.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.range-axis { display: grid; grid-template-columns: minmax(86px, 168px) minmax(0, 1fr) 70px; gap: 10px; color: var(--muted); font-size: 10.5px; margin-top: 2px; }
+.range-axis-ticks { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+
+.prob-list { display: flex; flex-direction: column; gap: 8px; }
+.prob-row { display: grid; grid-template-columns: minmax(86px, 168px) minmax(0, 1fr) 46px; align-items: center; gap: 10px; }
+.prob-track { height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.prob-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, var(--navy))); min-width: 2px; }
+.prob-fill.warn { background: linear-gradient(90deg, var(--warn), color-mix(in srgb, var(--warn) 70%, var(--negative))); }
+.prob-fill.positive { background: var(--positive); }
+.prob-fill.negative { background: var(--negative); }
+.prob-value { text-align: right; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.gauge-list { display: flex; flex-direction: column; gap: 10px; }
+.gauge-row { display: grid; grid-template-columns: minmax(120px, 210px) minmax(0, 1fr) minmax(84px, 118px); gap: 10px 12px; align-items: center; padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
+.gauge-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.gauge-name { min-width: 0; font-size: 12px; font-weight: 650; line-height: 1.4; }
+.gauge-name small { display: block; color: var(--muted); font-weight: 400; font-size: 10.5px; }
+.gauge-track {
+  position: relative; height: 22px; border-radius: 8px; overflow: hidden;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--positive) 22%, transparent) 0 30%, color-mix(in srgb, var(--info) 16%, transparent) 30% 70%, color-mix(in srgb, var(--negative) 20%, transparent) 70% 100%);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.gauge-pointer {
+  position: absolute; top: 2px; bottom: 2px; width: 4px; border-radius: 3px;
+  background: var(--text); transform: translateX(-50%);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.gauge-marker { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--text) 22%, transparent); }
+.gauge-na { font-size: 11.5px; color: var(--muted); background: var(--surface-3); border-radius: 8px; padding: 4px 9px; text-align: center; }
+.gauge-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: flex-end; align-items: center; }
+.gauge-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; margin-top: 4px; }
+.gauge-dividend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.gauge-divbar { width: 44px; height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.gauge-divbar i { display: block; height: 100%; border-radius: 999px; background: var(--positive); }
+
+.divbar-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.divbar-row { display: grid; grid-template-columns: minmax(100px, 200px) minmax(0, 1fr) 86px; gap: 10px; align-items: center; }
+.divbar-track { height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.divbar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, var(--navy))); }
+.divbar-fill.alt { background: color-mix(in srgb, var(--muted) 55%, var(--surface-3)); }
+
+.stat-spark { display: block; margin-top: 6px; height: 26px; width: 100%; max-width: 150px; overflow: visible; }
+.kpi-card .stat-spark { max-width: none; }
+.horizon-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 10px 0 14px; }
+.horizon-chart-grid .chart-card { margin: 0; }
+.scenario-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+.scenario-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; min-width: 0; }
+.scenario-card h4 { font-size: 12.5px; margin-bottom: 8px; }
+.scenario-card .range-row { grid-template-columns: 46px minmax(0, 1fr) 54px; gap: 6px; }
+.scenario-card .range-value { font-size: 11px; }
+.scenario-card .range-label { font-size: 11px; }
+
+.model-viz { display: flex; flex-direction: column; gap: 6px; margin: 2px 0; }
+.model-viz-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 58px; gap: 6px; align-items: center; font-size: 11px; }
+.model-viz-label { color: var(--muted); white-space: nowrap; }
+.model-viz-value { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.model-viz .range-track, .model-viz .prob-track { height: 14px; }
+.model-viz .prob-track { height: 8px; }
+.model-viz .range-median { height: 12px; top: 1px; }
+.model-viz .range-band { top: 3px; height: 8px; }
+.model-viz .range-target { height: 16px; top: -1px; }
+.model-stack-labels { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 10.5px; color: var(--muted); }
+
+.timeline { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.timeline-item {
+  display: flex; flex-direction: column; gap: 2px; min-width: 116px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+}
+.timeline-item.current { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: var(--accent-soft-2); }
+.timeline-item strong { font-family: var(--font-mono); font-size: 12px; }
+.timeline-item span { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.timeline-item.current span { color: var(--accent); }
+
+@media (max-width: 720px) {
+  .range-row, .range-axis { grid-template-columns: minmax(74px, 104px) minmax(0, 1fr) 58px; gap: 7px; }
+  .prob-row { grid-template-columns: minmax(74px, 104px) minmax(0, 1fr) 40px; gap: 7px; }
+  .range-value small { display: none; }
+  .range-label, .prob-label { font-size: 11px; }
+  .range-label { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+  .range-axis-ticks { font-size: 9.5px; }
+  .gauge-row { grid-template-columns: 1fr; gap: 6px; padding-bottom: 12px; }
+  .gauge-tags { justify-content: flex-start; }
+  .divbar-row { grid-template-columns: minmax(84px, 120px) minmax(0, 1fr) 64px; gap: 7px; font-size: 11px; }
+  .horizon-chart-grid { grid-template-columns: 1fr; }
+  .chart-card { padding: 12px 11px; }
+  .scenario-card .range-row { grid-template-columns: 42px minmax(0, 1fr) 52px; }
+}
+
+/* ===== 怎么用 / 3 步行动指南 & 阅读提示 ===== */
+.action-guide {
+  scroll-margin-top: 84px;
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+  background:
+    radial-gradient(620px 220px at 96% -30%, var(--accent-soft), transparent 70%),
+    var(--surface);
+  box-shadow: var(--shadow);
+}
+.action-guide-head { margin-bottom: 12px; }
+.action-steps { display: flex; flex-direction: column; gap: 14px; }
+.guide-step {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); padding: 16px 16px 14px; min-width: 0;
+  box-shadow: var(--shadow-sm);
+}
+.guide-step-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 8px; }
+.guide-step-num {
+  width: 28px; height: 28px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; background: var(--accent); color: var(--accent-contrast);
+  font-size: 13px; font-weight: 750;
+}
+.guide-step-head h3 { font-size: 15.5px; letter-spacing: -0.01em; }
+.guide-step-sub { color: var(--muted); font-size: 11.5px; margin-left: auto; }
+.guide-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+.guide-field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); min-width: 0; }
+.guide-field select, .guide-field input {
+  width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); padding: 8px 10px;
+  font: inherit; font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.guide-field select:focus-visible, .guide-field input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-quick-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; }
+.guide-quick-links .btn { min-height: 44px; }
+.guide-model-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+.guide-model-chip {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 6px 12px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
+  color: var(--text-2); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s var(--ease), background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.guide-model-chip:hover { border-color: var(--accent); color: var(--accent); }
+.guide-model-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.guide-rec {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px;
+  align-items: stretch; background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px; margin-top: 6px;
+}
+.guide-rec-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.guide-rec-badges { display: inline-flex; align-items: center; gap: 8px; }
+.guide-rec-main h4 { font-size: 17px; letter-spacing: -0.02em; }
+.guide-reason { margin: 0; color: var(--text-2); font-size: 12.5px; line-height: 1.6; }
+.guide-rec-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+.guide-metric { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.guide-metric span { display: block; color: var(--muted); font-size: 10.5px; line-height: 1.35; }
+.guide-metric strong { display: block; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.guide-metric small { display: block; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; line-height: 1.35; }
+.guide-subhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 14px 0 6px; }
+.guide-subhead h4 { font-size: 13.5px; }
+.conclusion-tag {
+  display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px;
+  background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 650; line-height: 1.5;
+}
+.guide-valuation-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(172px, 1fr)); gap: 10px; margin: 10px 0 8px; }
+.guide-val-card {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px;
+  padding: 10px 11px; min-width: 0; display: flex; flex-direction: column; gap: 5px;
+}
+.guide-val-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; }
+.guide-val-head strong { font-size: 12px; line-height: 1.35; }
+.guide-val-meter { height: 12px; margin: 2px 0; border-radius: 999px; }
+.guide-val-na { height: auto; padding: 3px 7px; font-size: 10.5px; }
+.guide-val-detail { color: var(--muted); font-size: 11px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.guide-val-action { color: var(--text); font-size: 12px; font-weight: 600; line-height: 1.5; }
+.guide-val-read { color: var(--muted); font-size: 10.5px; line-height: 1.45; border-top: 1px dashed var(--border); padding-top: 4px; }
+.guide-buy-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 10px 0; }
+.guide-buy-toolbar .guide-field { flex: 1 1 150px; }
+.guide-buy-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.guide-buy-actions .btn { min-height: 44px; }
+.guide-buy-head { margin: 6px 0 6px; }
+.guide-buy-table { min-width: 720px; }
+.guide-buy-table td { vertical-align: top; }
+.guide-buy-table td.num { font-variant-numeric: tabular-nums; font-weight: 600; }
+.guide-buy-note { margin: 8px 0 4px; color: var(--text-2); }
+.guide-flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 8px 0 10px; }
+.guide-flow-step {
+  position: relative; background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 11px; padding: 10px 10px 9px; font-size: 11.5px; line-height: 1.5; min-width: 0;
+}
+.guide-flow-step .flow-num {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 750; margin-bottom: 4px;
+}
+.guide-flow-step strong { display: block; font-size: 12px; margin-bottom: 3px; line-height: 1.35; }
+.guide-flow-step p { margin: 0 0 5px; color: var(--muted); }
+.guide-flow-step a { font-size: 11px; font-weight: 650; white-space: nowrap; }
+
+.read-guide {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px;
+  margin: 0 0 10px; padding: 6px 10px; border-radius: 9px;
+  background: var(--accent-soft-2); border: 1px dashed color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--muted); font-size: 11.5px; line-height: 1.55;
+}
+.read-guide strong { color: var(--accent); font-weight: 700; white-space: nowrap; }
+.read-guide .conclusion-tag { margin-left: auto; }
+
+.search-note { color: var(--muted); font-size: 11.5px; }
+
+@media (max-width: 980px) {
+  .guide-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .guide-step { padding: 13px 12px 12px; }
+  .guide-rec { grid-template-columns: 1fr; }
+  .guide-form { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .guide-valuation-grid { grid-template-columns: 1fr 1fr; }
+  .guide-flow { grid-template-columns: 1fr; }
+  .guide-buy-actions { width: 100%; }
+  .guide-buy-actions .btn { flex: 1 1 auto; }
+  .guide-model-chip { font-size: 11.5px; padding: 6px 10px; }
+  .read-guide .conclusion-tag { margin-left: 0; }
+}
+@media (max-width: 390px) {
+  .guide-valuation-grid { grid-template-columns: 1fr; }
+}
+@media print {
+  .site-header, .site-footer, .bottom-tabs, .top-anchor-nav, .theme-toggle, .skip-link,
+  .no-print, .action-guide .guide-flow, .action-guide .guide-valuation-grid { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .page, .site-wrap, .wrap { max-width: none !important; padding: 0 !important; }
+  .card, .guide-step { box-shadow: none !important; border-color: #999 !important; break-inside: avoid; }
+  .table-wrap { overflow: visible !important; }
+  table { font-size: 10px !important; }
+}
+
+/* ===== 我的持仓（本机私有） ===== */
+.my-holdings { scroll-margin-top: 84px; }
+.holdings-privacy {
+  border-radius: 10px; padding: 8px 12px; margin: 0 0 10px;
+  background: var(--accent-soft-2); border: 1px dashed color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--text-2); font-size: 11.5px; line-height: 1.6;
+}
+.holdings-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.holdings-toolbar .btn { min-height: 40px; font-size: 12px; padding: 7px 11px; }
+.holdings-import-label { cursor: pointer; }
+.holdings-kpis { margin: 12px 0; }
+.holdings-form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
+.holdings-form-grid .span-2 { grid-column: span 2; }
+.holdings-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 2px; }
+.holdings-form-actions .btn { min-height: 44px; }
+.holdings-allocation { margin: 8px 0 12px; }
+.holdings-alloc-bar { display: flex; height: 20px; border-radius: 8px; overflow: hidden; background: var(--surface-3); margin: 8px 0; }
+.holdings-alloc-seg { height: 100%; min-width: 2px; }
+.holdings-alloc-legend { display: flex; flex-wrap: wrap; gap: 5px 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.holdings-alloc-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.holdings-records-table { min-width: 780px; }
+.holdings-records-table .chip { min-height: 32px; padding: 4px 9px; }
+.holdings-eval-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 8px 0; }
+.holdings-eval-toolbar .guide-field { flex: 1 1 190px; }
+.holdings-threshold-note { flex: 1 1 240px; line-height: 1.55; padding-bottom: 4px; }
+.holdings-compare-list { display: flex; flex-direction: column; gap: 7px; margin: 10px 0; }
+.holdings-compare-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 11.5px; }
+.holdings-compare-bars { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.holdings-bar { height: 9px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.holdings-bar i { display: block; height: 100%; border-radius: 999px; }
+.holdings-bar.current i { background: var(--navy); }
+.holdings-bar.target i { background: var(--accent); }
+.holdings-dev-chart { display: flex; flex-direction: column; gap: 5px; margin: 8px 0 10px; }
+.holdings-dev-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) 62px 110px; gap: 8px; align-items: center; font-size: 11.5px; }
+.holdings-dev-track { position: relative; height: 14px; border-radius: 7px; background: var(--surface-3); overflow: hidden; }
+.holdings-dev-zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border-strong); }
+.holdings-dev-fill { position: absolute; top: 3px; height: 8px; border-radius: 999px; }
+.holdings-dev-fill.buy { left: 50%; background: var(--positive); }
+.holdings-dev-fill.sell { right: 50%; background: var(--negative); }
+.holdings-suggestion-table { min-width: 920px; }
+.holdings-position-table { min-width: 860px; }
+.holdings-suggestion-table td, .holdings-position-table td { vertical-align: top; }
+@media (max-width: 980px) {
+  .holdings-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .holdings-toolbar .btn, .holdings-import-label { flex: 1 1 auto; }
+  .holdings-form-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .holdings-form-grid .span-2 { grid-column: 1 / -1; }
+  .holdings-form-actions .btn { flex: 1 1 auto; }
+  .holdings-dev-row { grid-template-columns: 86px minmax(0, 1fr) 54px 92px; gap: 6px; }
+  .holdings-compare-row { grid-template-columns: 74px minmax(0, 1fr); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
@@ -887,7 +1233,7 @@ details.fold > .card:hover { box-shadow: none; }
   <div class="stat"><span>10 年周期/回测</span><strong>2016-01 ~ 2026-12</strong><span>真实复权净值 · 历史不代表未来</span><span class="spark" aria-hidden="true"><i style="height:35%"></i><i style="height:50%"></i><i style="height:62%"></i><i style="height:75%"></i><i style="height:88%"></i><i style="height:80%"></i></span></div>
 </section>
 
-  <section class="card" id="forecast">
+  <section class="card" id="forecast"><div class="read-guide"><strong>怎么读：</strong>先看关键结论与页面概览 KPI，再按 1/3/5/10 年区间与概率条读图。<span class="conclusion-tag">结论：目标档位是命名非承诺，概率推演非预测</span></div>
     <div class="section-head">
       <div>
         <h2>前瞻预测 / 情景与概率（1 / 3 / 5 / 10 年）</h2>
@@ -901,7 +1247,7 @@ details.fold > .card:hover { box-shadow: none; }
 </ul></div></div></details>
   </section>
   
-<section class="subsection" id="models" aria-labelledby="models-title">
+<section class="subsection" id="models" aria-labelledby="models-title"><div class="read-guide"><strong>怎么读：</strong>每张模型卡片先看堆叠权重，再看 10 年区间条（p5~p95）、中位与 P(≥目标)。<span class="conclusion-tag">结论：目标档位非承诺，中位更接近现实预期</span></div>
   <div class="section-head">
     <div>
       <h2 id="models-title">模型目标档位 vs 当前估值下 10 年预期（目标档位是命名/目标，非承诺）</h2>
@@ -1027,7 +1373,7 @@ details.fold > .card:hover { box-shadow: none; }
   <details class="fold"><summary>查看说明：模型目标档位 vs 当前估值下 10 年预期明细表<span class="fold-hint">明细表 · 全量数字</span></summary><div class="fold-body"><div class="note"><strong>目标档位 ≠ 承诺收益：</strong>模型名中的 6%/8%/10% 只是目标档位/命名；当前估值下 10 年预期更可能落在下表「当前估值 10 年中位」附近，只有顺风/低估情景下才接近目标档位。同时列出 10 年真实回测（各基金从实际成立/可得日起，历史不代表未来）作为交叉验证；当前前瞻含估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入），4000 次 seed=42。</div><div class="table-wrap"><table><thead><tr><th>模型</th><th>目标档位（命名/非承诺）</th><th class="num">当前估值 10 年中位</th><th class="num">10 年 p5~p95</th><th class="num">P(≥目标档位)</th><th class="num">10 年末低于本金概率</th><th class="num">10 年真实回测年化</th><th class="num">回测波动 / 最大回撤</th><th>目标档位说明</th></tr></thead><tbody><tr><td><strong>6a</strong> 稳健红利固收+</td><td>6%（命名/目标，非承诺）</td><td class="num"><strong>3.49%</strong></td><td class="num">0.25% ~ 6.77%</td><td class="num"><strong>10.3%</strong></td><td class="num">3.7%</td><td class="num">+3.42%</td><td class="num">3.9% / -5.4%</td><td class="small">目标档位 6% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 3.5% 附近（p5~p95 0.3%~6.8%，P(≥目标档位) 10.3%）；仅顺风/低估情景下才接近目标。</td></tr><tr><td><strong>8a</strong> 红利+美股平衡</td><td>8%（命名/目标，非承诺）</td><td class="num"><strong>3.98%</strong></td><td class="num">-0.22% ~ 8.23%</td><td class="num"><strong>6.0%</strong></td><td class="num">6.0%</td><td class="num">+6.08%</td><td class="num">5.4% / -8.3%</td><td class="small">目标档位 8% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 4.0% 附近（p5~p95 -0.2%~8.2%，P(≥目标档位) 6.0%）；仅顺风/低估情景下才接近目标。</td></tr><tr><td><strong>10a</strong> 红利+低估成长+美股</td><td>10%（命名/目标，非承诺）</td><td class="num"><strong>4.62%</strong></td><td class="num">-1.76% ~ 11.21%</td><td class="num"><strong>8.8%</strong></td><td class="num">11.5%</td><td class="num">+8.48%</td><td class="num">9.4% / -15.1%</td><td class="small">目标档位 10% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 4.6% 附近（p5~p95 -1.8%~11.2%，P(≥目标档位) 8.8%）；仅顺风/低估情景下才接近目标。</td></tr><tr><td><strong>10c</strong> 美股红利·压舱石</td><td>10%（命名/目标，非承诺）</td><td class="num"><strong>4.74%</strong></td><td class="num">-2.47% ~ 12.20%</td><td class="num"><strong>12.1%</strong></td><td class="num">13.7%</td><td class="num">+13.92%</td><td class="num">12.9% / -19.7%</td><td class="small">目标档位 10% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 4.7% 附近（p5~p95 -2.5%~12.2%，P(≥目标档位) 12.1%）；仅顺风/低估情景下才接近目标。</td></tr><tr><td><strong>10d</strong> 纯三指数进取</td><td>10%（命名/目标，非承诺）</td><td class="num"><strong>5.01%</strong></td><td class="num">-3.88% ~ 14.31%</td><td class="num"><strong>18.5%</strong></td><td class="num">17.3%</td><td class="num">+15.86%</td><td class="num">16.2% / -24.4%</td><td class="small">目标档位 10% 只是命名/目标而非承诺，当前估值下 10 年更可能落在 5.0% 附近（p5~p95 -3.9%~14.3%，P(≥目标档位) 18.5%）；仅顺风/低估情景下才接近目标。</td></tr></tbody></table></div></div></details>
 </section>
 
-  <section class="subsection" id="horizons">
+  <section class="subsection" id="horizons"><div class="read-guide"><strong>怎么读：</strong>区间条越宽=不确定性越大；竖线=中位，目标线=目标档位；概率条看达标概率。<span class="conclusion-tag">结论：期限越长区间越宽</span></div>
 <div class="section-head"><div><h2>1 / 3 / 5 / 10 年预测对比（含 6%/8%/10% 达标概率与期末终值）</h2><p>箱线图：须线 p5~p95、箱体 p25~p75、竖线中位 p50；完整概率/终值/回撤表折叠在「查看说明」。</p></div></div>
 <div class="tabs"><a href="#horizon-1">1 年</a><a href="#horizon-3">3 年</a><a href="#horizon-5">5 年</a><a href="#horizon-10">10 年</a><a href="#models">模型概览</a><a href="#valuation-scenarios">估值三情景</a></div>
 <h3 class="subsection-title" id="horizon-1">持有 1 年预测对比（含 6%/8%/10% 达标概率与期末终值）</h3><div class="chart-panel"><h4>1 年年化分布箱线图（5 套模型，p5 / p25 / p50 / p75 / p95）</h4><p class="chart-sub">同一坐标轴；归零线代表 0% 年化；右侧为 p5~p95 与中位数字。</p><div class="boxplot-row"><span class="prob-label">6a · 稳健红利固收+</span><div class="boxplot-track" role="img" aria-label="6a · 稳健红利固收+ p5 -5.6% p50 4.0% p95 14.1%"><span class="box-zero" style="left:35.4%"></span><span class="box-whisker" style="left:26.2%;width:32.7%"></span><span class="box-box" style="left:35.7%;width:12.9%"></span><span class="box-median" style="left:42.1%"></span></div><span class="boxplot-values">-5.6% ~ 14.1% · 中位 4.0%</span></div><div class="boxplot-row"><span class="prob-label">8a · 红利+美股平衡</span><div class="boxplot-track" role="img" aria-label="8a · 红利+美股平衡 p5 -7.8% p50 4.5% p95 17.8%"><span class="box-zero" style="left:35.4%"></span><span class="box-whisker" style="left:22.5%;width:42.5%"></span><span class="box-box" style="left:34.6%;width:16.8%"></span><span class="box-median" style="left:42.9%"></span></div><span class="boxplot-values">-7.8% ~ 17.8% · 中位 4.5%</span></div><div class="boxplot-row"><span class="prob-label">10a · 红利+低估成长+美股</span><div class="boxplot-track" role="img" aria-label="10a · 红利+低估成长+美股 p5 -13.3% p50 5.2% p95 26.3%"><span class="box-zero" style="left:35.4%"></span><span class="box-whisker" style="left:13.4%;width:65.7%"></span><span class="box-box" style="left:31.5%;width:25.8%"></span><span class="box-median" style="left:44.1%"></span></div><span class="boxplot-values">-13.3% ~ 26.3% · 中位 5.2%</span></div><div class="boxplot-row"><span class="prob-label">10c · 美股红利·压舱石</span><div class="boxplot-track" role="img" aria-label="10c · 美股红利·压舱石 p5 -15.4% p50 5.5% p95 29.8%"><span class="box-zero" style="left:35.4%"></span><span class="box-whisker" style="left:9.9%;width:75.0%"></span><span class="box-box" style="left:30.1%;width:29.5%"></span><span class="box-median" style="left:44.5%"></span></div><span class="boxplot-values">-15.4% ~ 29.8% · 中位 5.5%</span></div><div class="boxplot-row"><span class="prob-label">10d · 纯三指数进取</span><div class="boxplot-track" role="img" aria-label="10d · 纯三指数进取 p5 -19.3% p50 5.9% p95 36.9%"><span class="box-zero" style="left:35.4%"></span><span class="box-whisker" style="left:3.3%;width:93.4%"></span><span class="box-box" style="left:27.6%;width:36.7%"></span><span class="box-median" style="left:45.2%"></span></div><span class="boxplot-values">-19.3% ~ 36.9% · 中位 5.9%</span></div></div><details class="fold"><summary>查看说明：持有 1 年完整预测明细表（概率 / 终值 / 最大回撤）<span class="fold-hint">表格 · 1 年全量数字</span></summary><div class="fold-body"><div class="table-wrap"><table><thead><tr><th>模型</th><th>预期年化（bear~bull，building blocks）</th><th class="num">含估值调整预期年化</th><th class="num">预期波动</th><th class="num">年化 p5</th><th class="num">年化中位 p50</th><th class="num">年化 p95</th><th class="num">P(年化≥6%)</th><th class="num">P(年化≥8%)</th><th class="num">P(年化≥10%)</th><th class="num">亏损概率</th><th class="num">期末终值中位（本金=1）</th><th class="num">最大回撤 p50/p95</th></tr></thead><tbody><tr><td><strong>6a</strong> 稳健红利固收+<div class="muted small">目标档位 6%（命名/目标，非承诺） · 稳健</div></td><td>3.6% ~ 5.0%</td><td class="num">3.99%</td><td class="num">5.8%</td><td class="num">-5.6%</td><td class="num">4.0%</td><td class="num">14.1%</td><td class="num">36.5%</td><td class="num">24.5%</td><td class="num">15.7%</td><td class="num">24.3%</td><td class="num">1.040</td><td class="num">3.2% / 8.5%</td></tr><tr><td><strong>8a</strong> 红利+美股平衡<div class="muted small">目标档位 8%（命名/目标，非承诺） · 平衡</div></td><td>4.0% ~ 5.7%</td><td class="num">4.53%</td><td class="num">7.5%</td><td class="num">-7.8%</td><td class="num">4.5%</td><td class="num">17.8%</td><td class="num">42.2%</td><td class="num">32.1%</td><td class="num">23.4%</td><td class="num">27.1%</td><td class="num">1.045</td><td class="num">4.3% / 11.3%</td></tr><tr><td><strong>10a</strong> 红利+低估成长+美股<div class="muted small">目标档位 10%（命名/目标，非承诺） · 进取<div class="muted small">创业板指（仅低估时）目标 10%（当前状态：低估→已触发，实际 10%；阈值：历史分位≤30%）</div><div class="muted small">科创50（仅低估时）目标 5%（当前状态：未低估→未触发，实际 0%，转入货币；阈值：历史分位≤30%）</div></div></td><td>4.5% ~ 6.9%</td><td class="num">5.46%</td><td class="num">11.5%</td><td class="num">-13.3%</td><td class="num">5.2%</td><td class="num">26.3%</td><td class="num">47.2%</td><td class="num">40.6%</td><td class="num">34.1%</td><td class="num">31.9%</td><td class="num">1.052</td><td class="num">7.0% / 17.7%</td></tr><tr><td><strong>10c</strong> 美股红利·压舱石<div class="muted small">目标档位 10%（命名/目标，非承诺） · 进取</div></td><td>5.1% ~ 7.3%</td><td class="num">5.85%</td><td class="num">13.1%</td><td class="num">-15.4%</td><td class="num">5.5%</td><td class="num">29.8%</td><td class="num">48.3%</td><td class="num">42.7%</td><td class="num">36.6%</td><td class="num">33.3%</td><td class="num">1.055</td><td class="num">8.1% / 20.2%</td></tr><tr><td><strong>10d</strong> 纯三指数进取<div class="muted small">目标档位 10%（命名/目标，非承诺） · 进取</div></td><td>5.8% ~ 8.2%</td><td class="num">6.64%</td><td class="num">16.2%</td><td class="num">-19.3%</td><td class="num">5.9%</td><td class="num">36.9%</td><td class="num">49.8%</td><td class="num">45.2%</td><td class="num">40.5%</td><td class="num">35.1%</td><td class="num">1.059</td><td class="num">10.1% / 25.0%</td></tr></tbody></table></div></div></details>
@@ -1035,7 +1381,7 @@ details.fold > .card:hover { box-shadow: none; }
 <h3 class="subsection-title" id="horizon-5">持有 5 年预测对比（含 6%/8%/10% 达标概率与期末终值）</h3><div class="chart-panel"><h4>5 年年化分布箱线图（5 套模型，p5 / p25 / p50 / p75 / p95）</h4><p class="chart-sub">同一坐标轴；归零线代表 0% 年化；右侧为 p5~p95 与中位数字。</p><div class="boxplot-row"><span class="prob-label">6a · 稳健红利固收+</span><div class="boxplot-track" role="img" aria-label="6a · 稳健红利固收+ p5 -0.7% p50 3.6% p95 8.2%"><span class="box-zero" style="left:29.6%"></span><span class="box-whisker" style="left:27.3%;width:30.5%"></span><span class="box-box" style="left:36.0%;width:12.4%"></span><span class="box-median" style="left:42.2%"></span></div><span class="boxplot-values">-0.7% ~ 8.2% · 中位 3.6%</span></div><div class="boxplot-row"><span class="prob-label">8a · 红利+美股平衡</span><div class="boxplot-track" role="img" aria-label="8a · 红利+美股平衡 p5 -1.5% p50 4.1% p95 10.0%"><span class="box-zero" style="left:29.6%"></span><span class="box-whisker" style="left:24.6%;width:39.6%"></span><span class="box-box" style="left:35.9%;width:16.0%"></span><span class="box-median" style="left:43.8%"></span></div><span class="boxplot-values">-1.5% ~ 10.0% · 中位 4.1%</span></div><div class="boxplot-row"><span class="prob-label">10a · 红利+低估成长+美股</span><div class="boxplot-track" role="img" aria-label="10a · 红利+低估成长+美股 p5 -3.7% p50 4.8% p95 14.0%"><span class="box-zero" style="left:29.6%"></span><span class="box-whisker" style="left:16.8%;width:61.1%"></span><span class="box-box" style="left:34.0%;width:24.6%"></span><span class="box-median" style="left:46.1%"></span></div><span class="boxplot-values">-3.7% ~ 14.0% · 中位 4.8%</span></div><div class="boxplot-row"><span class="prob-label">10c · 美股红利·压舱石</span><div class="boxplot-track" role="img" aria-label="10c · 美股红利·压舱石 p5 -4.7% p50 4.9% p95 15.5%"><span class="box-zero" style="left:29.6%"></span><span class="box-whisker" style="left:13.4%;width:69.5%"></span><span class="box-box" style="left:32.8%;width:28.0%"></span><span class="box-median" style="left:46.7%"></span></div><span class="boxplot-values">-4.7% ~ 15.5% · 中位 4.9%</span></div><div class="boxplot-row"><span class="prob-label">10d · 纯三指数进取</span><div class="boxplot-track" role="img" aria-label="10d · 纯三指数进取 p5 -6.6% p50 5.2% p95 18.4%"><span class="box-zero" style="left:29.6%"></span><span class="box-whisker" style="left:6.9%;width:86.2%"></span><span class="box-box" style="left:30.8%;width:34.6%"></span><span class="box-median" style="left:47.7%"></span></div><span class="boxplot-values">-6.6% ~ 18.4% · 中位 5.2%</span></div></div><details class="fold"><summary>查看说明：持有 5 年完整预测明细表（概率 / 终值 / 最大回撤）<span class="fold-hint">表格 · 5 年全量数字</span></summary><div class="fold-body"><div class="table-wrap"><table><thead><tr><th>模型</th><th>预期年化（bear~bull，building blocks）</th><th class="num">含估值调整预期年化</th><th class="num">预期波动</th><th class="num">年化 p5</th><th class="num">年化中位 p50</th><th class="num">年化 p95</th><th class="num">P(年化≥6%)</th><th class="num">P(年化≥8%)</th><th class="num">P(年化≥10%)</th><th class="num">亏损概率</th><th class="num">期末终值中位（本金=1）</th><th class="num">最大回撤 p50/p95</th></tr></thead><tbody><tr><td><strong>6a</strong> 稳健红利固收+<div class="muted small">目标档位 6%（命名/目标，非承诺） · 稳健</div></td><td>3.6% ~ 5.0%</td><td class="num">3.75%</td><td class="num">5.8%</td><td class="num">-0.7%</td><td class="num">3.6%</td><td class="num">8.2%</td><td class="num">18.8%</td><td class="num">5.6%</td><td class="num">1.1%</td><td class="num">8.3%</td><td class="num">1.195</td><td class="num">7.5% / 15.8%</td></tr><tr><td><strong>8a</strong> 红利+美股平衡<div class="muted small">目标档位 8%（命名/目标，非承诺） · 平衡</div></td><td>4.0% ~ 5.7%</td><td class="num">4.34%</td><td class="num">7.5%</td><td class="num">-1.5%</td><td class="num">4.1%</td><td class="num">10.0%</td><td class="num">29.1%</td><td class="num">13.5%</td><td class="num">5.1%</td><td class="num">11.3%</td><td class="num">1.224</td><td class="num">10.1% / 20.9%</td></tr><tr><td><strong>10a</strong> 红利+低估成长+美股<div class="muted small">目标档位 10%（命名/目标，非承诺） · 进取<div class="muted small">创业板指（仅低估时）目标 10%（当前状态：低估→已触发，实际 10%；阈值：历史分位≤30%）</div><div class="muted small">科创50（仅低估时）目标 5%（当前状态：未低估→未触发，实际 0%，转入货币；阈值：历史分位≤30%）</div></div></td><td>4.5% ~ 6.9%</td><td class="num">5.36%</td><td class="num">11.5%</td><td class="num">-3.7%</td><td class="num">4.8%</td><td class="num">14.0%</td><td class="num">40.9%</td><td class="num">27.3%</td><td class="num">16.7%</td><td class="num">17.9%</td><td class="num">1.263</td><td class="num">16.4% / 32.8%</td></tr><tr><td><strong>10c</strong> 美股红利·压舱石<div class="muted small">目标档位 10%（命名/目标，非承诺） · 进取</div></td><td>5.1% ~ 7.3%</td><td class="num">5.68%</td><td class="num">13.1%</td><td class="num">-4.7%</td><td class="num">4.9%</td><td class="num">15.5%</td><td class="num">43.0%</td><td class="num">30.6%</td><td class="num">20.3%</td><td class="num">20.2%</td><td class="num">1.273</td><td class="num">19.0% / 37.3%</td></tr><tr><td><strong>10d</strong> 纯三指数进取<div class="muted small">目标档位 10%（命名/目标，非承诺） · 进取</div></td><td>5.8% ~ 8.2%</td><td class="num">6.44%</td><td class="num">16.2%</td><td class="num">-6.6%</td><td class="num">5.2%</td><td class="num">18.4%</td><td class="num">45.8%</td><td class="num">35.8%</td><td class="num">26.5%</td><td class="num">23.7%</td><td class="num">1.291</td><td class="num">23.8% / 45.3%</td></tr></tbody></table></div></div></details>
 <h3 class="subsection-title" id="horizon-10">持有 10 年预测对比（含 6%/8%/10% 达标概率与期末终值）</h3><div class="chart-panel"><h4>10 年年化分布箱线图（5 套模型，p5 / p25 / p50 / p75 / p95）</h4><p class="chart-sub">同一坐标轴；归零线代表 0% 年化；右侧为 p5~p95 与中位数字。</p><div class="boxplot-row"><span class="prob-label">6a · 稳健红利固收+</span><div class="boxplot-track" role="img" aria-label="6a · 稳健红利固收+ p5 0.3% p50 3.5% p95 6.8%"><span class="box-zero" style="left:26.5%"></span><span class="box-whisker" style="left:27.6%;width:29.4%"></span><span class="box-box" style="left:36.3%;width:11.9%"></span><span class="box-median" style="left:42.2%"></span></div><span class="boxplot-values">0.3% ~ 6.8% · 中位 3.5%</span></div><div class="boxplot-row"><span class="prob-label">8a · 红利+美股平衡</span><div class="boxplot-track" role="img" aria-label="8a · 红利+美股平衡 p5 -0.2% p50 4.0% p95 8.2%"><span class="box-zero" style="left:26.5%"></span><span class="box-whisker" style="left:25.5%;width:38.1%"></span><span class="box-box" style="left:36.8%;width:15.3%"></span><span class="box-median" style="left:44.4%"></span></div><span class="boxplot-values">-0.2% ~ 8.2% · 中位 4.0%</span></div><div class="boxplot-row"><span class="prob-label">10a · 红利+低估成长+美股</span><div class="boxplot-track" role="img" aria-label="10a · 红利+低估成长+美股 p5 -1.8% p50 4.6% p95 11.2%"><span class="box-zero" style="left:26.5%"></span><span class="box-whisker" style="left:18.6%;width:58.4%"></span><span class="box-box" style="left:35.6%;width:23.6%"></span><span class="box-median" style="left:47.3%"></span></div><span class="boxplot-values">-1.8% ~ 11.2% · 中位 4.6%</span></div><div class="boxplot-row"><span class="prob-label">10c · 美股红利·压舱石</span><div class="boxplot-track" role="img" aria-label="10c · 美股红利·压舱石 p5 -2.5% p50 4.7% p95 12.2%"><span class="box-zero" style="left:26.5%"></span><span class="box-whisker" style="left:15.4%;width:66.1%"></span><span class="box-box" style="left:34.6%;width:26.7%"></span><span class="box-median" style="left:47.9%"></span></div><span class="boxplot-values">-2.5% ~ 12.2% · 中位 4.7%</span></div><div class="boxplot-row"><span class="prob-label">10d · 纯三指数进取</span><div class="boxplot-track" role="img" aria-label="10d · 纯三指数进取 p5 -3.9% p50 5.0% p95 14.3%"><span class="box-zero" style="left:26.5%"></span><span class="box-whisker" style="left:9.0%;width:82.0%"></span><span class="box-box" style="left:32.9%;width:32.9%"></span><span class="box-median" style="left:49.1%"></span></div><span class="boxplot-values">-3.9% ~ 14.3% · 中位 5.0%</span></div></div><details class="fold"><summary>查看说明：持有 10 年完整预测明细表（概率 / 终值 / 最大回撤）<span class="fold-hint">表格 · 10 年全量数字</span></summary><div class="fold-body"><div class="table-wrap"><table><thead><tr><th>模型</th><th>预期年化（bear~bull，building blocks）</th><th class="num">含估值调整预期年化</th><th class="num">预期波动</th><th class="num">年化 p5</th><th class="num">年化中位 p50</th><th class="num">年化 p95</th><th class="num">P(年化≥6%)</th><th class="num">P(年化≥8%)</th><th class="num">P(年化≥10%)</th><th class="num">亏损概率</th><th class="num">期末终值中位（本金=1）</th><th class="num">最大回撤 p50/p95</th></tr></thead><tbody><tr><td><strong>6a</strong> 稳健红利固收+<div class="muted small">目标档位 6%（命名/目标，非承诺） · 稳健</div></td><td>3.6% ~ 5.0%</td><td class="num">3.66%</td><td class="num">5.8%</td><td class="num">0.3%</td><td class="num">3.5%</td><td class="num">6.8%</td><td class="num">10.3%</td><td class="num">1.2%</td><td class="num">0.1%</td><td class="num">3.7%</td><td class="num">1.409</td><td class="num">10.2% / 19.6%</td></tr><tr><td><strong>8a</strong> 红利+美股平衡<div class="muted small">目标档位 8%（命名/目标，非承诺） · 平衡</div></td><td>4.0% ~ 5.7%</td><td class="num">4.26%</td><td class="num">7.5%</td><td class="num">-0.2%</td><td class="num">4.0%</td><td class="num">8.2%</td><td class="num">21.5%</td><td class="num">6.0%</td><td class="num">1.1%</td><td class="num">6.0%</td><td class="num">1.478</td><td class="num">13.7% / 26.2%</td></tr><tr><td><strong>10a</strong> 红利+低估成长+美股<div class="muted small">目标档位 10%（命名/目标，非承诺） · 进取<div class="muted small">创业板指（仅低估时）目标 10%（当前状态：低估→已触发，实际 10%；阈值：历史分位≤30%）</div><div class="muted small">科创50（仅低估时）目标 5%（当前状态：未低估→未触发，实际 0%，转入货币；阈值：历史分位≤30%）</div></div></td><td>4.5% ~ 6.9%</td><td class="num">5.30%</td><td class="num">11.5%</td><td class="num">-1.8%</td><td class="num">4.6%</td><td class="num">11.2%</td><td class="num">36.0%</td><td class="num">19.6%</td><td class="num">8.8%</td><td class="num">11.5%</td><td class="num">1.571</td><td class="num">22.2% / 41.1%</td></tr><tr><td><strong>10c</strong> 美股红利·压舱石<div class="muted small">目标档位 10%（命名/目标，非承诺） · 进取</div></td><td>5.1% ~ 7.3%</td><td class="num">5.62%</td><td class="num">13.1%</td><td class="num">-2.5%</td><td class="num">4.7%</td><td class="num">12.2%</td><td class="num">38.5%</td><td class="num">23.0%</td><td class="num">12.1%</td><td class="num">13.7%</td><td class="num">1.589</td><td class="num">25.6% / 46.7%</td></tr><tr><td><strong>10d</strong> 纯三指数进取<div class="muted small">目标档位 10%（命名/目标，非承诺） · 进取</div></td><td>5.8% ~ 8.2%</td><td class="num">6.37%</td><td class="num">16.2%</td><td class="num">-3.9%</td><td class="num">5.0%</td><td class="num">14.3%</td><td class="num">42.6%</td><td class="num">29.1%</td><td class="num">18.5%</td><td class="num">17.3%</td><td class="num">1.630</td><td class="num">31.8% / 56.0%</td></tr></tbody></table></div></div></details>
 </section>
-  <section class="subsection" id="valuation">
+  <section class="subsection" id="valuation"><div class="read-guide"><strong>怎么读：</strong>指针越靠右=历史估值分位越高；≥70% 高估别追高，≤30% 低估可按规则小仓。<span class="conclusion-tag">结论：红利高估 · 创业板低估 · 科创50 中性</span></div>
 <div class="section-head"><div><h2>真实估值快照与均值回归说明（来源/日期/原始值）</h2><p>分位横条 = PE/PB 综合历史分位（0 低估 / 1 高估）；股息率柱状见下方；长期说明与来源折叠在「查看说明」。</p></div></div>
 <div class="note"><strong>真实数据核实：红利当前处于高估（000015、000922、H30269</strong>）。 关键结论：红利等待回落/分批，新增资金降低追高比例；创业板指低估触发 10%，科创50 未触发；美股仅展示不纳入均值回归。</div>
 
@@ -1128,18 +1474,18 @@ details.fold > .card:hover { box-shadow: none; }
 </div>
 <details class="fold"><summary>查看说明：真实估值快照完整表格、来源日期与条件卫星规则<span class="fold-hint">表格 · 来源/日期</span></summary><div class="fold-body"><div class="note"><strong>真实数据核实：红利当前处于高估（000015、000922、H30269</strong>）。 用户提示「现在红利高估」得到真实历史估值分位支持；页面提示：红利估值分位较高，新增资金可分批/降低红利追高比例，等待估值回归；不擅自改 5 套模型目标权重。 历史估值分位不代表未来，高估可能持续，均值回归时点不确定。</div><p class="muted small">分位口径：percentile 统一为 0-1 历史估值分位（0=极低估，1=极高估），= (pe_percentile + pb_percentile) / 2；条件卫星沿用 399006/000688 的 percentile &lt;= 0.30 规则；state 为展示口径（&lt;=0.30 低估 / &gt;=0.70 高估 / 其余中性 / 无数据待数据）。。数据源：真实估值数据：蛋卷基金指数估值公开 API (https://danjuanfunds.com/djapi/index_eva/dj)；PE/PB 与历史分位均为来源原始字段，综合分位=PE分位与PB分位算术平均；已覆盖红利(000015/000922/H30269)、成长(399006/000688)、美股(NDX/SP500)。另新增 930955（红利低波100，021550.OF 跟踪指数）PE/PB/股息率来自中证指数官网官方 factsheet（as_of 2026-11-30），蛋卷无 930955 历史分位，故 percentile=null/status=pending_data，与 H30269 分开列示不混用。；快照日期 2026-12-31；抓取时间 2027-01-01T01:45:10+08:00。</p><div class="table-wrap"><table><thead><tr><th>指数</th><th>类别</th><th class="num">PE</th><th class="num">PB</th><th class="num">PE 分位</th><th class="num">PB 分位</th><th class="num">综合分位(0-1)</th><th>估值状态</th><th>as_of</th><th>来源/备注</th></tr></thead><tbody><tr><td><strong>上证红利</strong> <span class="muted small">000015</span></td><td>dividend</td><td class="num">9.6064</td><td class="num">0.923</td><td class="num">99.2%</td><td class="num">69.4%</td><td class="num">84.3%</td><td>高估（分位 84.26%）</td><td>2026-12-31</td><td class="small">蛋卷基金指数估值公开 API（danjuanfunds.com/djapi/index_eva/dj）原始字段真实抓取</td></tr><tr><td><strong>中证红利</strong> <span class="muted small">000922</span></td><td>dividend</td><td class="num">9.3629</td><td class="num">0.9065</td><td class="num">89.3%</td><td class="num">63.2%</td><td class="num">76.2%</td><td>高估（分位 76.22%）</td><td>2026-12-31</td><td class="small">蛋卷基金指数估值公开 API（danjuanfunds.com/djapi/index_eva/dj）原始字段真实抓取</td></tr><tr><td><strong>红利低波</strong> <span class="muted small">H30269</span></td><td>dividend</td><td class="num">9.3145</td><td class="num">0.8901</td><td class="num">79.8%</td><td class="num">65.6%</td><td class="num">72.7%</td><td>高估（分位 72.68%）</td><td>2026-12-31</td><td class="small">蛋卷基金指数估值公开 API（danjuanfunds.com/djapi/index_eva/dj）原始字段真实抓取</td></tr><tr><td><strong>创业板指</strong> <span class="muted small">399006</span></td><td>条件卫星</td><td class="num">25.9491</td><td class="num">3.7212</td><td class="num">3.9%</td><td class="num">14.3%</td><td class="num">9.1%</td><td>低估→已触发</td><td>2026-12-31</td><td class="small">蛋卷基金指数估值公开 API（danjuanfunds.com/djapi/index_eva/dj）原始字段真实抓取</td></tr><tr><td><strong>科创50</strong> <span class="muted small">000688</span></td><td>条件卫星</td><td class="num">40.2462</td><td class="num">6.9909</td><td class="num">7.8%</td><td class="num">79.3%</td><td class="num">43.6%</td><td>未低估→未触发</td><td>2026-12-31</td><td class="small">蛋卷基金指数估值公开 API（danjuanfunds.com/djapi/index_eva/dj）原始字段真实抓取</td></tr><tr><td><strong>纳斯达克100</strong> <span class="muted small">NDX</span></td><td>us</td><td class="num">28.0745</td><td class="num">8.1881</td><td class="num">34.8%</td><td class="num">58.6%</td><td class="num">46.7%</td><td>中性（分位 46.72%）</td><td>2026-12-30</td><td class="small">蛋卷基金指数估值公开 API（danjuanfunds.com/djapi/index_eva/dj）原始字段真实抓取</td></tr><tr><td><strong>标普500</strong> <span class="muted small">SP500</span></td><td>us</td><td class="num">22.2163</td><td class="num">5.0937</td><td class="num">21.6%</td><td class="num">83.0%</td><td class="num">52.3%</td><td>中性（分位 52.30%）</td><td>2026-12-30</td><td class="small">蛋卷基金指数估值公开 API（danjuanfunds.com/djapi/index_eva/dj）原始字段真实抓取</td></tr><tr><td><strong>黄金（华安黄金ETF 518880 / 黄金9999）</strong> <span class="muted small">518880</span></td><td>gold</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>不适用PE/PB（无盈利，按周期另行跟踪）</td><td>2026-12-31</td><td class="small">无盈利资产：不应用 PE/PB/估值分位；按实际利率、央行购金、美元周期与避险需求另行跟踪（不编造估值）</td></tr><tr><td><strong>红利低波100</strong> <span class="muted small">930955</span></td><td>dividend</td><td class="num">9.36</td><td class="num">0.79</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>待估值数据</td><td>2026-11-30</td><td class="small">中证指数有限公司官方 factsheet（930955factsheet.pdf，as_of 2026-11-30）提供 PE/PB/股息率；蛋卷指数估值 API 未覆盖 930955，历史分位未获取，标 pending_data，不编造</td></tr></tbody></table></div><div class="note"><strong>美股估值信息（仅展示与风险提示，美股不纳入均值回归）：</strong>纳斯达克100（NDX）PE 28.0745、综合分位 46.7%（中性（分位 46.72%））；标普500（SP500）PE 22.2163、综合分位 52.3%（中性（分位 52.30%））。美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械估值均值回归会系统性偏离，因此 <code>included_in_mean_reversion=false</code>：前瞻预期收益只用 building-block 基础假设，base / mean_reversion / undervalued 三情景下美股预期收益一致，PE/分位仅提示不进入主分布；若当前 PE/分位偏高，仅提示关注估值与集中度风险，不做机械回归加减项。</div><p class="muted small">条件卫星规则保持不变：创业板指（399006）/科创50（000688）历史估值分位 ≤ 30% 时配置，未触发/高估/pending 时权重转入货币指数。当前真实数据：创业板指 低估→已触发（分位 9.1%）；科创50 未低估→未触发（分位 43.6%）。</p></div></details>
 </section>
-  <section class="subsection" id="valuation-adjustment">
+  <section class="subsection" id="valuation-adjustment"><div class="read-guide"><strong>怎么读：</strong>柱/值为估值分位向 50% 中位回归带来的年化拖累或增益；美股不纳入。<span class="conclusion-tag">结论：高估拖累、低估增益，美股仅展示</span></div>
 <div class="section-head"><div><h2>估值均值回归调整（仅红利/创业板/科创50；美股不纳入）</h2><p>10 年年化调整（高估拖累为负、低估增益为正）；美股 NDX/SP500 三情景一致，不做机械回归。</p></div></div>
 <div class="chart-panel"><h3>逐资产 10 年年化估值调整</h3><p class="chart-sub">公式与逐期限调整见「查看说明」；透明公式，可配置于 data/forward_assumptions.json。</p><div class="bar-chart"><div class="bar-item"><div class="bar-name">红利指数<small>纳入均值回归</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill neg" style="width:100.0%"></div></div></div><div class="bar-values">-2.01%</div></div><div class="bar-item"><div class="bar-name">债券指数<small>不适用</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:1.5%"></div></div></div><div class="bar-values">+0.00%</div></div><div class="bar-item"><div class="bar-name">货币指数<small>不适用</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:1.5%"></div></div></div><div class="bar-values">+0.00%</div></div></div></div>
 <details class="fold"><summary>查看说明：估值均值回归公式、逐资产 1/3/5/10 年调整与压力测试<span class="fold-hint">公式 · 明细表</span></summary><div class="fold-body"><div class="note"><strong>公式：</strong>总效果_h = -full_reversion_impact × clamp((percentile - neutral_percentile)/denom, -1, 1) × horizon_sensitivity[h]；年化调整_h = (1 + 总效果_h)^(1/h) - 1，并截断到 ±max_annual_adjustment；高估为负拖累、低估为正增益；仅对 included_in_mean_reversion=true 的资产（红利/创业板/科创50）应用<br><strong>说明：</strong>估值分位来自真实数据（valuation_snapshot.json，当前蛋卷基金指数估值 API）；仅红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）纳入机械估值均值回归调整；美股纳斯达克100（NDX）与标普500（SP500）不纳入均值回归（included_in_mean_reversion=false）：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离，因此其前瞻预期收益只用 building-block 基础假设，base/mean_reversion/undervalued 三情景下保持一致；美股 PE/分位仅作信息展示与风险提示，压力测试数值不进入主分布；无真实估值/not_applicable 的资产按中性或透明长期假设处理并明确标注；所有数字为模型推演不是预测。<br><strong>美股不纳入均值回归：</strong>纳斯达克100（NDX）与标普500（SP500）标记 <code>included_in_mean_reversion=false</code>，当前 PE/分位仅作信息展示与风险提示，不按估值分位做均值回归加减项，base / mean_reversion / undervalued 三情景下美股预期收益一致；表中「假设纳入压力测试」仅供参考，不进入主分布。<br>10 年预测对假设高度敏感，不是承诺；估值回归时点与幅度不确定，高估可能长期持续。</div><div class="table-wrap"><table><thead><tr><th>资产</th><th class="num">权重</th><th>纳入均值回归</th><th class="num">当前分位</th><th>分位来源/状态</th><th>as_of</th><th class="num">1 年调整</th><th class="num">3 年</th><th class="num">5 年</th><th class="num">10 年调整</th><th>假设/备注</th></tr></thead><tbody><tr><td><strong>红利指数</strong><div class="muted small">红利/红利低波（中证红利、红利低波 100 等）</div></td><td class="num">30%</td><td class="small">是<div class="muted">included_in_mean_reversion=true</div></td><td class="num">76.2%</td><td class="small">高估 / snapshot<div class="muted">蛋卷基金指数估值公开 API（danjuanfunds.com/djapi/index_eva/dj）原始字段真实抓取</div></td><td class="small">2026-12-31</td><td class="num">-0.92%</td><td class="num">-1.24%</td><td class="num">-1.71%</td><td class="num"><strong>-2.01%</strong></td><td class="small">红利指数主口径中证红利 000922；交叉核对上证红利 000015 与红利低波 H30269。真实数据缺失时按假设中性 0.50；若高估 1 个标准差（分位约 0.85）10 年年化拖累约 -2.0 个百分点，低估约 +2.0 个百分点（假设）。</td></tr><tr><td><strong>债券指数</strong><div class="muted small">债券指数（国债/信用债/债券指数基金）</div></td><td class="num">60%</td><td class="small">不适用<div class="muted">included_in_mean_reversion=false</div></td><td class="num">N/A</td><td class="small">不适用 / not_applicable<div class="muted">不适用</div></td><td class="small">-</td><td class="num">+0.00%</td><td class="num">+0.00%</td><td class="num">+0.00%</td><td class="num"><strong>+0.00%</strong></td><td class="small">债券/货币不应用估值分位均值回归调整；其收益由 YTM/货币市场利率与利率变化决定。</td></tr><tr><td><strong>货币指数</strong><div class="muted small">货币/同业存单指数（货币 ETF、同业存单指数基金）</div></td><td class="num">10%</td><td class="small">不适用<div class="muted">included_in_mean_reversion=false</div></td><td class="num">N/A</td><td class="small">不适用 / not_applicable<div class="muted">不适用</div></td><td class="small">-</td><td class="num">+0.00%</td><td class="num">+0.00%</td><td class="num">+0.00%</td><td class="num"><strong>+0.00%</strong></td><td class="small">债券/货币不应用估值分位均值回归调整；其收益由 YTM/货币市场利率与利率变化决定。</td></tr></tbody></table></div></div></details>
 </section>
-  <section class="subsection" id="valuation-scenarios">
+  <section class="subsection" id="valuation-scenarios"><div class="read-guide"><strong>怎么读：</strong>同一模型在基准/估值回归/低估三情景下的 10 年概率对比；低估是假设非预测。<span class="conclusion-tag">结论：三情景只改变红利/创业板/科创50</span></div>
 <div class="section-head"><div><h2>估值三情景敏感性：5 套模型持有 10 年 P(≥6%/8%/10%) 影响（基准 vs 估值回归 vs 低估）</h2><p>下图每列一个估值情景：仅红利/创业板/科创50 按分位调整；美股不纳入均值回归（三情景预期收益一致）。</p></div></div>
 <div class="note">基准 = 仅 building blocks；估值回归 = 按真实分位回归 50% 中位；低估 = 假设分位降至 25%（敏感性情景，不是预测）。 模拟 2000 次，seed=42。</div>
 <div class="mode-grid"><div class="mode-card base"><h4>基准 · building blocks</h4><div class="mode-model"><span><strong>6a</strong> <span class="muted small">稳健红利固收+</span></span><span><strong>4.2%</strong> <span class="muted small">P≥8% 2.5%</span></span></div><div class="mode-model"><span><strong>8a</strong> <span class="muted small">红利+美股平衡</span></span><span><strong>4.5%</strong> <span class="muted small">P≥8% 8.8%</span></span></div><div class="mode-model"><span><strong>10a</strong> <span class="muted small">红利+低估成长+美股</span></span><span><strong>5.0%</strong> <span class="muted small">P≥8% 22.0%</span></span></div><div class="mode-model"><span><strong>10c</strong> <span class="muted small">美股红利·压舱石</span></span><span><strong>5.3%</strong> <span class="muted small">P≥8% 27.0%</span></span></div><div class="mode-model"><span><strong>10d</strong> <span class="muted small">纯三指数进取</span></span><span><strong>5.7%</strong> <span class="muted small">P≥8% 33.3%</span></span></div></div><div class="mode-card mean_reversion"><h4>估值回归 · 真实分位</h4><div class="mode-model"><span><strong>6a</strong> <span class="muted small">稳健红利固收+</span></span><span><strong>3.5%</strong> <span class="muted small">P≥8% 1.2%</span></span></div><div class="mode-model"><span><strong>8a</strong> <span class="muted small">红利+美股平衡</span></span><span><strong>4.0%</strong> <span class="muted small">P≥8% 6.0%</span></span></div><div class="mode-model"><span><strong>10a</strong> <span class="muted small">红利+低估成长+美股</span></span><span><strong>4.6%</strong> <span class="muted small">P≥8% 19.6%</span></span></div><div class="mode-model"><span><strong>10c</strong> <span class="muted small">美股红利·压舱石</span></span><span><strong>4.7%</strong> <span class="muted small">P≥8% 23.0%</span></span></div><div class="mode-model"><span><strong>10d</strong> <span class="muted small">纯三指数进取</span></span><span><strong>5.0%</strong> <span class="muted small">P≥8% 29.1%</span></span></div></div><div class="mode-card undervalued"><h4>低估 · 假设分位 25%</h4><div class="mode-model"><span><strong>6a</strong> <span class="muted small">稳健红利固收+</span></span><span><strong>4.6%</strong> <span class="muted small">P≥8% 4.4%</span></span></div><div class="mode-model"><span><strong>8a</strong> <span class="muted small">红利+美股平衡</span></span><span><strong>5.0%</strong> <span class="muted small">P≥8% 11.7%</span></span></div><div class="mode-model"><span><strong>10a</strong> <span class="muted small">红利+低估成长+美股</span></span><span><strong>5.6%</strong> <span class="muted small">P≥8% 26.4%</span></span></div><div class="mode-model"><span><strong>10c</strong> <span class="muted small">美股红利·压舱石</span></span><span><strong>5.7%</strong> <span class="muted small">P≥8% 29.8%</span></span></div><div class="mode-model"><span><strong>10d</strong> <span class="muted small">纯三指数进取</span></span><span><strong>6.2%</strong> <span class="muted small">P≥8% 37.0%</span></span></div></div></div>
 <details class="fold"><summary>查看说明：估值三情景完整表格与情景定义<span class="fold-hint">表格 · 全部概率</span></summary><div class="fold-body"><div class="note">基准 = 仅 building blocks；估值回归 = 仅红利/创业板/科创50 按当前真实分位与期限敏感度回归 50% 中位（红利高估拖累、创业板/科创50 按真实分位、黄金无 PE 不调整）；低估 = 仅假设红利/创业板/科创50 分位降至 25% 的敏感性情景（不是预测）；<strong>美股不纳入均值回归</strong>：纳斯达克100/标普500（included_in_mean_reversion=false）在三种估值情景下预期收益一致，仅展示 PE/分位与风险提示。 模拟 2000 次，seed=42。</div><div class="table-wrap"><table><thead><tr><th>模型</th><th>估值情景</th><th class="num">10 年预期年化</th><th class="num">年化中位</th><th class="num">年化 p5~p95</th><th class="num">P(≥6%)</th><th class="num">P(≥8%)</th><th class="num">P(≥10%)</th><th class="num">10 年末低于本金概率</th><th class="num">组合估值调整</th></tr></thead><tbody><tr><td><strong>6a</strong> 稳健红利固收+</td><td>基准情景（仅 building blocks，不额外叠加分位回归）</td><td class="num">4.26%</td><td class="num">4.2%</td><td class="num">1.0% ~ 7.4%</td><td class="num">17.1%</td><td class="num">2.5%</td><td class="num">0.1%</td><td class="num">1.5%</td><td class="num">+0.00%</td></tr><tr><td><strong>8a</strong> 红利+美股平衡</td><td>基准情景（仅 building blocks，不额外叠加分位回归）</td><td class="num">4.76%</td><td class="num">4.5%</td><td class="num">0.4% ~ 8.8%</td><td class="num">28.1%</td><td class="num">8.8%</td><td class="num">1.7%</td><td class="num">3.3%</td><td class="num">+0.00%</td></tr><tr><td><strong>10a</strong> 红利+低估成长+美股</td><td>基准情景（仅 building blocks，不额外叠加分位回归）</td><td class="num">5.54%</td><td class="num">5.0%</td><td class="num">-1.3% ~ 11.5%</td><td class="num">39.6%</td><td class="num">22.0%</td><td class="num">10.1%</td><td class="num">9.5%</td><td class="num">+0.00%</td></tr><tr><td><strong>10c</strong> 美股红利·压舱石</td><td>基准情景（仅 building blocks，不额外叠加分位回归）</td><td class="num">6.04%</td><td class="num">5.3%</td><td class="num">-1.8% ~ 12.7%</td><td class="num">43.4%</td><td class="num">27.0%</td><td class="num">14.6%</td><td class="num">10.9%</td><td class="num">+0.00%</td></tr><tr><td><strong>10d</strong> 纯三指数进取</td><td>基准情景（仅 building blocks，不额外叠加分位回归）</td><td class="num">6.88%</td><td class="num">5.7%</td><td class="num">-3.0% ~ 14.9%</td><td class="num">48.0%</td><td class="num">33.3%</td><td class="num">21.5%</td><td class="num">14.3%</td><td class="num">+0.00%</td></tr><tr><td><strong>6a</strong> 稳健红利固收+</td><td>估值回归情景（仅红利/创业板/科创50 按真实分位→10 年回归 50% 中位；美股不纳入）</td><td class="num">3.66%</td><td class="num">3.5%</td><td class="num">0.3% ~ 6.8%</td><td class="num">10.3%</td><td class="num">1.2%</td><td class="num">0.1%</td><td class="num">3.7%</td><td class="num">-0.60%</td></tr><tr><td><strong>8a</strong> 红利+美股平衡</td><td>估值回归情景（仅红利/创业板/科创50 按真实分位→10 年回归 50% 中位；美股不纳入）</td><td class="num">4.26%</td><td class="num">4.0%</td><td class="num">-0.2% ~ 8.2%</td><td class="num">21.5%</td><td class="num">6.0%</td><td class="num">1.1%</td><td class="num">6.0%</td><td class="num">-0.50%</td></tr><tr><td><strong>10a</strong> 红利+低估成长+美股</td><td>估值回归情景（仅红利/创业板/科创50 按真实分位→10 年回归 50% 中位；美股不纳入）</td><td class="num">5.30%</td><td class="num">4.6%</td><td class="num">-1.8% ~ 11.2%</td><td class="num">36.0%</td><td class="num">19.6%</td><td class="num">8.8%</td><td class="num">11.5%</td><td class="num">-0.25%</td></tr><tr><td><strong>10c</strong> 美股红利·压舱石</td><td>估值回归情景（仅红利/创业板/科创50 按真实分位→10 年回归 50% 中位；美股不纳入）</td><td class="num">5.62%</td><td class="num">4.7%</td><td class="num">-2.5% ~ 12.2%</td><td class="num">38.5%</td><td class="num">23.0%</td><td class="num">12.1%</td><td class="num">13.7%</td><td class="num">-0.43%</td></tr><tr><td><strong>10d</strong> 纯三指数进取</td><td>估值回归情景（仅红利/创业板/科创50 按真实分位→10 年回归 50% 中位；美股不纳入）</td><td class="num">6.37%</td><td class="num">5.0%</td><td class="num">-3.9% ~ 14.3%</td><td class="num">42.6%</td><td class="num">29.1%</td><td class="num">18.5%</td><td class="num">17.3%</td><td class="num">-0.51%</td></tr><tr><td><strong>6a</strong> 稳健红利固收+</td><td>低估情景（仅红利/创业板/科创50 假设分位降至 25%；美股不纳入）</td><td class="num">4.75%</td><td class="num">4.6%</td><td class="num">1.4% ~ 7.9%</td><td class="num">24.4%</td><td class="num">4.4%</td><td class="num">0.2%</td><td class="num">0.8%</td><td class="num">+0.49%</td></tr><tr><td><strong>8a</strong> 红利+美股平衡</td><td>低估情景（仅红利/创业板/科创50 假设分位降至 25%；美股不纳入）</td><td class="num">5.17%</td><td class="num">5.0%</td><td class="num">0.8% ~ 9.2%</td><td class="num">33.8%</td><td class="num">11.7%</td><td class="num">2.5%</td><td class="num">2.2%</td><td class="num">+0.41%</td></tr><tr><td><strong>10a</strong> 红利+低估成长+美股</td><td>低估情景（仅红利/创业板/科创50 假设分位降至 25%；美股不纳入）</td><td class="num">6.11%</td><td class="num">5.6%</td><td class="num">-0.7% ~ 12.1%</td><td class="num">45.4%</td><td class="num">26.4%</td><td class="num">12.8%</td><td class="num">7.3%</td><td class="num">+0.57%</td></tr><tr><td><strong>10c</strong> 美股红利·压舱石</td><td>低估情景（仅红利/创业板/科创50 假设分位降至 25%；美股不纳入）</td><td class="num">6.45%</td><td class="num">5.7%</td><td class="num">-1.4% ~ 13.1%</td><td class="num">47.6%</td><td class="num">29.8%</td><td class="num">16.6%</td><td class="num">9.4%</td><td class="num">+0.41%</td></tr><tr><td><strong>10d</strong> 纯三指数进取</td><td>低估情景（仅红利/创业板/科创50 假设分位降至 25%；美股不纳入）</td><td class="num">7.37%</td><td class="num">6.2%</td><td class="num">-2.6% ~ 15.4%</td><td class="num">51.2%</td><td class="num">37.0%</td><td class="num">24.1%</td><td class="num">12.2%</td><td class="num">+0.49%</td></tr></tbody></table></div><p class="muted small">基准情景为 building-block 原始情景；估值回归情景仅对红利（000015/000922/H30269）、创业板指（399006）与科创50（000688）使用 valuation_snapshot.json 真实 PE/PB 综合分位（蛋卷基金指数估值 API，截至 2026-12-31/12-30）按期限敏感度向 50% 中位回归；低估情景仅假设上述纳入均值回归的风险资产分位降至 25%，为敏感性假设而非预测；美股纳斯达克100（NDX）与标普500（SP500）不纳入机械估值均值回归（included_in_mean_reversion=false），base/mean_reversion/undervalued 三情景下美股预期收益保持一致，PE/分位仅作信息展示与风险提示；黄金无 PE/PB，不参与估值分位回归，仅用长期名义年化假设。</p></div></details>
 </section>
-  <section class="subsection" id="scenarios">
+  <section class="subsection" id="scenarios"><div class="read-guide"><strong>怎么读：</strong>bull/base/bear 三情景看区间与中位；权重不同，不是预测或承诺。<span class="conclusion-tag">结论：三情景预期收益差异来自假设</span></div>
 <div class="section-head"><div><h2>三情景结果（bull / base / bear，持有 10 年，含估值调整；仅红利/创业板/科创50，美股不纳入）</h2><p>乐观 / 基准 / 保守三情景分别使用对应 building blocks 收益假设，并叠加估值均值回归调整（美股不纳入）；权重为情景混合权重。</p></div></div>
 <div class="chart-panel"><h3>6a · 稳健红利固收+</h3><p class="chart-sub">三情景数值卡片（完整逐项明细见下表）</p><div class="scenario-grid"><div class="scenario-card bull"><h4>乐观 bull<span class="muted small">权重 25%</span></h4><p class="scenario-sub">building block 预期年化 5.00% · 含估值调整 4.40%</p><div class="scenario-main">4.2% <small>年化中位</small></div><div class="scenario-rows"><div class="scenario-row"><span>累计中位</span><strong>51.5%</strong></div><div class="scenario-row"><span>P(≥6%) / P(≥8%) / P(≥10%)</span><strong>18.0% / 2.6% / 0.2%</strong></div><div class="scenario-row"><span>最大回撤 p50</span><strong>9.4%</strong></div></div></div><div class="scenario-card base"><h4>基准 base<span class="muted small">权重 50%</span></h4><p class="scenario-sub">building block 预期年化 4.23% · 含估值调整 3.62%</p><div class="scenario-main">3.5% <small>年化中位</small></div><div class="scenario-rows"><div class="scenario-row"><span>累计中位</span><strong>40.7%</strong></div><div class="scenario-row"><span>P(≥6%) / P(≥8%) / P(≥10%)</span><strong>9.2% / 1.0% / 0.1%</strong></div><div class="scenario-row"><span>最大回撤 p50</span><strong>10.2%</strong></div></div></div><div class="scenario-card bear"><h4>保守 bear<span class="muted small">权重 25%</span></h4><p class="scenario-sub">building block 预期年化 3.60% · 含估值调整 3.00%</p><div class="scenario-main">2.8% <small>年化中位</small></div><div class="scenario-rows"><div class="scenario-row"><span>累计中位</span><strong>32.4%</strong></div><div class="scenario-row"><span>P(≥6%) / P(≥8%) / P(≥10%)</span><strong>4.9% / 0.4% / 0.0%</strong></div><div class="scenario-row"><span>最大回撤 p50</span><strong>11.0%</strong></div></div></div></div></div>
 <div class="chart-panel"><h3>8a · 红利+美股平衡</h3><p class="chart-sub">三情景数值卡片（完整逐项明细见下表）</p><div class="scenario-grid"><div class="scenario-card bull"><h4>乐观 bull<span class="muted small">权重 25%</span></h4><p class="scenario-sub">building block 预期年化 5.68% · 含估值调整 5.17%</p><div class="scenario-main">4.9% <small>年化中位</small></div><div class="scenario-rows"><div class="scenario-row"><span>累计中位</span><strong>61.4%</strong></div><div class="scenario-row"><span>P(≥6%) / P(≥8%) / P(≥10%)</span><strong>32.1% / 10.6% / 2.1%</strong></div><div class="scenario-row"><span>最大回撤 p50</span><strong>12.6%</strong></div></div></div><div class="scenario-card base"><h4>基准 base<span class="muted small">权重 50%</span></h4><p class="scenario-sub">building block 预期年化 4.69% · 含估值调整 4.19%</p><div class="scenario-main">3.9% <small>年化中位</small></div><div class="scenario-rows"><div class="scenario-row"><span>累计中位</span><strong>46.9%</strong></div><div class="scenario-row"><span>P(≥6%) / P(≥8%) / P(≥10%)</span><strong>20.2% / 5.3% / 0.9%</strong></div><div class="scenario-row"><span>最大回撤 p50</span><strong>13.7%</strong></div></div></div><div class="scenario-card bear"><h4>保守 bear<span class="muted small">权重 25%</span></h4><p class="scenario-sub">building block 预期年化 4.00% · 含估值调整 3.50%</p><div class="scenario-main">3.2% <small>年化中位</small></div><div class="scenario-rows"><div class="scenario-row"><span>累计中位</span><strong>37.5%</strong></div><div class="scenario-row"><span>P(≥6%) / P(≥8%) / P(≥10%)</span><strong>13.4% / 2.8% / 0.4%</strong></div><div class="scenario-row"><span>最大回撤 p50</span><strong>14.7%</strong></div></div></div></div></div>
@@ -1149,7 +1495,7 @@ details.fold > .card:hover { box-shadow: none; }
 <details class="fold"><summary>查看说明：三情景完整逐项表格（权重 / 预期年化 / 达标概率 / 回撤）<span class="fold-hint">表格 · 全部数字</span></summary><div class="fold-body"><div class="table-wrap"><table><thead><tr><th>模型</th><th>情景</th><th class="num">权重</th><th class="num">building block 预期年化</th><th class="num">含估值调整预期年化</th><th class="num">年化中位</th><th class="num">累计中位</th><th class="num">P(≥6%)</th><th class="num">P(≥8%)</th><th class="num">P(≥10%)</th><th class="num">最大回撤 p50</th></tr></thead><tbody><tr><td><strong>6a</strong></td><td>乐观 bull</td><td class="num">25%</td><td class="num">5.00%</td><td class="num">4.40%</td><td class="num">4.2%</td><td class="num">51.5%</td><td class="num">18.0%</td><td class="num">2.6%</td><td class="num">0.2%</td><td class="num">9.4%</td></tr><tr><td><strong>6a</strong></td><td>基准 base</td><td class="num">50%</td><td class="num">4.23%</td><td class="num">3.62%</td><td class="num">3.5%</td><td class="num">40.7%</td><td class="num">9.2%</td><td class="num">1.0%</td><td class="num">0.1%</td><td class="num">10.2%</td></tr><tr><td><strong>6a</strong></td><td>保守 bear</td><td class="num">25%</td><td class="num">3.60%</td><td class="num">3.00%</td><td class="num">2.8%</td><td class="num">32.4%</td><td class="num">4.9%</td><td class="num">0.4%</td><td class="num">0.0%</td><td class="num">11.0%</td></tr><tr><td><strong>8a</strong></td><td>乐观 bull</td><td class="num">25%</td><td class="num">5.68%</td><td class="num">5.17%</td><td class="num">4.9%</td><td class="num">61.4%</td><td class="num">32.1%</td><td class="num">10.6%</td><td class="num">2.1%</td><td class="num">12.6%</td></tr><tr><td><strong>8a</strong></td><td>基准 base</td><td class="num">50%</td><td class="num">4.69%</td><td class="num">4.19%</td><td class="num">3.9%</td><td class="num">46.9%</td><td class="num">20.2%</td><td class="num">5.3%</td><td class="num">0.9%</td><td class="num">13.7%</td></tr><tr><td><strong>8a</strong></td><td>保守 bear</td><td class="num">25%</td><td class="num">4.00%</td><td class="num">3.50%</td><td class="num">3.2%</td><td class="num">37.5%</td><td class="num">13.4%</td><td class="num">2.8%</td><td class="num">0.4%</td><td class="num">14.7%</td></tr><tr><td><strong>10a</strong></td><td>乐观 bull</td><td class="num">25%</td><td class="num">6.88%</td><td class="num">6.63%</td><td class="num">6.0%</td><td class="num">78.9%</td><td class="num">49.8%</td><td class="num">29.2%</td><td class="num">15.3%</td><td class="num">20.4%</td></tr><tr><td><strong>10a</strong></td><td>基准 base</td><td class="num">50%</td><td class="num">5.40%</td><td class="num">5.15%</td><td class="num">4.5%</td><td class="num">55.5%</td><td class="num">34.1%</td><td class="num">18.2%</td><td class="num">7.5%</td><td class="num">22.3%</td></tr><tr><td><strong>10a</strong></td><td>保守 bear</td><td class="num">25%</td><td class="num">4.50%</td><td class="num">4.25%</td><td class="num">3.6%</td><td class="num">42.6%</td><td class="num">25.8%</td><td class="num">12.7%</td><td class="num">4.9%</td><td class="num">23.6%</td></tr><tr><td><strong>10c</strong></td><td>乐观 bull</td><td class="num">25%</td><td class="num">7.25%</td><td class="num">6.82%</td><td class="num">6.0%</td><td class="num">78.8%</td><td class="num">49.8%</td><td class="num">31.2%</td><td class="num">18.4%</td><td class="num">23.9%</td></tr><tr><td><strong>10c</strong></td><td>基准 base</td><td class="num">50%</td><td class="num">5.93%</td><td class="num">5.50%</td><td class="num">4.7%</td><td class="num">57.8%</td><td class="num">37.3%</td><td class="num">22.0%</td><td class="num">11.2%</td><td class="num">25.7%</td></tr><tr><td><strong>10c</strong></td><td>保守 bear</td><td class="num">25%</td><td class="num">5.08%</td><td class="num">4.65%</td><td class="num">3.8%</td><td class="num">45.5%</td><td class="num">29.6%</td><td class="num">16.8%</td><td class="num">7.7%</td><td class="num">26.9%</td></tr><tr><td><strong>10d</strong></td><td>乐观 bull</td><td class="num">25%</td><td class="num">8.25%</td><td class="num">7.74%</td><td class="num">6.4%</td><td class="num">86.5%</td><td class="num">52.9%</td><td class="num">38.1%</td><td class="num">25.2%</td><td class="num">30.0%</td></tr><tr><td><strong>10d</strong></td><td>基准 base</td><td class="num">50%</td><td class="num">6.73%</td><td class="num">6.22%</td><td class="num">4.9%</td><td class="num">61.7%</td><td class="num">41.3%</td><td class="num">27.9%</td><td class="num">17.5%</td><td class="num">32.0%</td></tr><tr><td><strong>10d</strong></td><td>保守 bear</td><td class="num">25%</td><td class="num">5.81%</td><td class="num">5.30%</td><td class="num">4.0%</td><td class="num">48.2%</td><td class="num">34.7%</td><td class="num">22.6%</td><td class="num">13.8%</td><td class="num">33.5%</td></tr></tbody></table></div></div></details>
 </section>
   
-<section class="subsection" id="real-data">
+<section class="subsection" id="real-data"><div class="read-guide"><strong>怎么读：</strong>柱高=年化收益，热力图越红越同步；历史不代表未来。<span class="conclusion-tag">结论：红利+美股+债券/货币是数据支持核心</span></div>
   <div class="section-head"><div><h2>真实数据结论与风险提示（历史不代表未来）</h2>
   <p>真实指数基金复权净值（天天基金/东方财富，截至 2026-12-31）；历史业绩不代表未来，不构成投资建议。</p></div></div>
   <div class="note"><strong>关键结论：</strong>科创板/创业板是「高波动、高回撤、长期从高点买入可能亏钱」的高 Beta 资产，只能作为严格低估才买的小仓位卫星；红利+美股（+债券/货币压舱石）是数据支持的核心。</div>
@@ -1160,7 +1506,7 @@ details.fold > .card:hover { box-shadow: none; }
 </section>
 
   
-<section class="subsection" id="cycle">
+<section class="subsection" id="cycle"><div class="read-guide"><strong>怎么读：</strong>对比长周期（2016 起）与 2022–2026 短窗口，避免把短窗口高收益线性外推。<span class="conclusion-tag">结论：看长周期与短窗口差异</span></div>
   <div class="section-head"><div><h2>10 年周期与真实回测</h2>
   <p>2016-01 ~ 2026-12 真实复权净值；各基金从实际成立/可得日起；历史不代表未来，不构成投资建议。</p></div></div>
   <div class="chart-panel" id="cycle-chart"><h3>10 年周期柱状速览：长周期 vs 2022–2026 短窗口</h3><p class="chart-sub">主色条 = 长周期年化，浅色条 = 2022–2026 短窗口年化；短窗口顺风不能线性外推到 10 年。</p><div class="chart-grid"><div class="chart-block"><h4>单指数真实年化</h4><div class="bar-chart"><div class="bar-item"><div class="bar-name">博时红利低波100 A（021550.OF，2024-07 成立）<small>021550.OF · 红利默认/短历史</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:56.4%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:56.4%"></div></div></div><div class="bar-values"><span title="长周期（2016 起/成立以来）年化">+9.92%</span><span title="2022–2026 年化" class="muted">+9.92%</span></div></div><div class="bar-item"><div class="bar-name">上证红利ETF（510880，备选）<small>510880 · 红利</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:28.8%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:32.6%"></div></div></div><div class="bar-values"><span title="长周期（2016 起/成立以来）年化">+5.07%</span><span title="2022–2026 年化" class="muted">+5.73%</span></div></div><div class="bar-item"><div class="bar-name">中证红利ETF（515080，备选）<small>515080 · 红利</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:59.9%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:28.8%"></div></div></div><div class="bar-values"><span title="长周期（2016 起/成立以来）年化">+10.53%</span><span title="2022–2026 年化" class="muted">+5.07%</span></div></div><div class="bar-item"><div class="bar-name">红利低波ETF（512890，原场内备选，H30269）<small>512890 · 红利</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:69.3%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:52.9%"></div></div></div><div class="bar-values"><span title="长周期（2016 起/成立以来）年化">+12.18%</span><span title="2022–2026 年化" class="muted">+9.29%</span></div></div><div class="bar-item"><div class="bar-name">创业板ETF（159915）<small>159915 · 成长</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill neg" style="width:2.3%"></div></div><div class="bar-track"><div class="bar-fill alt neg" style="width:37.4%"></div></div></div><div class="bar-values"><span title="长周期（2016 起/成立以来）年化">-0.40%</span><span title="2022–2026 年化" class="muted">-6.58%</span></div></div><div class="bar-item"><div class="bar-name">科创50ETF（588000）<small>588000 · 成长</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill neg" style="width:8.4%"></div></div><div class="bar-track"><div class="bar-fill alt neg" style="width:8.9%"></div></div></div><div class="bar-values"><span title="长周期（2016 起/成立以来）年化">-1.48%</span><span title="2022–2026 年化" class="muted">-1.56%</span></div></div><div class="bar-item"><div class="bar-name">纳指100ETF（513100）<small>513100 · 美股</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:100.0%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:65.8%"></div></div></div><div class="bar-values"><span title="长周期（2016 起/成立以来）年化">+17.58%</span><span title="2022–2026 年化" class="muted">+11.57%</span></div></div><div class="bar-item"><div class="bar-name">标普500ETF（513500）<small>513500 · 美股</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:74.4%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:56.8%"></div></div></div><div class="bar-values"><span title="长周期（2016 起/成立以来）年化">+13.08%</span><span title="2022–2026 年化" class="muted">+9.99%</span></div></div><div class="bar-item"><div class="bar-name">国债ETF（511010）<small>511010 · 债券</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:14.7%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:16.3%"></div></div></div><div class="bar-values"><span title="长周期（2016 起/成立以来）年化">+2.58%</span><span title="2022–2026 年化" class="muted">+2.87%</span></div></div><div class="bar-item"><div class="bar-name">货币ETF（511880）<small>511880 · 货币</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:10.0%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:6.3%"></div></div></div><div class="bar-values"><span title="长周期（2016 起/成立以来）年化">+1.76%</span><span title="2022–2026 年化" class="muted">+1.11%</span></div></div><div class="bar-item"><div class="bar-name">黄金ETF（518880）<small>518880 · 黄金</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:64.3%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:85.6%"></div></div></div><div class="bar-values"><span title="长周期（2016 起/成立以来）年化">+11.30%</span><span title="2022–2026 年化" class="muted">+15.04%</span></div></div></div></div><div class="chart-block"><h4>5 套模型真实回测年化</h4><div class="bar-chart"><div class="bar-item"><div class="bar-name">6a<small>稳健红利固收+</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:21.6%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:23.2%"></div></div></div><div class="bar-values"><span title="长窗口年化">+3.42%</span><span title="2022–2026 短窗口年化" class="muted">+3.69%</span></div></div><div class="bar-item"><div class="bar-name">8a<small>红利+美股平衡</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:38.3%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:34.5%"></div></div></div><div class="bar-values"><span title="长窗口年化">+6.08%</span><span title="2022–2026 短窗口年化" class="muted">+5.47%</span></div></div><div class="bar-item"><div class="bar-name">10a<small>红利+低估成长+美股</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:53.5%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:42.6%"></div></div></div><div class="bar-values"><span title="长窗口年化">+8.48%</span><span title="2022–2026 短窗口年化" class="muted">+6.76%</span></div></div><div class="bar-item"><div class="bar-name">10c<small>美股红利·压舱石</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:87.8%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:64.5%"></div></div></div><div class="bar-values"><span title="长窗口年化">+13.92%</span><span title="2022–2026 短窗口年化" class="muted">+10.23%</span></div></div><div class="bar-item"><div class="bar-name">10d<small>纯三指数进取</small></div><div class="bar-pair"><div class="bar-track"><div class="bar-fill pos" style="width:100.0%"></div></div><div class="bar-track"><div class="bar-fill alt pos" style="width:70.1%"></div></div></div><div class="bar-values"><span title="长窗口年化">+15.86%</span><span title="2022–2026 短窗口年化" class="muted">+11.12%</span></div></div></div></div></div><div class="chart-legend"><span class="legend-item"><i class="legend-dot swatch"></i>长周期年化</span><span class="legend-item"><i class="legend-dot swatch alt"></i>2022–2026 短窗口年化</span></div></div><div class="chart-panel"><h3>2026 年度收益柱状（真实复权净值）</h3><p class="chart-sub">红色 = 负收益，主色 = 正收益；各基金按实际可得年份统计；历史不代表未来。</p><div class="year-columns" role="img" aria-label="2026 年度收益柱状图"><div class="year-col"><span class="yc-val">+6.7%</span><span class="yc-bar" style="height:26px"></span><span class="yc-label">博时红利低波100<br>021550.OF，2024-07 成立</span></div><div class="year-col"><span class="yc-val">+10.3%</span><span class="yc-bar" style="height:37px"></span><span class="yc-label">上证红利ETF<br>510880，备选</span></div><div class="year-col"><span class="yc-val">+5.3%</span><span class="yc-bar" style="height:23px"></span><span class="yc-label">中证红利ETF<br>515080，备选</span></div><div class="year-col"><span class="yc-val">+7.1%</span><span class="yc-bar" style="height:28px"></span><span class="yc-label">红利低波ETF<br>512890，原场内备选，H30269</span></div><div class="year-col neg"><span class="yc-val">-29.6%</span><span class="yc-bar" style="height:90px"></span><span class="yc-label">创业板ETF<br>159915</span></div><div class="year-col neg"><span class="yc-val">-7.3%</span><span class="yc-bar" style="height:28px"></span><span class="yc-label">科创50ETF<br>588000</span></div><div class="year-col"><span class="yc-val">+3.6%</span><span class="yc-bar" style="height:18px"></span><span class="yc-label">纳指100ETF<br>513100</span></div><div class="year-col"><span class="yc-val">+2.1%</span><span class="yc-bar" style="height:14px"></span><span class="yc-label">标普500ETF<br>513500</span></div><div class="year-col"><span class="yc-val">+2.7%</span><span class="yc-bar" style="height:16px"></span><span class="yc-label">国债ETF<br>511010</span></div><div class="year-col"><span class="yc-val">+0.8%</span><span class="yc-bar" style="height:10px"></span><span class="yc-label">货币ETF<br>511880</span></div><div class="year-col neg"><span class="yc-val">-21.7%</span><span class="yc-bar" style="height:68px"></span><span class="yc-label">黄金ETF<br>518880</span></div></div></div><div class="chart-panel"><h3>黄金 518880 与资产相关性热力图</h3><p class="chart-sub">大数字 = 2016–2026 日收益相关性，小字 = 2022–2026；红色越高正相关，绿色越负相关（分散效果）。</p><div class="heatmap"><div class="heat-cell" style="background:color-mix(in srgb, var(--negative) 2%, var(--surface))"><span class="h-label">上证红利ETF</span><strong>0.03</strong><span class="h-label">5y 0.12</span></div><div class="heat-cell" style="background:color-mix(in srgb, var(--negative) 7%, var(--surface))"><span class="h-label">中证红利ETF</span><strong>0.12</strong><span class="h-label">5y 0.15</span></div><div class="heat-cell" style="background:color-mix(in srgb, var(--negative) 3%, var(--surface))"><span class="h-label">红利低波ETF</span><strong>0.06</strong><span class="h-label">5y 0.10</span></div><div class="heat-cell" style="background:color-mix(in srgb, var(--negative) 3%, var(--surface))"><span class="h-label">创业板ETF</span><strong>0.06</strong><span class="h-label">5y 0.12</span></div><div class="heat-cell" style="background:color-mix(in srgb, var(--negative) 8%, var(--surface))"><span class="h-label">科创50ETF</span><strong>0.13</strong><span class="h-label">5y 0.13</span></div><div class="heat-cell" style="background:color-mix(in srgb, var(--negative) 0%, var(--surface))"><span class="h-label">纳指100ETF</span><strong>0.01</strong><span class="h-label">5y 0.02</span></div><div class="heat-cell" style="background:color-mix(in srgb, var(--negative) 0%, var(--surface))"><span class="h-label">标普500ETF</span><strong>0.01</strong><span class="h-label">5y 0.02</span></div><div class="heat-cell" style="background:color-mix(in srgb, var(--negative) 5%, var(--surface))"><span class="h-label">国债ETF</span><strong>0.08</strong><span class="h-label">5y 0.02</span></div><div class="heat-cell" style="background:color-mix(in srgb, var(--negative) 0%, var(--surface))"><span class="h-label">货币ETF</span><strong>0.00</strong><span class="h-label">5y -0.01</span></div></div><div class="heat-legend"><span>负相关（更分散）</span><span class="heat-scale"></span><span>正相关</span></div></div>
@@ -1223,7 +1569,7 @@ details.fold > .card:hover { box-shadow: none; }
 </section>
 
   
-<section class="subsection" id="gold">
+<section class="subsection" id="gold"><div class="read-guide"><strong>怎么读：</strong>黄金仅 10a/10c 各 5% 避险卫星；看真实波动/回撤，不重仓不追高。<span class="conclusion-tag">结论：5% 小仓位卫星，不重仓</span></div>
   <div class="section-head"><div><h2>黄金 5% 卫星仓位（518880）</h2>
   <p>黄金无股息/利息、无 PE/PB，不参与估值分位回归；仅用长期名义年化假设与真实波动/相关性，不重仓、不追高。</p></div></div>
   <div class="stats"><div class="stat"><span>黄金 518880 长周期年化</span><strong>+11.3%</strong><span>最大回撤 -39.4%</span></div><div class="stat"><span>黄金 2022–2026 年化</span><strong>+15.0%</strong><span>最大回撤 -39.4%</span></div><div class="stat"><span>配置上限</span><strong>5%</strong><span>仅 10a / 10c 各 5% 小仓位避险卫星</span></div></div>
@@ -1231,7 +1577,7 @@ details.fold > .card:hover { box-shadow: none; }
 </section>
 
   
-<section class="subsection" id="planner">
+<section class="subsection" id="planner"><div class="read-guide"><strong>怎么读：</strong>输入目标金额/年限/初始资金；留空月定投可反推每月需投入，按假设估算非承诺。<span class="conclusion-tag">结论：估算受假设影响，非收益承诺</span></div>
   <div class="section-head"><div><h2>目标规划计算器（本地估算，不构成承诺）</h2>
   <p>基于与前瞻预测相同的年化假设做数学反推：每月定投 = (目标 - 初始资金×(1+r)^n) / 年金因子，r 为月度收益率、n 为月数。不含税费、申赎与跟踪误差；仅研究演示，不代表未来收益。</p></div></div>
   <div class="planner-card">
@@ -1359,24 +1705,38 @@ details.fold > .card:hover { box-shadow: none; }
   <div class="section-head">
     <div>
       <h2 id="hithink-title">指数估值与分红</h2>
-      <p>按资产展示估值状态（高估/低估/中性 + 历史分位）、是否分红与股息率，并提供新浪财经行情页链接；估值快照 as_of 2026-12-31（指数估值/股息率来自蛋卷基金指数估值 API）。</p>
+      <p>估值分位刻度（低估 ≤30% / 中性 / 高估 ≥70%）与股息率柱状速览；快照 as_of 2026-12-31。历史分位不代表未来，不构成投资建议。</p>
     </div>
   </div>
-  <div class="table-wrap">
-    <table class="hithink-table valuation-dividend-table">
-      <thead><tr>
-        <th>资产 / 指数</th><th>估值状态（历史分位）</th><th class="num">PE / PB</th><th>分红与股息率</th><th>新浪财经</th>
-      </tr></thead>
-      <tbody><tr data-code="000015"><td><strong>上证红利</strong><div class="small muted">000015 · 红利指数</div></td><td><span class="valuation-state" data-state="高估">高估 · 84%分位</span></td><td class="num">PE 9.61 · PB 0.92</td><td>有分红 · 股息率 4.07%</td><td><a class="sina-link" href="https://finance.sina.com.cn/realstock/company/sh000015/nc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="000922"><td><strong>中证红利</strong><div class="small muted">000922 · 红利指数</div></td><td><span class="valuation-state" data-state="高估">高估 · 76%分位</span></td><td class="num">PE 9.36 · PB 0.91</td><td>有分红 · 股息率 4.05%</td><td><a class="sina-link" href="https://finance.sina.com.cn/realstock/company/sh000922/nc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="H30269"><td><strong>红利低波</strong><div class="small muted">H30269 · 红利指数</div></td><td><span class="valuation-state" data-state="高估">高估 · 73%分位</span></td><td class="num">PE 9.31 · PB 0.89</td><td>有分红 · 股息率 4.39%</td><td><a class="sina-link" href="https://finance.sina.com.cn/fund/quotes/512890/bc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="930955"><td><strong>红利低波100</strong><div class="small muted">930955 · 红利指数</div></td><td><span class="valuation-state" data-state="待分位数据">待分位数据</span></td><td class="num">PE 9.36 · PB 0.79</td><td>有分红 · 股息率 4.90%</td><td><a class="sina-link" href="https://finance.sina.com.cn/fund/quotes/021550/bc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="399006"><td><strong>创业板指</strong><div class="small muted">399006 · 成长指数</div></td><td><span class="valuation-state" data-state="低估">低估 · 9%分位</span></td><td class="num">PE 25.95 · PB 3.72</td><td>有分红 · 股息率 1.37%</td><td><a class="sina-link" href="https://finance.sina.com.cn/realstock/company/sz399006/nc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="000688"><td><strong>科创50</strong><div class="small muted">000688 · 成长指数</div></td><td><span class="valuation-state" data-state="中性">中性 · 44%分位</span></td><td class="num">PE 40.25 · PB 6.99</td><td>有分红 · 股息率 0.18%</td><td><a class="sina-link" href="https://finance.sina.com.cn/realstock/company/sh000688/nc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="NDX"><td><strong>纳斯达克100</strong><div class="small muted">NDX · 美股指数</div></td><td><span class="valuation-state" data-state="中性">中性 · 47%分位</span></td><td class="num">PE 28.07 · PB 8.19</td><td>有分红 · 股息率 0.52%</td><td><a class="sina-link" href="https://stock.finance.sina.com.cn/usstock/quotes/.NDX.html" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="SP500"><td><strong>标普500</strong><div class="small muted">SP500 · 美股指数</div></td><td><span class="valuation-state" data-state="中性">中性 · 52%分位</span></td><td class="num">PE 22.22 · PB 5.09</td><td>有分红 · 股息率 1.11%</td><td><a class="sina-link" href="https://stock.finance.sina.com.cn/usstock/quotes/.INX.html" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="518880"><td><strong>黄金（华安黄金ETF 518880 / 黄金9999）</strong><div class="small muted">518880 · 商品黄金</div></td><td><span class="valuation-state" data-state="not_applicable">不适用 PE/PB（商品无盈利）</span></td><td class="num">—（不适用）</td><td>无股息（商品无分红）</td><td><a class="sina-link" href="https://finance.sina.com.cn/fund/quotes/518880/bc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr></tbody>
-    </table>
+  <div class="read-guide"><strong>怎么读：</strong>指针越靠右=历史估值分位越高；≥70% 高估别追高，≤30% 低估可按规则小仓；绿色柱长=股息率相对值。<span class="conclusion-tag">结论：红利高估 · 创业板低估 · 科创50 中性</span></div>
+  <div class="chart-card valuation-viz">
+    <div class="chart-head">
+      <h4>估值分位与股息率速览</h4>
+      <span>指针 = 当前历史分位 · 绿色区低估 / 蓝色区中性 / 红色区高估 · 柱长 = 股息率相对值</span>
+    </div>
+    <div class="gauge-list"><div class="gauge-row"><div class="gauge-name">上证红利<small>000015 · 红利指数</small></div><div><div class="gauge-track" role="img" aria-label="上证红利 历史估值分位 84.3%"><span class="gauge-marker" style="left:30%"></span><span class="gauge-marker" style="left:70%"></span><span class="gauge-pointer" style="left:84.26%"></span></div><div class="gauge-scale"><span>低估 ≤30%</span><span>中性</span><span>高估 ≥70%</span></div></div><div class="gauge-tags"><span class="valuation-state" data-state="高估">高估 · 84%分位</span><div class="gauge-dividend"><span class="gauge-divbar"><i style="width:83.1%"></i></span>股息率 4.07%</div></div></div><div class="gauge-row"><div class="gauge-name">中证红利<small>000922 · 红利指数</small></div><div><div class="gauge-track" role="img" aria-label="中证红利 历史估值分位 76.2%"><span class="gauge-marker" style="left:30%"></span><span class="gauge-marker" style="left:70%"></span><span class="gauge-pointer" style="left:76.22%"></span></div><div class="gauge-scale"><span>低估 ≤30%</span><span>中性</span><span>高估 ≥70%</span></div></div><div class="gauge-tags"><span class="valuation-state" data-state="高估">高估 · 76%分位</span><div class="gauge-dividend"><span class="gauge-divbar"><i style="width:82.7%"></i></span>股息率 4.05%</div></div></div><div class="gauge-row"><div class="gauge-name">红利低波<small>H30269 · 红利指数</small></div><div><div class="gauge-track" role="img" aria-label="红利低波 历史估值分位 72.7%"><span class="gauge-marker" style="left:30%"></span><span class="gauge-marker" style="left:70%"></span><span class="gauge-pointer" style="left:72.68%"></span></div><div class="gauge-scale"><span>低估 ≤30%</span><span>中性</span><span>高估 ≥70%</span></div></div><div class="gauge-tags"><span class="valuation-state" data-state="高估">高估 · 73%分位</span><div class="gauge-dividend"><span class="gauge-divbar"><i style="width:89.6%"></i></span>股息率 4.39%</div></div></div><div class="gauge-row"><div class="gauge-name">红利低波100<small>930955 · 红利指数</small></div><div><div class="gauge-na">历史分位 pending_data（不编造）</div></div><div class="gauge-tags"><span class="valuation-state" data-state="待分位数据">待分位数据</span><div class="gauge-dividend"><span class="gauge-divbar"><i style="width:100.0%"></i></span>股息率 4.90%</div></div></div><div class="gauge-row"><div class="gauge-name">创业板指<small>399006 · 成长指数</small></div><div><div class="gauge-track" role="img" aria-label="创业板指 历史估值分位 9.1%"><span class="gauge-marker" style="left:30%"></span><span class="gauge-marker" style="left:70%"></span><span class="gauge-pointer" style="left:9.10%"></span></div><div class="gauge-scale"><span>低估 ≤30%</span><span>中性</span><span>高估 ≥70%</span></div></div><div class="gauge-tags"><span class="valuation-state" data-state="低估">低估 · 9%分位</span><div class="gauge-dividend"><span class="gauge-divbar"><i style="width:28.0%"></i></span>股息率 1.37%</div></div></div><div class="gauge-row"><div class="gauge-name">科创50<small>000688 · 成长指数</small></div><div><div class="gauge-track" role="img" aria-label="科创50 历史估值分位 43.6%"><span class="gauge-marker" style="left:30%"></span><span class="gauge-marker" style="left:70%"></span><span class="gauge-pointer" style="left:43.59%"></span></div><div class="gauge-scale"><span>低估 ≤30%</span><span>中性</span><span>高估 ≥70%</span></div></div><div class="gauge-tags"><span class="valuation-state" data-state="中性">中性 · 44%分位</span><div class="gauge-dividend"><span class="gauge-divbar"><i style="width:3.7%"></i></span>股息率 0.18%</div></div></div><div class="gauge-row"><div class="gauge-name">纳斯达克100<small>NDX · 美股指数</small></div><div><div class="gauge-track" role="img" aria-label="纳斯达克100 历史估值分位 46.7%"><span class="gauge-marker" style="left:30%"></span><span class="gauge-marker" style="left:70%"></span><span class="gauge-pointer" style="left:46.72%"></span></div><div class="gauge-scale"><span>低估 ≤30%</span><span>中性</span><span>高估 ≥70%</span></div></div><div class="gauge-tags"><span class="valuation-state" data-state="中性">中性 · 47%分位</span><div class="gauge-dividend"><span class="gauge-divbar"><i style="width:10.6%"></i></span>股息率 0.52%</div></div></div><div class="gauge-row"><div class="gauge-name">标普500<small>SP500 · 美股指数</small></div><div><div class="gauge-track" role="img" aria-label="标普500 历史估值分位 52.3%"><span class="gauge-marker" style="left:30%"></span><span class="gauge-marker" style="left:70%"></span><span class="gauge-pointer" style="left:52.30%"></span></div><div class="gauge-scale"><span>低估 ≤30%</span><span>中性</span><span>高估 ≥70%</span></div></div><div class="gauge-tags"><span class="valuation-state" data-state="中性">中性 · 52%分位</span><div class="gauge-dividend"><span class="gauge-divbar"><i style="width:22.7%"></i></span>股息率 1.11%</div></div></div><div class="gauge-row"><div class="gauge-name">黄金（华安黄金ETF 518880 / 黄金9999）<small>518880 · 商品黄金</small></div><div><div class="gauge-na">不适用 PE/PB（商品 / 非权益资产）</div></div><div class="gauge-tags"><span class="valuation-state" data-state="not_applicable">不适用 PE/PB（商品无盈利）</span><div class="gauge-dividend">无股息（商品无分红）</div></div></div></div>
   </div>
-  <p class="small muted hithink-disclaimer">
-    债券类（如 511010/511260/511360/511220）与货币类（如 511880/511990/511660）属非权益资产，不适用 PE/PB 权益指数估值、不按股息率口径展示（债券收益来自票息与资本利得，货币基金收益来自利息/短久期资产，均非股息）；黄金为商品，无分红/无股息，不适用 PE/PB 估值。
-  </p>
-  <p class="small muted hithink-disclaimer">
-    数据来源：指数估值/股息率来自蛋卷基金 API（as_of 2026-12-31；美股 2026-12-30，A 股 2026-12-31）；口径：指数估值来自蛋卷API；同花顺 fund MCP（hithink-finance-fund 行情/净值、hithink-finance-a-share 个股估值样例、hithink-finance-meta 代码消歧）仅作交叉校验/后台数据（主页面不再罗列 19 只 ETF 净值涨跌列表）。
-    免责声明：历史分位不代表未来，不构成投资建议。
-  </p>
+  <details class="more-details">
+    <summary>查看估值与分红明细表（PE/PB、股息率与新浪财经链接）</summary>
+    <div class="table-wrap">
+      <table class="hithink-table valuation-dividend-table">
+        <thead><tr>
+          <th>资产 / 指数</th><th>估值状态（历史分位）</th><th class="num">PE / PB</th><th>分红与股息率</th><th>新浪财经</th>
+        </tr></thead>
+        <tbody><tr data-code="000015"><td><strong>上证红利</strong><div class="small muted">000015 · 红利指数</div></td><td><span class="valuation-state" data-state="高估">高估 · 84%分位</span></td><td class="num">PE 9.61 · PB 0.92</td><td>有分红 · 股息率 4.07%</td><td><a class="sina-link" href="https://finance.sina.com.cn/realstock/company/sh000015/nc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="000922"><td><strong>中证红利</strong><div class="small muted">000922 · 红利指数</div></td><td><span class="valuation-state" data-state="高估">高估 · 76%分位</span></td><td class="num">PE 9.36 · PB 0.91</td><td>有分红 · 股息率 4.05%</td><td><a class="sina-link" href="https://finance.sina.com.cn/realstock/company/sh000922/nc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="H30269"><td><strong>红利低波</strong><div class="small muted">H30269 · 红利指数</div></td><td><span class="valuation-state" data-state="高估">高估 · 73%分位</span></td><td class="num">PE 9.31 · PB 0.89</td><td>有分红 · 股息率 4.39%</td><td><a class="sina-link" href="https://finance.sina.com.cn/fund/quotes/512890/bc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="930955"><td><strong>红利低波100</strong><div class="small muted">930955 · 红利指数</div></td><td><span class="valuation-state" data-state="待分位数据">待分位数据</span></td><td class="num">PE 9.36 · PB 0.79</td><td>有分红 · 股息率 4.90%</td><td><a class="sina-link" href="https://finance.sina.com.cn/fund/quotes/021550/bc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="399006"><td><strong>创业板指</strong><div class="small muted">399006 · 成长指数</div></td><td><span class="valuation-state" data-state="低估">低估 · 9%分位</span></td><td class="num">PE 25.95 · PB 3.72</td><td>有分红 · 股息率 1.37%</td><td><a class="sina-link" href="https://finance.sina.com.cn/realstock/company/sz399006/nc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="000688"><td><strong>科创50</strong><div class="small muted">000688 · 成长指数</div></td><td><span class="valuation-state" data-state="中性">中性 · 44%分位</span></td><td class="num">PE 40.25 · PB 6.99</td><td>有分红 · 股息率 0.18%</td><td><a class="sina-link" href="https://finance.sina.com.cn/realstock/company/sh000688/nc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="NDX"><td><strong>纳斯达克100</strong><div class="small muted">NDX · 美股指数</div></td><td><span class="valuation-state" data-state="中性">中性 · 47%分位</span></td><td class="num">PE 28.07 · PB 8.19</td><td>有分红 · 股息率 0.52%</td><td><a class="sina-link" href="https://stock.finance.sina.com.cn/usstock/quotes/.NDX.html" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="SP500"><td><strong>标普500</strong><div class="small muted">SP500 · 美股指数</div></td><td><span class="valuation-state" data-state="中性">中性 · 52%分位</span></td><td class="num">PE 22.22 · PB 5.09</td><td>有分红 · 股息率 1.11%</td><td><a class="sina-link" href="https://stock.finance.sina.com.cn/usstock/quotes/.INX.html" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr><tr data-code="518880"><td><strong>黄金（华安黄金ETF 518880 / 黄金9999）</strong><div class="small muted">518880 · 商品黄金</div></td><td><span class="valuation-state" data-state="not_applicable">不适用 PE/PB（商品无盈利）</span></td><td class="num">—（不适用）</td><td>无股息（商品无分红）</td><td><a class="sina-link" href="https://finance.sina.com.cn/fund/quotes/518880/bc.shtml" target="_blank" rel="noopener">新浪财经 ↗</a></td></tr></tbody>
+      </table>
+    </div>
+  </details>
+  <details class="more-details">
+    <summary>查看数据来源与免责声明</summary>
+    <p class="small muted hithink-disclaimer">
+      债券类（如 511010/511260/511360/511220）与货币类（如 511880/511990/511660）属非权益资产，不适用 PE/PB 权益指数估值、不按股息率口径展示（债券收益来自票息与资本利得，货币基金收益来自利息/短久期资产，均非股息）；黄金为商品，无分红/无股息，不适用 PE/PB 估值。
+    </p>
+    <p class="small muted hithink-disclaimer">
+      数据来源：指数估值/股息率来自蛋卷基金 API（as_of 2026-12-31；美股 2026-12-30，A 股 2026-12-31）；口径：指数估值来自蛋卷API；同花顺 fund MCP（hithink-finance-fund 行情/净值、hithink-finance-a-share 个股估值样例、hithink-finance-meta 代码消歧）仅作交叉校验/后台数据（主页面不再罗列 19 只 ETF 净值涨跌列表）。
+      免责声明：历史分位不代表未来，不构成投资建议。
+    </p>
+  </details>
 </section>
 </div></details>
   <details class="fold"><summary>查看说明：021550.OF 红利默认标的完整资料（费率 / 分红 / 短历史对比 / 930955 说明）<span class="fold-hint">完整资料 · 可查数据</span></summary><div class="fold-body">
@@ -1387,7 +1747,12 @@ details.fold > .card:hover { box-shadow: none; }
       <p>跟踪 930955.CSI 中证红利低波动100指数（红利低波100）；成立 2024-07-19，真实净值 2024-07-19 ~ 2026-12-31（590 个净值日，约 2.45 年，短历史验证）。数据来源：同花顺 fund MCP + 天天基金 F10 + 中证指数官方 factsheet；截至 2026-12-31。</p>
     </div>
   </div>
-  <div class="note"><strong>关键结论：</strong>021550.OF 为场外 ETF 联接基金（持有底层 159307 博时中证红利低波动100ETF 约 94.53%），跟踪 <strong>930955.CSI 中证红利低波动100</strong>；与 512890 跟踪的 H30269 中证红利低波动（50 只样本）<strong>不是同一指数</strong>。规模 29.78 亿元（as_of 2026-09-30，与截图 29.78 亿一致）；年运营费 0.20%（管理 0.15% + 托管 0.05% + 销售服务 0.0%），低于 512890/510880 的 0.60%、515080 的 0.30%；申购 1.00% / 天天基金常见 1 折 0.10%；分红 8 次累计 0.1068 元/份（按季（约每 3 个月一次；2025-03 至 2026-12 共 8 次））；近 1 年收益 6.69%、近 1 年最大回撤 11.8271%（与截图 6.69% / 11.83% 一致）。</div>
+  <div class="read-guide"><strong>怎么读：</strong>左图=年化收益对比（越高越好但历史不代表未来），右图=综合费率（越低越好）。<span class="conclusion-tag">结论：021550.OF 费率 0.20% 最低；短历史仅 2.45 年</span></div>
+  <div class="chart-card dividend-viz"><div class="chart-head"><h4>021550.OF vs 同类红利 ETF：收益与费率对比</h4><span>021550 为场外联接（跟踪 930955.CSI）；对比标的为原场内备选/参考</span></div><div class="horizon-chart-grid"><div class="chart-card"><div class="chart-head"><h4>成立以来 / 重叠区间年化收益</h4><span>真实数据，与明细表一致</span></div><div class="divbar-list"><div class="divbar-row"><span class="muted" title="021550.OF 博时红利低波100 A">021550.OF 博时红利低波100 A</span><span class="divbar-track"><span class="divbar-fill" style="display:block;width:92.6%"></span></span><strong class="num">+9.92%</strong></div><div class="divbar-row"><span class="muted" title="512890 红利低波ETF华泰柏瑞">512890 红利低波ETF华泰柏瑞</span><span class="divbar-track"><span class="divbar-fill alt" style="display:block;width:74.2%"></span></span><strong class="num">+7.95%</strong></div><div class="divbar-row"><span class="muted" title="510880 红利ETF华泰柏瑞">510880 红利ETF华泰柏瑞</span><span class="divbar-track"><span class="divbar-fill alt" style="display:block;width:53.6%"></span></span><strong class="num">+5.74%</strong></div><div class="divbar-row"><span class="muted" title="515080 中证红利ETF招商">515080 中证红利ETF招商</span><span class="divbar-track"><span class="divbar-fill alt" style="display:block;width:54.8%"></span></span><strong class="num">+5.87%</strong></div></div></div><div class="chart-card"><div class="chart-head"><h4>综合费率（年）</h4><span>真实数据，与明细表一致</span></div><div class="divbar-list"><div class="divbar-row"><span class="muted" title="021550.OF 博时红利低波100 A">021550.OF 博时红利低波100 A</span><span class="divbar-track"><span class="divbar-fill" style="display:block;width:30.9%"></span></span><strong class="num">+0.20%</strong></div><div class="divbar-row"><span class="muted" title="512890 红利低波ETF华泰柏瑞">512890 红利低波ETF华泰柏瑞</span><span class="divbar-track"><span class="divbar-fill alt" style="display:block;width:92.6%"></span></span><strong class="num">+0.60%</strong></div><div class="divbar-row"><span class="muted" title="510880 红利ETF华泰柏瑞">510880 红利ETF华泰柏瑞</span><span class="divbar-track"><span class="divbar-fill alt" style="display:block;width:92.6%"></span></span><strong class="num">+0.60%</strong></div><div class="divbar-row"><span class="muted" title="515080 中证红利ETF招商">515080 中证红利ETF招商</span><span class="divbar-track"><span class="divbar-fill alt" style="display:block;width:46.3%"></span></span><strong class="num">+0.30%</strong></div></div></div></div><div class="chart-legend"><span><i class="legend-swatch" style="background:var(--accent)"></i>021550.OF 默认红利标的</span><span><i class="legend-swatch" style="background:color-mix(in srgb, var(--muted) 55%, var(--surface-3))"></i>对比标的</span><span>费率越低越好 · 历史收益不代表未来</span></div></div>
+  <div class="note"><strong>关键结论：</strong>021550.OF 为场外 ETF 联接基金，跟踪 <strong>930955.CSI 中证红利低波动100</strong>（与 512890 跟踪的 H30269 不是同一指数）；年运营费 0.20%、规模 29.78 亿元。完整说明见下方「查看说明」。</div>
+  <details class="more-details"><summary>查看关键结论与来源说明</summary>
+    <div class="note"><strong>关键结论：</strong>021550.OF 为场外 ETF 联接基金（持有底层 159307 博时中证红利低波动100ETF 约 94.53%），跟踪 <strong>930955.CSI 中证红利低波动100</strong>；与 512890 跟踪的 H30269 中证红利低波动（50 只样本）<strong>不是同一指数</strong>。规模 29.78 亿元（as_of 2026-09-30，与截图 29.78 亿一致）；年运营费 0.20%（管理 0.15% + 托管 0.05% + 销售服务 0.0%），低于 512890/510880 的 0.60%、515080 的 0.30%；申购 1.00% / 天天基金常见 1 折 0.10%；分红 8 次累计 0.1068 元/份（按季（约每 3 个月一次；2025-03 至 2026-12 共 8 次））；近 1 年收益 6.69%、近 1 年最大回撤 11.8271%（与截图 6.69% / 11.83% 一致）。</div>
+  </details>
   <div class="stats">
     <div class="stat"><span>最新单位净值 / 累计净值</span><strong>1.1467 / 1.2535</strong><span>2026-12-31</span></div>
     <div class="stat"><span>规模（2026-09-30）</span><strong>29.78 亿元</strong><span>同花顺 MCP / 天天基金 F10</span></div>
@@ -1436,7 +1801,9 @@ details.fold > .card:hover { box-shadow: none; }
           </tr>
         </tbody>
       </table></div>
-      <p class="small muted">930955 官方价格指数区间（不含分红，factsheet 2026-11-30）：近 1 年 -3.07%、3 年年化 2.8%、5 年年化 4.61%、2024 年 12.7%、2025 年 -0.71%；全收益指数代码 H20955。官方历史行情 API 真实 10 年（2016-01-04~2026-12-31，2673 交易日）：价格指数 930955 年化 +3.61%、波动 15.65%、最大回撤 28.63%（不含分红）；全收益 H20955 年化 +8.03%、波动 15.60%、最大回撤 26.17%（含分红再投）。重叠区间 H20955 年化 +9.73%、最大回撤 13.41%；021550 相对 H20955 年化跟踪误差 1.74%、累计差 +0.54%。历史不代表未来；930955 历史分位未获取，按 pending_data 处理；模型 10 年回测仍采用原长历史代表基金与 H30269 近似并明确标注，不把 512890 数据冒充 021550。</p>
+      <details class="more-details"><summary>查看 930955 官方区间、跟踪误差与口径</summary>
+            <p class="small muted">930955 官方价格指数区间（不含分红，factsheet 2026-11-30）：近 1 年 -3.07%、3 年年化 2.8%、5 年年化 4.61%、2024 年 12.7%、2025 年 -0.71%；全收益指数代码 H20955。官方历史行情 API 真实 10 年（2016-01-04~2026-12-31，2673 交易日）：价格指数 930955 年化 +3.61%、波动 15.65%、最大回撤 28.63%（不含分红）；全收益 H20955 年化 +8.03%、波动 15.60%、最大回撤 26.17%（含分红再投）。重叠区间 H20955 年化 +9.73%、最大回撤 13.41%；021550 相对 H20955 年化跟踪误差 1.74%、累计差 +0.54%。历史不代表未来；930955 历史分位未获取，按 pending_data 处理；模型 10 年回测仍采用原长历史代表基金与 H30269 近似并明确标注，不把 512890 数据冒充 021550。</p>
+      </details>
     </div>
   </div>
   <h3 class="subsection-title">021550.OF 与 512890/510880/515080 真实重叠区间对比（2024-07-19 ~ 2026-12-31，590 个共同净值日）</h3>
@@ -1450,7 +1817,9 @@ details.fold > .card:hover { box-shadow: none; }
     <thead><tr><th>除息日</th><th class="num">每 10 份分红（元）</th><th class="num">每份分红（元）</th></tr></thead>
     <tbody><tr><td>2025-03-11</td><td class="num">0.133</td><td class="num">0.0133</td></tr><tr><td>2025-06-16</td><td class="num">0.137</td><td class="num">0.0137</td></tr><tr><td>2025-09-09</td><td class="num">0.131</td><td class="num">0.0131</td></tr><tr><td>2025-12-08</td><td class="num">0.139</td><td class="num">0.0139</td></tr><tr><td>2026-03-10</td><td class="num">0.140</td><td class="num">0.0140</td></tr><tr><td>2026-06-08</td><td class="num">0.133</td><td class="num">0.0133</td></tr><tr><td>2026-09-08</td><td class="num">0.119</td><td class="num">0.0119</td></tr><tr><td>2026-12-08</td><td class="num">0.136</td><td class="num">0.0136</td></tr></tbody>
   </table></div>
-  <div class="note"><strong>风险提示：</strong>① 021550.OF 成立于 2024-07-19，至 2026-12-31 真实净值仅约 2.45 年，不能用于 10 年长期回测；5 套模型 10 年回测/前瞻仍沿用原长历史红利/红利低波代表基金与 H30269/原红利指数假设近似（明确标注，不把 512890/H30269 数据冒充 021550/930955）。② 场外基金申购 T+1 确认、赎回 T+1 确认、赎回到账通常 T+1~T+3 或更长（以销售机构为准），无场内折溢价但存在跟踪误差与申赎/费率风险。③ 021550 跟踪 930955.CSI（红利低波100，100 只样本），与 512890 跟踪的 H30269（红利低波，50 只样本）不是同一指数；930955 估值单列（PE 9.36/PB 0.79/股息率 4.90%，as_of 2026-11-30；历史分位 pending_data），不把 H30269 分位当成 930955 分位。④ 历史业绩不代表未来，不构成投资建议。</div>
+  <details class="more-details"><summary>查看风险提示与口径说明</summary>
+    <div class="note"><strong>风险提示：</strong>① 021550.OF 成立于 2024-07-19，至 2026-12-31 真实净值仅约 2.45 年，不能用于 10 年长期回测；5 套模型 10 年回测/前瞻仍沿用原长历史红利/红利低波代表基金与 H30269/原红利指数假设近似（明确标注，不把 512890/H30269 数据冒充 021550/930955）。② 场外基金申购 T+1 确认、赎回 T+1 确认、赎回到账通常 T+1~T+3 或更长（以销售机构为准），无场内折溢价但存在跟踪误差与申赎/费率风险。③ 021550 跟踪 930955.CSI（红利低波100，100 只样本），与 512890 跟踪的 H30269（红利低波，50 只样本）不是同一指数；930955 估值单列（PE 9.36/PB 0.79/股息率 4.90%，as_of 2026-11-30；历史分位 pending_data），不把 H30269 分位当成 930955 分位。④ 历史业绩不代表未来，不构成投资建议。</div>
+  </details>
 </section>
 </div></details>
   <section class="subsection" id="assumptions"><details class="fold"><summary>查看说明：前瞻收益假设与来源（building blocks / 黄金假设 / 估值调整）<span class="fold-hint">假设细则 · 来源</span></summary><div class="fold-body">
@@ -1462,7 +1831,7 @@ details.fold > .card:hover { box-shadow: none; }
 </tr></thead><tbody><tr><td><strong>红利指数</strong><div class="muted small">红利/红利低波（中证红利、红利低波 100 等）</div></td><td class="num">7.50%</td><td class="num">6.50% ~ 9.00%</td><td class="num">16.0%</td><td class="small">纳入（included_in_mean_reversion=true）</td><td class="small">{&quot;dividend_yield&quot;: 0.05, &quot;earnings_growth&quot;: 0.028, &quot;valuation_change&quot;: {&quot;bear&quot;: -0.01, &quot;base&quot;: 0.0, &quot;bull&quot;: 0.015}, &quot;yield_to_maturity&quot;: null, &quot;real_return&quot;: null, &quot;inflation&quot;: null, &quot;risk_discount&quot;: {&quot;bear&quot;: -0.003, &quot;base&quot;: -0.003, &quot;bull&quot;: -0.003}}</td><td class="small">中证红利/红利低波长期股息率与盈利增长假设；高股息策略长期收益主要来自股息再投资（2027-01-01 整理）<div class="muted">股息率按当前偏高水平假设，未来若股息率回落或盈利下滑将压低收益；真实估值分位（中证红利 000922，截至 2026-12-31）处于高估区间，10 年预测通过估值均值回归计入年化拖累；历史 2022–2026 红利顺风不代表未来。 默认红利标的 021550.OF 跟踪 930955.CSI；本 10 年模型假设沿用原口径近似并明确标注差异，不把 H30269 估值分位当成 930955 分位。</div></td></tr><tr><td><strong>债券指数</strong><div class="muted small">债券指数（国债/信用债/债券指数基金）</div></td><td class="num">3.00%</td><td class="num">2.50% ~ 3.50%</td><td class="num">5.0%</td><td class="small">不适用（included_in_mean_reversion=false）</td><td class="small">{&quot;dividend_yield&quot;: null, &quot;earnings_growth&quot;: null, &quot;valuation_change&quot;: {&quot;bear&quot;: -0.005, &quot;base&quot;: 0.0, &quot;bull&quot;: 0.005}, &quot;yield_to_maturity&quot;: 0.03, &quot;real_return&quot;: null, &quot;inflation&quot;: null, &quot;risk_discount&quot;: {&quot;bear&quot;: 0.0, &quot;base&quot;: 0.0, &quot;bull&quot;: 0.0}}</td><td class="small">中国债券指数长期到期收益率约 2.5%–3.5% 区间假设（2027-01-01 整理）<div class="muted">以 YTM 作为核心收益来源，利率变化带来资本利得/损失；未单独填 dividend_yield/earnings_growth（不适用于债券）。</div></td></tr><tr><td><strong>货币指数</strong><div class="muted small">货币/同业存单指数（货币 ETF、同业存单指数基金）</div></td><td class="num">1.75%</td><td class="num">1.50% ~ 2.00%</td><td class="num">1.0%</td><td class="small">不适用（included_in_mean_reversion=false）</td><td class="small">{&quot;dividend_yield&quot;: null, &quot;earnings_growth&quot;: null, &quot;valuation_change&quot;: {&quot;bear&quot;: -0.0025, &quot;base&quot;: 0.0, &quot;bull&quot;: 0.0025}, &quot;yield_to_maturity&quot;: 0.0175, &quot;real_return&quot;: null, &quot;inflation&quot;: null, &quot;risk_discount&quot;: {&quot;bear&quot;: 0.0, &quot;base&quot;: 0.0, &quot;bull&quot;: 0.0}}</td><td class="small">货币市场/同业存单利率长期 1.5%–2.0% 假设（2027-01-01 整理）<div class="muted">以 yield_to_maturity 表示货币市场收益率；实际收益随政策利率变化。</div></td></tr></tbody></table></div>
 </div></details></section>
   
-<section class="subsection" id="methodology">
+<section class="subsection" id="methodology"><div class="read-guide"><strong>怎么读：</strong>方法参数与风险提示折叠在下方；概率推演不是预测或承诺。<span class="conclusion-tag">结论：方法透明、假设可审计</span></div>
   <div class="section-head"><div><h2>蒙特卡洛方法与免责声明</h2>
   <p>Student-t 肥尾蒙特卡洛 · 月度步长 · 概率推演不是预测或承诺；方法与风险提示折叠在下方。</p></div></div>
   <details class="fold"><summary>查看说明：蒙特卡洛方法参数、完整方法论与风险提示（13 条）<span class="fold-hint">方法 · 风险 · 免责声明</span></summary><div class="fold-body">
