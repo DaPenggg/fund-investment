@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 from .site_ui import (
@@ -547,6 +548,7 @@ td.num { font-variant-numeric: tabular-nums; }
 
   <div class="tab-panel active" id="panel-overview" data-tab-panel="overview" role="tabpanel" aria-labelledby="tab-btn-overview" tabindex="0">
     __ACTION_GUIDE__
+    __WEEKLY_REVIEW_SECTION__
     <div class="guide-quick-links">
       <a class="btn secondary" href="#holdings" data-goto-tab="holdings">录入我的持仓 / 评估再平衡 →</a>
       <span class="small muted">个人持仓只保存在本机私有文件 / 当前浏览器，不上传 GitHub Pages。</span>
@@ -616,6 +618,7 @@ td.num { font-variant-numeric: tabular-nums; }
       <div id="model-disclaimer" class="model-disclaimer"></div>
     </section>
     __HITHINK_SECTION__
+    __QUALITY_SECTION__
   </div>
 
   <div class="tab-panel" id="panel-trend" data-tab-panel="trend" role="tabpanel" aria-labelledby="tab-btn-trend" tabindex="0" hidden>
@@ -703,6 +706,8 @@ td.num { font-variant-numeric: tabular-nums; }
         </table>
       </div>
     </section>
+    __IMPORT_SECTION__
+    __LOOKTHROUGH_SECTION__
   </div>
 
   <div class="tab-panel" id="panel-corr" data-tab-panel="corr" role="tabpanel" aria-labelledby="tab-btn-corr" tabindex="0" hidden>
@@ -762,6 +767,7 @@ td.num { font-variant-numeric: tabular-nums; }
           </table>
         </div>
       </section>
+    __REBALANCE_RULES_SECTION__
     <section class="card" aria-labelledby="hint-title">
       <div class="section-head">
         <div>
@@ -2981,6 +2987,7 @@ def render_dashboard_html(
     *,
     static_mode: bool = False,
     model_dashboards: dict[str, Any] | None = None,
+    holdings_path: str | Path | None = None,
 ) -> str:
     """把初始数据安全嵌入单页 HTML 并返回；static_mode 用于无后端的静态站点。"""
     payload = _safe_json_for_script(initial_data)
@@ -3042,6 +3049,26 @@ def render_dashboard_html(
         model_link_prefix="#model-card-",
     )
     holdings_html = render_holdings_section_html(guide_models, static_mode=static_mode)
+    from .integration_sections import (
+        render_import_section,
+        render_lookthrough_section,
+        render_quality_section,
+        render_rebalance_rules_section,
+        render_weekly_review_section,
+    )
+
+    # 静态页绝不传入 holdings_path / 不读取本机私有文件；本地页只读本机私有文件
+    weekly_html = render_weekly_review_section(
+        static_mode=static_mode,
+        holdings_path=None if static_mode else holdings_path,
+    )
+    quality_html = render_quality_section(static_mode=static_mode)
+    rebalance_rules_html = render_rebalance_rules_section(
+        static_mode=static_mode,
+        holdings_path=None if static_mode else holdings_path,
+    )
+    import_html = render_import_section(static_mode=static_mode)
+    lookthrough_html = render_lookthrough_section()
     html = HTML_TEMPLATE.replace("__DESIGN_TOKENS_CSS__", DESIGN_TOKENS_CSS)
     html = html.replace("__SITE_BASE_CSS__", SITE_BASE_CSS)
     html = html.replace("__THEME_EARLY_SCRIPT__", THEME_EARLY_SCRIPT)
@@ -3050,5 +3077,10 @@ def render_dashboard_html(
     html = html.replace("__ACTION_GUIDE__", guide_html)
     html = html.replace("__HOLDINGS_SECTION__", holdings_html)
     html = html.replace("__HITHINK_SECTION__", hithink_html)
+    html = html.replace("__WEEKLY_REVIEW_SECTION__", weekly_html)
+    html = html.replace("__QUALITY_SECTION__", quality_html)
+    html = html.replace("__REBALANCE_RULES_SECTION__", rebalance_rules_html)
+    html = html.replace("__IMPORT_SECTION__", import_html)
+    html = html.replace("__LOOKTHROUGH_SECTION__", lookthrough_html)
     html = html.replace("__INITIAL_DATA_JSON__", payload)
     return html.replace("__STATIC_BOOTSTRAP__", bootstrap)

@@ -14,7 +14,7 @@ python3 -m fund_portfolio.data_quality --html
 python3 -m fund_portfolio.data_quality --html --fragment   # 非 standalone 片段，便于嵌入
 
 # 指定参考日期与仓库根目录（测试/回溯）
-python3 -m fund_portfolio.data_quality --today 2027-01-01 --root /path/to/repo --json
+python3 -m fund_portfolio.data_quality --today 2027-01-01 --root "$HOME/fund-investment" --json
 
 # 定时告警：overall 达到 warn 或 error 时返回非零退出码
 python3 -m fund_portfolio.data_quality --write --fail-on warn
@@ -148,8 +148,11 @@ html_fragment = render_quality_html(report, standalone=False)
 
 ```cron
 # 每日 08:30 生成报告并写文件；出现 warn/error 时任务失败触发告警
-30 8 * * * cd /path/to/repo && python3 -m fund_portfolio.data_quality --write --fail-on warn
+# 集成后默认仓库路径：$HOME/fund-investment（worktree/其他目录请替换为实际仓库根）
+30 8 * * * cd "$HOME/fund-investment" && python3 -m fund_portfolio.data_quality --write --fail-on warn
 ```
+
+集成后在本地仪表盘「总览」Tab 的 `#quality-section` 只读展示 `data/data_quality_report.json` 与最近刷新状态，并提供命令说明；`GET /api/quality` 返回同一 JSON 报告；`python3 scripts/run_refresh_jobs.py --group quick --json` 的 `quality_report` 任务会调用 `python3 -m fund_portfolio.data_quality --write`。
 
 - 仅对阻断性错误告警用 `--fail-on error`；告警状态可通过读取 `data/data_quality_report.json` 的 `overall.status` 与 `alerts` 做通知内容。
 - 也可直接调用 `build_quality_report`，检查 `report["overall"]["status"]` 或 `report["alerts"]`。

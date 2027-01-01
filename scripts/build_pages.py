@@ -41,6 +41,7 @@ from fund_portfolio.hithink import (
     load_valuation_snapshot,
     render_hithink_section_html,
 )
+from fund_portfolio.integration_sections import render_index_tools_section
 from fund_portfolio.model_portfolios import export_model_portfolio, load_model_library
 from fund_portfolio.models import Fund, Portfolio
 from fund_portfolio.page_research import (
@@ -679,6 +680,10 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         nav_snapshot=(bundle.get("static_data") or {}).get("hithink_nav"),
         exclude_codes=("930955",),
     )
+    try:
+        tools_section = render_index_tools_section()
+    except Exception as exc:  # 新模块摘要失败不拖垮整站
+        tools_section = f'<div class="note">新模块入口暂不可用（{html.escape(type(exc).__name__)}）</div>'
     body = f"""
 <main class="site-wrap" id="index-main">
   <section class="site-hero">
@@ -702,10 +707,12 @@ def build_index_html(bundle: dict[str, Any]) -> str:
       <a class="btn ghost" href="forecast.html">打开前瞻预测 →</a>
       <a class="btn ghost" href="#action-guide-section">3 步开始：我现在该做什么 →</a>
       <a class="btn ghost" href="dashboard.html#holdings">我的持仓（本机 / 浏览器私有）→</a>
+      <a class="btn ghost" href="#tools-section">新模块入口（质量 / 复盘 / 导入 / 穿透 / 规则）→</a>
     </div>
   </section>
 
   {action_guide_html}
+  {tools_section}
 
   <div class="feature-grid">
     <article class="feature-card">
@@ -739,7 +746,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
       <a class="btn ghost" href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">访问 GitHub ↗</a>
     </article>
   </div>
-  {page_toc([("action-guide-section", "3 步开始"), ("models-section", "模型组合"), ("preference-section", "偏好与估值"), ("hithink-market-section", "指数估值与分红"), ("cycle-section", "10 年周期"), ("pool-section", "指数基金池"), ("evolution-summary", "RSI 摘要"), ("local-run", "本地运行")])}
+  {page_toc([("action-guide-section", "3 步开始"), ("tools-section", "新工具入口"), ("models-section", "模型组合"), ("preference-section", "偏好与估值"), ("hithink-market-section", "指数估值与分红"), ("cycle-section", "10 年周期"), ("pool-section", "指数基金池"), ("evolution-summary", "RSI 摘要"), ("local-run", "本地运行")])}
 
 
   <div class="stats">
@@ -846,8 +853,12 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     <p>本地交互服务与静态站点构建：</p>
     <pre><code>python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --host 127.0.0.1 --port 8765
 python3 scripts/build_pages.py --out site_dist
-python3 -m unittest discover -s tests -v</code></pre>
-    <p>真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来。</p>
+python3 -m unittest discover -s tests -v
+python3 scripts/run_refresh_jobs.py --group quick --json
+python3 -m fund_portfolio.data_quality --write --fail-on error
+python3 -m fund_portfolio.lookthrough refresh
+python3 -m fund_portfolio.rebalance_rules --demo</code></pre>
+    <p>隐私边界：个人持仓只保存在本机私有文件或当前浏览器 localStorage，不上传、不进入仓库或静态页。真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来。</p>
   </div>
 </main>
 """

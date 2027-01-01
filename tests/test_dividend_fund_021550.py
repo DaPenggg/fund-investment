@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import unittest
 from datetime import date
 from pathlib import Path
@@ -322,6 +323,12 @@ class TestFund021550ScreeningModelsValuation(unittest.TestCase):
             'id="bottom-tab-nav"',
         ):
             self.assertIn(expected, html)
+        # 新集成模块（数据质量/每周复盘/对账单/穿透/再平衡规则）可能如实提及 930955 等公开数据；
+        # 这里移除这些新模块后再验证旧仪表盘已移除 021550 专属资料区块与红利长解读。
+        legacy_html = re.sub(r'<div class="weekly-wrap".*?(?=<div class="guide-quick-links">)', "", html, flags=re.S)
+        legacy_html = re.sub(r'<section class="integration-block" id="quality-section".*?(?=<div class="tab-panel" id="panel-trend")', "", legacy_html, flags=re.S)
+        legacy_html = re.sub(r'<section class="card statement-import".*?(?=<div class="tab-panel" id="panel-corr")', "", legacy_html, flags=re.S)
+        legacy_html = re.sub(r'<div class="rebalance-rules-wrap".*?(?=<section class="card" aria-labelledby="hint-title">)', "", legacy_html, flags=re.S)
         # 仪表盘已移除 021550 专属资料区块与红利长解读；指数估值紧凑表保留（不含 930955 专属行）
         for removed in (
             'id="dividend-fund-section"',
@@ -339,7 +346,7 @@ class TestFund021550ScreeningModelsValuation(unittest.TestCase):
             "不把 H30269 分位当成 930955 分位",
             "930955",
         ):
-            self.assertNotIn(removed, html)
+            self.assertNotIn(removed, legacy_html)
         payload = build_forecast_payload(
             years=[1, 10], runs=20, valuation_scenario_runs=10, seed=42, include_cycle=False
         )

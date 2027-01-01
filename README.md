@@ -9,7 +9,7 @@
 ## 在线演示（GitHub Pages）
 
 - 首页：<https://dapenggg.github.io/fund-investment/>
-- 静态交互仪表盘：<https://dapenggg.github.io/fund-investment/dashboard.html>（真实数据、5 套模型、真实估值与红利高估提示、黄金 5% 卫星、前瞻预测、指数基金池、10 年周期视角、自我进化面板 `#evolution-section`）
+- 静态交互仪表盘：<https://dapenggg.github.io/fund-investment/dashboard.html>（真实数据、5 套模型、真实估值与红利高估提示、黄金 5% 卫星、前瞻预测、指数基金池、10 年周期视角、自我进化面板 `#evolution-section`；以及新模块：每周复盘 `#weekly-review`、数据质量中心 `#quality-section`、对账单导入 `#statement-import-section`、持仓穿透 `#lookthrough-section`、再平衡规则引擎 `#rebalance-rules`）
 - 前瞻预测 / 情景与概率（1/3/5/10 年）：<https://dapenggg.github.io/fund-investment/forecast.html>
 - 竞品调研 + 10 年周期视角：<https://dapenggg.github.io/fund-investment/research.html>
 - RSI 自我进化调研：<https://dapenggg.github.io/fund-investment/rsi-research.html>
@@ -203,7 +203,25 @@ python3 -m fund_portfolio valuation --set 399006=pending --source manual --write
 - 前瞻预测 / 情景与概率（模型、1/3/5/10 年、目标年化，`/api/forecast`）；
 - 指数估值与分红区块（9 项资产：上证红利/中证红利/红利低波 H30269/红利低波100 930955（pending 分位）/创业板指/科创50/纳斯达克100/标普500/黄金，展示估值状态与历史分位、PE/PB、是否分红与股息率、新浪财经行情页链接；黄金/债券/货币如实标注不适用或无股息；不再罗列 19 只 ETF 净值涨跌列表）与数据源说明（蛋卷指数估值 API + 同花顺 MCP 后台交叉校验 + 天天基金历史净值）；
 - 投资偏好、条件卫星、真实估值与黄金、真实数据结论；10 年周期视角；
-- 选基 / 指数基金池（7 类含黄金）；自我进化（RSI）面板；深色/浅色主题，无外部 CDN/脚本。
+- **总览 / 仪表盘**：本周「该不该动」每周复盘（本地只读本机私有持仓；静态页为通用空持仓提示且明确「仅当前浏览器、不上传」）与数据质量中心（总分/状态/告警/新鲜度/跨源校验，含本机最近刷新状态只读展示与命令说明）；
+- **持仓 Tab**：对账单导入（支付宝 / 天天基金 / 通用 CSV，解析预览→净持仓重建→写入本机私有 `holdings.json` 或浏览器 localStorage；页面明示隐私提示）与持仓穿透/重叠度（真实 `data/fund_overlap.json` 热力矩阵、集中度、N/A 说明、折叠方法与免责声明）；
+- **再平衡 Tab**：现有再平衡面板旁新增再平衡规则引擎（真实私有持仓只读 evaluation + 当前估值快照运行 `evaluate_rebalance_rules`；规则 chips、动作卡、偏离条、新增现金只买不卖试算、真实历史回测净值/回撤 SVG 与指标表；无持仓时给温和提示不报错）；
+- 选基 / 指数基金池（7 类含黄金）；自我进化（RSI）面板；保留底部 6 个 Tab（总览/趋势/持仓/相关性/再平衡/更多）；深色/浅色主题，无外部 CDN/脚本。
+
+### 集成模块入口与隐私边界（item 25–28）
+
+| 模块 | 本地仪表盘入口 | 静态 Pages | CLI / 命令 |
+| --- | --- | --- | --- |
+| item 25 再平衡规则引擎 | 再平衡 Tab `#rebalance-rules`；`GET /api/rebalance-rules` | 静态展示演示组合规则评估 + 真实回测（不依赖本地 API） | `python3 -m fund_portfolio.rebalance_rules --demo`（或 `--json` / `--html`） |
+| item 26 数据质量中心 | 总览 `#quality-section`；`GET /api/quality` | 内嵌公开报告 `data/data_quality_report.json` | `python3 -m fund_portfolio.data_quality --write --fail-on error` |
+| item 27 定期刷新 + 每周复盘 | 总览 `#weekly-review`（只读本机私有持仓）；`GET /api/weekly-review` | 通用空持仓提示（不读取本机私有持仓） | `python3 scripts/run_refresh_jobs.py --group quick --json` |
+| item 28 对账单导入 + 持仓穿透 | 持仓 Tab `#statement-import-section` / `#lookthrough-section`；`POST /api/import-preview` | 对账单纯浏览器解析（仅 localStorage）；穿透真实数据 | `python3 -m fund_portfolio.lookthrough refresh`（或 `fetch` / `build`） |
+
+**隐私边界**：
+- 个人持仓只保存在本机私有文件 `~/.local/share/fund-investment/holdings.json`（可用 `FUND_INVESTMENT_HOLDINGS_FILE` 覆盖）或当前浏览器 `localStorage`，不进入 public 仓库、静态构建或日志；静态 `scripts/build_pages.py` 不读取该文件、本机私有每周复盘或 `refresh_status.json`。
+- 对账单解析只在内存 / 当前浏览器中进行，不保存原文；本地仪表盘写入 `PUT /api/holdings`（0600 私有文件），公开静态页只写当前浏览器 localStorage，不上传；`POST /api/import-preview` 只在内存解析，不落盘。
+- 定期刷新锁/日志/状态/每周复盘均写入本机私有目录 `~/.local/share/fund-investment/`（默认 0600/0700），日志与状态落盘前脱敏；API key 只从本机环境变量或仓库外私有文件读取，仓库与静态页 grep 无 key/token/真实个人数据。
+- 全部新模块自包含内联 CSS/JS/SVG，无外链 CDN/脚本/字体；移动端 360–430px 不横向溢出，关键触控目标 ≥44px；明暗主题均通过设计系统 CSS 变量兼容。
 
 | 接口 | 说明 |
 | --- | --- |
@@ -215,12 +233,16 @@ python3 -m fund_portfolio valuation --set 399006=pending --source manual --write
 | `GET /api/screen` | 20 只真实指数基金筛选结果（7 类别；021550.OF 场外联接专属通道） |
 | `GET /api/hithink` | 同花顺 MCP fund 端点 ETF 行情/净值快照、a-share 个股估值样例与数据源状态 |
 | `GET /api/evolution?root=evolution_demo` | 自我进化面板数据（哈希链重算校验） |
+| `GET /api/quality` | 数据质量中心报告（`overall`/`datasets`/`cross_checks`/`alerts`） |
+| `GET /api/weekly-review` | 每周复盘（只读本机私有持仓；可传 `model_id`） |
+| `GET /api/rebalance-rules?model_id=10a&new_cash=0&backtest=1` | 真实持仓规则评估与历史回测（只读本机私有持仓） |
+| `POST /api/import-preview` | 对账单导入内存预览（`{text, source?, existing_transactions?, replace?}`，不落盘） |
 | `GET /api/report?...&download=1` | Markdown 投研报告 |
 
 ## 快速开始与 CLI
 
 ```bash
-python3 -m unittest discover -s tests -v       # 209 项测试全部通过
+python3 -m unittest discover -s tests -v       # 372 项测试全部通过
 
 # 组合分析 / 再平衡 / 报告
 python3 -m fund_portfolio analyze --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --risk-free-rate 0.02
@@ -238,6 +260,13 @@ python3 -m fund_portfolio forecast --model 10c --years 10 --valuation-mode base
 python3 -m fund_portfolio forecast --model 10c --years 10 --valuation-mode undervalued
 python3 -m fund_portfolio plan --model 10c --goal 1000000 --years 10 --monthly 3000
 python3 scripts/update_model_forecasts.py --check   # 校验模型目标档位/当前估值预期与 forecast 一致
+
+# 新模块：再平衡规则 / 数据质量 / 定期刷新与周复盘 / 对账单与穿透
+python3 -m fund_portfolio.rebalance_rules --demo
+python3 -m fund_portfolio.data_quality --write --fail-on error
+python3 scripts/run_refresh_jobs.py --group quick --json
+python3 -m fund_portfolio.lookthrough refresh
+python3 -m fund_portfolio.lookthrough build   # 仅用已有 data/fund_top_holdings.json 重建重叠数据
 
 # 静态页面
 python3 scripts/build_pages.py --out site_dist
@@ -267,19 +296,24 @@ fund-investment/
 │   ├── fetch_report.json / fetch_report_10y.json / fund_pool.json / screening_config.json
 │   ├── hithink_market_snapshot.json / hithink_nav_snapshot.json / hithink_valuation_snapshot.json / index_sina_links.json
 │   ├── valuation_snapshot.json / valuation_config.json
-│   ├── forward_assumptions.json / model_portfolios.json
+│   ├── forward_assumptions.json / model_portfolios.json / rebalance_rules.json
+│   ├── data_quality_report.json
+│   ├── fund_top_holdings.json / fund_overlap.json
 │   ├── sample_portfolio.json / sample_nav.csv / models/
 ├── scripts/
 │   ├── fetch_eastmoney.py / fetch_valuation.py / refresh_hithink.py / generate_sample_data.py
-│   ├── build_forecast_page.py / build_pages.py
+│   ├── build_forecast_page.py / build_pages.py / run_refresh_jobs.py
 ├── fund_portfolio/
 │   ├── analysis.py / rebalance.py / report.py / metrics.py / models.py / data.py
 │   ├── screening.py / model_portfolios.py / valuation.py / preference.py
 │   ├── forecast.py / forecast_pages.py / history_cycle.py
 │   ├── web.py / templates.py / cli.py / categories.py / hithink.py
+│   ├── rebalance_rules.py / data_quality.py / refresh_jobs.py
+│   ├── statement_import.py / lookthrough.py / integration_sections.py
 │   ├── evolution/ 与 evolution_dashboard.py
+├── docs/ (data-sources.md / forward-looking.md / fund-selection.md / research.md / rsi-architecture.md / rsi-research.md / rebalance-rules.md / data-quality.md / refresh-jobs.md / import-lookthrough.md)
 ├── evolution_demo/
-└── tests/ (21 个测试文件，209 项单元/集成测试；含 10 年 horizon、估值公式/三情景、美股不纳入均值回归、手动配置、10 年数据无前视、周期分段与黄金指标/相关性、同花顺 MCP 多端点客户端/ETF 行情与净值/部分失败降级/缺 key/脱敏/页面内容、021550.OF 真实数据/费率/分红/短历史/模型映射/930955 与 H30269 估值区分)
+└── tests/ (含新增 test_rebalance_rules.py / test_data_quality.py / test_refresh_jobs.py / test_statement_import.py / test_lookthrough.py / test_integration_tools.py；覆盖集成入口、隐私隔离、静态构建不泄漏私有持仓、API、无外链与移动端兼容)
 ```
 
 ## 重要风险提示

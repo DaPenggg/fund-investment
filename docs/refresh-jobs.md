@@ -171,8 +171,12 @@ PY
 推荐由 Orca automation 触发（在 Orca 中配置 automation 时使用如下命令/prompt，由协调者统一下发）：
 
 ```bash
-cd /path/to/fund-investment && python3 scripts/run_refresh_jobs.py --group quick --json
+# 集成后默认主工作区路径：$HOME/fund-investment
+# 如在 worktree/其他目录运行，先 cd 到该仓库根目录（git rev-parse --show-toplevel）
+cd "$HOME/fund-investment" && python3 scripts/run_refresh_jobs.py --group quick --json
 ```
+
+本地仪表盘集成说明：`python3 -m fund_portfolio serve ...` 启动的 8765 服务会把每周复盘区块（`#weekly-review`）与数据质量区块（`#quality-section`）直接嵌入总览；数据质量区块只读展示本机私有 `~/.local/share/fund-investment/refresh_status.json`（若存在，不存在不报错），不会写回仓库。静态 Pages 不读取私有状态，`scripts/build_pages.py` 只使用公开 `data/` 与通用空持仓复盘。
 
 建议节奏：
 - 每个交易日收盘后或每日固定时间（如 18:30 Asia/Shanghai）跑 `--group quick`；
@@ -186,10 +190,11 @@ cd /path/to/fund-investment && python3 scripts/run_refresh_jobs.py --group quick
 # 私有环境：~/.config/fund-investment/env（chmod 600），内容示例：
 #   export HITHINK_FINANCE_API_KEY='<本机 key>'
 SHELL=/bin/bash
-30 18 * * 1-5 cd /path/to/fund-investment && set -a && . "$HOME/.config/fund-investment/env" && set +a && python3 scripts/run_refresh_jobs.py --group quick --json >> "$HOME/.local/share/fund-investment/logs/cron.log" 2>&1
-0 10 * * 6   cd /path/to/fund-investment && set -a && . "$HOME/.config/fund-investment/env" && set +a && python3 scripts/run_refresh_jobs.py --group full --json >> "$HOME/.local/share/fund-investment/logs/cron.log" 2>&1
-# 每周一 08:30 生成复盘（示例，具体命令可按集成入口调整）
-30 8 * * 1   cd /path/to/fund-investment && set -a && . "$HOME/.config/fund-investment/env" && set +a && python3 -c "from fund_portfolio.refresh_jobs import build_weekly_review, render_weekly_review_html, resolve_private_dir; from pathlib import Path; r=build_weekly_review(save_review=True); d=resolve_private_dir(); (d/'weekly'/'latest.html').write_text(render_weekly_review_html(r), encoding='utf-8')" >> "$HOME/.local/share/fund-investment/logs/cron.log" 2>&1
+REPO="$HOME/fund-investment"
+30 18 * * 1-5 cd "$REPO" && set -a && . "$HOME/.config/fund-investment/env" && set +a && python3 scripts/run_refresh_jobs.py --group quick --json >> "$HOME/.local/share/fund-investment/logs/cron.log" 2>&1
+0 10 * * 6   cd "$REPO" && set -a && . "$HOME/.config/fund-investment/env" && set +a && python3 scripts/run_refresh_jobs.py --group full --json >> "$HOME/.local/share/fund-investment/logs/cron.log" 2>&1
+# 每周一 08:30 生成复盘（示例；本地仪表盘总览也会只读展示）
+30 8 * * 1   cd "$REPO" && set -a && . "$HOME/.config/fund-investment/env" && set +a && python3 -c "from fund_portfolio.refresh_jobs import build_weekly_review, render_weekly_review_html, resolve_private_dir; r=build_weekly_review(save_review=True); d=resolve_private_dir(); (d/'weekly').mkdir(parents=True, exist_ok=True); (d/'weekly'/'latest.html').write_text(render_weekly_review_html(r), encoding='utf-8')" >> "$HOME/.local/share/fund-investment/logs/cron.log" 2>&1
 ```
 
 失败处理：查看 `refresh_status.json` 的 `last_run.failed_jobs` 与 `jobs` 失败摘要、`logs/refresh-YYYYMMDD.log`；缺 key/failed 任务在下次运行自动重试。有失败退出码非 0，Orca/cron 可按退出码告警；不要把 key 写进 crontab 行内或仓库。

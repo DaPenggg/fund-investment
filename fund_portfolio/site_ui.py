@@ -809,6 +809,100 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 }
 """
 
+INTEGRATION_COMPAT_CSS = r"""
+/* ===== 集成新模块（再平衡规则 / 数据质量 / 每周复盘 / 对账单导入 / 持仓穿透）设计系统适配 ===== */
+.integration-block, .weekly-wrap, .rebalance-rules-wrap { display: flex; flex-direction: column; gap: 12px; min-width: 0; max-width: 100%; }
+.integration-note {
+  border-radius: 10px; padding: 9px 12px; font-size: 12px; line-height: 1.6;
+  background: var(--accent-soft-2); color: var(--text-2);
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  overflow-wrap: anywhere;
+}
+.integration-note.integration-privacy {
+  background: var(--surface-2); border-color: var(--border); color: var(--muted);
+}
+.integration-note code { font-size: 11px; }
+body .statement-import.card, body .lookthrough-section.card {
+  --stmt-text: var(--text); --stmt-muted: var(--muted); --stmt-bg: var(--surface);
+  --stmt-border: var(--border); --stmt-accent: var(--accent);
+  --stmt-warn-bg: var(--warn-bg); --stmt-warn-border: var(--warn);
+  --lt-text: var(--text); --lt-muted: var(--muted); --lt-bg: var(--surface);
+  --lt-border: var(--border); --lt-accent: var(--accent);
+  --lt-na-bg: var(--surface-2); --lt-track-bg: var(--surface-3); --lt-warn: var(--warn);
+  margin: 0; padding: 18px 20px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+  min-width: 0; max-width: 100%;
+}
+body .lookthrough-section .lt-matrix th.lt-row-head { background: var(--surface); color: var(--text); }
+body .lookthrough-section .lt-matrix td.lt-na,
+body .lookthrough-section .lt-matrix td.lt-diag { background: var(--surface-2); }
+body .lookthrough-section .lt-card { background: var(--surface-2); }
+body .statement-import input, body .statement-import select, body .statement-import textarea { background: var(--surface); color: var(--text); border-color: var(--border); }
+body .statement-import .stmt-privacy, body .lookthrough-section .lt-note { background: var(--surface-2); color: var(--muted); }
+body .statement-import .stmt-warn-box, body .statement-import tr.stmt-row-warn td { background: var(--warn-bg); color: var(--text); }
+
+body #weekly-review {
+  --wr-bg: transparent; --wr-card: var(--surface); --wr-text: var(--text); --wr-muted: var(--muted);
+  --wr-border: var(--border); --wr-accent: var(--accent);
+  --wr-ok: var(--positive); --wr-warn: var(--warn); --wr-danger: var(--negative);
+  max-width: none; margin: 0; padding: 18px 20px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+  font-family: var(--font-sans); min-width: 0;
+}
+body #weekly-review h1 { font-size: 19px; letter-spacing: -0.015em; }
+body #weekly-review .wr-card { background: var(--surface-2); border-color: var(--border); box-shadow: none; }
+body #weekly-review .wr-meta, body #weekly-review .wr-small { color: var(--muted); }
+body #weekly-review .wr-pill { background: var(--surface); color: var(--text); border-color: var(--border); }
+body #weekly-review .wr-pill.ok, body #weekly-review .wr-pill.low { background: var(--positive-bg); color: var(--positive); border-color: color-mix(in srgb, var(--positive) 28%, transparent); }
+body #weekly-review .wr-pill.warn, body #weekly-review .wr-pill.high { background: var(--warn-bg); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 28%, transparent); }
+body #weekly-review .wr-pill.missing { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
+body #weekly-review .wr-pill.neutral { background: var(--info-bg); color: var(--info); border-color: color-mix(in srgb, var(--info) 28%, transparent); }
+body #weekly-review .wr-badge.no-action { background: var(--positive-bg); border-color: color-mix(in srgb, var(--positive) 28%, transparent); color: var(--positive); }
+body #weekly-review .wr-badge.review { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 28%, transparent); color: var(--warn); }
+body #weekly-review .wr-badge.rebalance { background: var(--info-bg); border-color: color-mix(in srgb, var(--info) 28%, transparent); color: var(--info); }
+body #weekly-review .wr-badge.setup { background: var(--surface-2); border-color: var(--border); color: var(--text-2); }
+body #weekly-review .wr-bar-track { background: var(--surface-3); }
+body #weekly-review .wr-bar-target { background: var(--text); }
+body #weekly-review .wr-clue { background: var(--surface); border-color: var(--border); }
+body #weekly-review .wr-btn { background: var(--surface); border-color: var(--border); color: var(--text); }
+body #weekly-review .wr-alerts { color: var(--warn); }
+body #weekly-review .wr-trades li, body #weekly-review .wr-checklist li { border-color: var(--border); }
+
+body .rbr#rebalance-rules {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow-sm);
+  min-width: 0; max-width: 100%;
+}
+body .rbr .rbr-card { background: var(--surface-2); }
+body .rbr .rbr-kpi { background: var(--surface); }
+body .rbr .rbr-act.blocked { background: var(--warn-bg); }
+body .rbr .rbr-act { background: var(--surface); }
+
+body .dq-root {
+  --dq-bg: var(--surface); --dq-surface: var(--surface-2);
+  margin: 0; min-width: 0; max-width: 100%;
+}
+body .dq-root .dq-hero, body .dq-root .dq-matrix-row, body .dq-root .dq-stat { background: var(--surface-2); }
+body .dq-root .dq-alert { border-color: var(--border); }
+
+body .statement-import .stmt-btn-row button,
+body .statement-import .stmt-controls select,
+body #weekly-review .wr-btn,
+body .rbr#rebalance-rules input[type="number"],
+body .dq-root .dq-toolbar button { min-height: 44px; }
+body .statement-import textarea { max-width: 100%; }
+
+@media (max-width: 720px) {
+  body .statement-import.card, body .lookthrough-section.card,
+  body #weekly-review, body .rbr#rebalance-rules { padding: 14px; }
+  body .dq-root { padding: 12px; }
+  body #weekly-review h1 { font-size: 17px; }
+  body .rbr#rebalance-rules .rbr-bar-row { min-width: 0; }
+}
+"""
+
+SITE_BASE_CSS = SITE_BASE_CSS + INTEGRATION_COMPAT_CSS
+
 THEME_EARLY_SCRIPT = (
     "<script>(function(){try{var t=localStorage.getItem(\"fund-theme\");"
     "if(t===\"dark\"||t===\"light\")document.documentElement.setAttribute(\"data-theme\",t);"

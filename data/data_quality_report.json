@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T18:48:58+08:00",
+  "generated_at": "2027-01-01T19:20:17+08:00",
   "as_of_reference_date": "2027-01-01",
   "overall": {
     "status": "warn",
@@ -1964,7 +1964,9 @@
       "data/fund_021550_nav.csv": "2a6e43997c85041b6cb999dd8c90059710157384f14ff8b993a568dbce6f889d",
       "data/fund_021550_profile.json": "aee2b906ea5e6a5b0e049dd6c808dd862a9a7263e7369a8e79123bac21af0a02",
       "data/fund_metadata.csv": "c90139b5939106aafd4f6e704960af83225b3b3a755bfeec6b88375679ce135d",
+      "data/fund_overlap.json": "c69fb6853bf4fecc7e300b173c36fa848222eb41995e679f53070d93d0ef4188",
       "data/fund_pool.json": "e4e7230eb3a2bf721cf527907d92658a5e4ccd5b81ec730728ba4237fd4df4ba",
+      "data/fund_top_holdings.json": "b99ea1220097b0edba7c2b717fe0de692e958b92379420d12ca200508e46f733",
       "data/fund_universe_nav.csv": "9974169738e5ca9ba1bea1c384b736fa7703f847d09da7ad2580972082f3362a",
       "data/fund_universe_nav_10y.csv": "521920d86f212dc68cff249adf7e05145062514173ec935c665a95cbfe472be2",
       "data/hithink_market_snapshot.json": "5a0bfa6e2551aac7668ade9a5e2d2a362866a851cfab819a8f1bdc36a4b24521",
@@ -1976,6 +1978,7 @@
       "data/index_930955_total_return.csv": "4094686998c1dc9473fa045ad981801c822e9444e69a9ba68eb61f6bd479d8ba",
       "data/index_sina_links.json": "7f41e9bc6233778d4b7d51be1dfeb9a0c3b270298ca2622de4d7e70802507b91",
       "data/model_portfolios.json": "38849815f28da4cdf36e7cace71383d29be17ab8649931143205eca76656af11",
+      "data/rebalance_rules.json": "698c57192b41ee81654c31a122a54e64ca82945cbd5833d9bf77ba14df55f94b",
       "data/sample_nav.csv": "d33c74486dc76f27cc6d098be3c11596ec4ac4f3a0810b990ee86e34906615ab",
       "data/sample_portfolio.json": "7b0316d83abcdf2b7f03dfef2f08c906c7c362a8ecc71dfc494a89666e814f8c",
       "data/screening_config.json": "c6f4cf9c8c90eef0adf62fa63ee5501d410dd67970105a2fee001b70069f86e1",

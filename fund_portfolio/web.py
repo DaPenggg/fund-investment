@@ -33,7 +33,7 @@ from .screening import (
     run_default_screening,
 )
 from .evolution_dashboard import build_evolution_summary
-from .holdings import load_holdings, resolve_storage_path, save_holdings
+from .holdings import evaluate_holdings, load_holdings, resolve_storage_path, save_holdings
 from .hithink import (
     build_data_sources,
     load_market_snapshot,
@@ -319,7 +319,10 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 initial_data["hithink_nav"] = load_nav_snapshot()
                 initial_data["hithink_valuation"] = load_valuation_snapshot()
                 initial_data["data_sources"] = build_data_sources()
-                html = render_dashboard_html(initial_data)
+                html = render_dashboard_html(
+                    initial_data,
+                    holdings_path=getattr(self.server, "holdings_path", None),
+                )
                 self._send_bytes(
                     HTTPStatus.OK, html.encode("utf-8"), "text/html; charset=utf-8"
                 )
@@ -341,6 +344,63 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                         "disclaimer": "个人持仓仅本机私有保存；再平衡建议为算术/规则展示，不构成投资建议，系统不会自动交易。",
                     },
                 )
+                return
+
+            if path == "/api/quality":
+                from .integration_sections import load_quality_report
+
+                report = load_quality_report()
+                self._send_json(HTTPStatus.OK, report)
+                return
+
+            if path == "/api/weekly-review":
+                from .refresh_jobs import build_weekly_review
+
+                model_id = params.get("model_id", ["10a"])[-1].strip() or "10a"
+                holdings_path = getattr(self.server, "holdings_path", None)
+                kwargs: dict[str, Any] = {"model_id": model_id}
+                if holdings_path is not None:
+                    kwargs["holdings_path"] = holdings_path
+                review = build_weekly_review(**kwargs)
+                self._send_json(HTTPStatus.OK, review)
+                return
+
+            if path == "/api/rebalance-rules":
+                from .rebalance_rules import backtest_rebalance_rules, evaluate_rebalance_rules
+
+                model_id = params.get("model_id", ["10a"])[-1].strip() or "10a"
+                new_cash_raw = params.get("new_cash", ["0"])[-1].strip() or "0"
+                try:
+                    new_cash = float(new_cash_raw)
+                except ValueError as exc:
+                    raise ValueError(f"参数 new_cash 必须是数字，当前为 {new_cash_raw!r}") from exc
+                if not math.isfinite(new_cash) or new_cash < 0:
+                    raise ValueError("参数 new_cash 必须是非负有限数字")
+                last_rebalance_date = params.get("last_rebalance_date", [""])[-1].strip() or None
+                include_backtest = params.get("backtest", ["1"])[-1].strip().lower() not in ("0", "false", "no")
+                holdings_path = getattr(self.server, "holdings_path", None)
+                try:
+                    loaded = load_holdings(holdings_path)
+                    transactions = [t for t in (loaded.get("transactions") or []) if isinstance(t, dict)]
+                except ValueError as exc:
+                    raise ValueError(str(exc)) from exc
+                evaluation = evaluate_holdings(transactions, model_id=model_id)
+                payload = evaluate_rebalance_rules(
+                    evaluation,
+                    new_cash=new_cash,
+                    last_rebalance_date=last_rebalance_date,
+                )
+                payload["holdings_status"] = {
+                    "position_count": len(evaluation.get("positions") or []),
+                    "transaction_count": len(transactions),
+                    "has_holdings": bool(evaluation.get("positions")),
+                }
+                if include_backtest:
+                    try:
+                        payload["backtest"] = backtest_rebalance_rules(model_id)
+                    except ValueError as exc:
+                        payload["backtest_error"] = str(exc)
+                self._send_json(HTTPStatus.OK, payload)
                 return
 
             if path == "/api/dashboard":
@@ -641,12 +701,78 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
             self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR, f"服务器内部错误: {exc}")
 
     def do_POST(self) -> None:  # noqa: N802
-        self._send_bytes(
-            HTTPStatus.METHOD_NOT_ALLOWED,
-            json.dumps({"error": "仅支持 GET 请求"}, ensure_ascii=False).encode("utf-8"),
-            "application/json; charset=utf-8",
-            {"Allow": "GET"},
-        )
+        parsed = urlsplit(self.path)
+        if parsed.path != "/api/import-preview":
+            self._send_bytes(
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                json.dumps({"error": "仅支持 GET 请求"}, ensure_ascii=False).encode("utf-8"),
+                "application/json; charset=utf-8",
+                {"Allow": "GET"},
+            )
+            return
+        try:
+            from .statement_import import preview_statement_import
+
+            raw_length = self.headers.get("Content-Length") or "0"
+            try:
+                length = int(raw_length)
+            except ValueError as exc:
+                raise ValueError("Content-Length 非法") from exc
+            if length <= 0:
+                raise ValueError("请求体为空")
+            if length > 2_000_000:
+                raise ValueError("请求体过大（上限 2MB）")
+            raw = self.rfile.read(length).decode("utf-8")
+            try:
+                payload = json.loads(raw)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"JSON 解析失败: {exc}") from exc
+            if not isinstance(payload, dict):
+                raise ValueError("请求体需要是 JSON 对象")
+            text = payload.get("text")
+            if not isinstance(text, str) or not text.strip():
+                raise ValueError("缺少非空参数 text（对账单文本）")
+            source = payload.get("source") or None
+            if source == "auto":
+                source = None
+            encoding_hint = payload.get("encoding_hint") or None
+            existing = payload.get("existing_transactions")
+            if existing is not None and not isinstance(existing, list):
+                raise ValueError("existing_transactions 必须是数组")
+            replace = bool(payload.get("replace"))
+            preview = preview_statement_import(
+                text,
+                existing_transactions=existing,
+                source=source,
+                encoding_hint=encoding_hint,
+                as_of=payload.get("as_of") or None,
+                date=payload.get("date") or None,
+                replace=replace,
+            )
+            parsed_part = preview.get("parsed") if isinstance(preview.get("parsed"), dict) else {}
+            sanitized_tx = []
+            for tx in parsed_part.get("transactions") or []:
+                if isinstance(tx, dict):
+                    sanitized_tx.append({k: v for k, v in tx.items() if k != "raw"})
+            response = {
+                "source": parsed_part.get("source"),
+                "encoding": parsed_part.get("encoding"),
+                "detected_columns": parsed_part.get("detected_columns"),
+                "warnings": parsed_part.get("warnings") or [],
+                "skipped_count": parsed_part.get("skipped_count", 0),
+                "transactions": sanitized_tx,
+                "net_positions": preview.get("net_positions"),
+                "holdings_transactions": preview.get("holdings_transactions"),
+                "duplicates": preview.get("duplicates") or [],
+                "merged_transactions": preview.get("merged_transactions") or [],
+                "replace": bool(preview.get("replace")),
+                "privacy": preview.get("privacy"),
+            }
+            self._send_json(HTTPStatus.OK, response)
+        except ValueError as exc:
+            self._send_error_json(HTTPStatus.BAD_REQUEST, str(exc))
+        except Exception as exc:  # noqa: BLE001
+            self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR, f"服务器内部错误: {exc}")
 
 
 def create_dashboard_server(
