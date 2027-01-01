@@ -37,18 +37,6 @@ from .preference import (
     REAL_DATA_NOTE,
     REAL_DATA_ROWS,
 )
-from .site_ui import (
-    DESIGN_TOKENS_CSS,
-    FAVICON_LINK,
-    SITE_BASE_CSS,
-    prob_bars_html,
-    range_chart_html,
-    THEME_EARLY_SCRIPT,
-    THEME_TOGGLE_SCRIPT,
-    page_toc,
-    site_footer,
-    site_nav,
-)
 from .valuation import evaluate_valuation
 
 SCENARIO_LABELS = {"bull": "乐观 bull", "base": "基准 base", "bear": "保守 bear"}
@@ -254,7 +242,7 @@ def _render_valuation_snapshot_html(valuation: Mapping[str, Any]) -> str:
     indices = valuation.get("indices") or {}
     if not indices:
         return ""
-    parts = ['<h3 class="subsection-title" id="valuation-snapshot">真实估值快照与红利高估核实（来源/日期/原始值）</h3>']
+    parts = ['<h3 class="subsection-title">真实估值快照与红利高估核实（来源/日期/原始值）</h3>']
     if valuation.get("dividend_high_valuation_confirmed"):
         codes = "、".join(valuation.get("high_valuation_dividend_codes") or [])
         parts.append(
@@ -329,7 +317,7 @@ def _render_valuation_snapshot_html(valuation: Mapping[str, Any]) -> str:
 def _render_valuation_adjustment_html(first_result: Mapping[str, Any]) -> str:
     val_adj = first_result.get("valuation_adjustment") or {}
     assets = val_adj.get("assets") or {}
-    parts = ['<h3 class="subsection-title" id="valuation-adjustment">估值均值回归调整（仅红利/创业板/科创50；美股不纳入；透明公式，可配置于 data/forward_assumptions.json）</h3>']
+    parts = ['<h3 class="subsection-title">估值均值回归调整（仅红利/创业板/科创50；美股不纳入；透明公式，可配置于 data/forward_assumptions.json）</h3>']
     parts.append(
         '<div class="note"><strong>公式：</strong>' + _esc(val_adj.get("formula") or "")
         + '<br><strong>说明：</strong>' + _esc(val_adj.get("note") or "")
@@ -387,7 +375,7 @@ def _render_valuation_scenarios_html(payload: Mapping[str, Any]) -> str:
     if not modes:
         return ""
     parts = [
-        f'<h3 class="subsection-title" id="valuation-scenarios">估值三情景敏感性：5 套模型持有 {year} 年 P(≥6%/8%/10%) 影响（基准 vs 估值回归 vs 低估）</h3>'
+        f'<h3 class="subsection-title">估值三情景敏感性：5 套模型持有 {year} 年 P(≥6%/8%/10%) 影响（基准 vs 估值回归 vs 低估）</h3>'
     ]
     parts.append(
         '<div class="note">基准 = 仅 building blocks；估值回归 = 仅红利/创业板/科创50 按当前真实分位与期限敏感度回归 50% 中位'
@@ -398,7 +386,6 @@ def _render_valuation_scenarios_html(payload: Mapping[str, Any]) -> str:
         f' 模拟 {_esc(scenarios.get("runs"))} 次，seed={_esc(scenarios.get("seed"))}。</div>'
     )
     parts.append(
-        '<details class="more-details"><summary>查看估值三情景敏感性完整数据表</summary>'
         '<div class="table-wrap"><table><thead><tr>'
         "<th>模型</th><th>估值情景</th><th class=\"num\">10 年预期年化</th><th class=\"num\">年化中位</th>"
         "<th class=\"num\">年化 p5~p95</th><th class=\"num\">P(≥6%)</th><th class=\"num\">P(≥8%)</th>"
@@ -424,7 +411,7 @@ def _render_valuation_scenarios_html(payload: Mapping[str, Any]) -> str:
                 f"<td class=\"num\">{_fmt_pct_signed(row.get('portfolio_adjustment'), 2)}</td>"
                 "</tr>"
             )
-    parts.append("</tbody></table></div></details>")
+    parts.append("</tbody></table></div>")
     parts.append(f'<p class="muted small">{_esc(scenarios.get("notes"))}</p>')
     return "\n".join(parts)
 
@@ -445,7 +432,6 @@ def _render_model_target_summary_html(payload: Mapping[str, Any]) -> str:
         '当前前瞻含估值均值回归（仅红利/创业板/科创50；美股 NDX/SP500 不纳入），4000 次 seed=42。</div>'
     )
     parts.append(
-        '<details class="more-details"><summary>查看完整模型目标档位 / 10 年预期 / 回测数据表</summary>'
         '<div class="table-wrap"><table><thead><tr>'
         '<th>模型</th><th>目标档位（命名/非承诺）</th><th class="num">当前估值 10 年中位</th>'
         '<th class="num">10 年 p5~p95</th><th class="num">P(≥目标档位)</th>'
@@ -495,194 +481,8 @@ def _render_model_target_summary_html(payload: Mapping[str, Any]) -> str:
             f"<td class=\"small\">{_esc(summary_text)}</td>"
             "</tr>"
         )
-    parts.append("</tbody></table></div></details>")
+    parts.append("</tbody></table></div>")
     return "\n".join(parts)
-
-
-def _render_mc_range_chart_html(payload: Mapping[str, Any]) -> str:
-    """各模型最长期限蒙特卡洛年化 p5~p95 区间与中位（CSS 区间条，移动端自适应）。"""
-    results = list(payload.get("models", []))
-    if not results:
-        return ""
-    years = [int(y) for y in payload.get("years", [1, 3, 5, 10])]
-    preferred = 10 if 10 in years else max(years) if years else 10
-    raw_rows: list[tuple[str, str, float, float, float, float | None]] = []
-    for result in results:
-        model = result.get("model", {})
-        horizons = result.get("horizons") or {}
-        year_key = str(preferred) if str(preferred) in horizons else (str(max(int(k) for k in horizons)) if horizons else "")
-        ann = ((horizons.get(year_key) or {}).get("annualized_return") or {})
-        try:
-            p5 = float(ann.get("p5"))
-            p50 = float(ann.get("p50"))
-            p95 = float(ann.get("p95"))
-        except (TypeError, ValueError):
-            continue
-        try:
-            target = float(model.get("target_annual_return"))
-            if abs(target) > 1:
-                target = target / 100.0
-        except (TypeError, ValueError):
-            target = None
-        raw_rows.append((str(model.get("id", "")), str(model.get("name", "")), p5, p50, p95, target))
-    if not raw_rows:
-        return ""
-    refs = [0.0]
-    for _mid, _name, p5, _p50, p95, target in raw_rows:
-        refs.extend([p5, p95])
-        if target is not None:
-            refs.append(target)
-    span = max(refs) - min(refs)
-    if span <= 0:
-        span = 0.05
-    lo = min(refs) - span * 0.08
-    hi = max(refs) + span * 0.08
-    rows = []
-    for mid, name, p5, p50, p95, target in raw_rows:
-        rows.append({
-            "label": f"{mid} {name}",
-            "p5": p5,
-            "p50": p50,
-            "p95": p95,
-            "target": target,
-            "value_text": _fmt_pct(p50, 1),
-            "title": f"{mid} {name}：p5 {_fmt_pct(p5, 1)} / 中位 {_fmt_pct(p50, 2)} / p95 {_fmt_pct(p95, 1)}" + (f" / 目标档位 {target:g}%" if target is not None else ""),
-        })
-    ticks = [f"{v * 100:.1f}%" for v in [lo, lo + (hi - lo) / 2, hi]]
-    return (
-        '<h3 class="subsection-title" id="mc-range-chart">10 年蒙特卡洛年化区间（p5~p95，中位 p50；肥尾模拟，非承诺）</h3>'
-        '<div class="chart-card">'
-        + range_chart_html(rows, lo=lo, hi=hi, aria_label=f"各模型持有 {preferred} 年年化收益蒙特卡洛区间图", ticks=ticks, legend=False)
-        + '<div class="chart-legend mc-legend">'
-        '<span><i class="legend-swatch band"></i>p5~p95 区间</span>'
-        '<span><i class="legend-swatch median"></i>年化中位 p50</span>'
-        '<span><i class="legend-swatch target"></i>目标档位（命名/非承诺）</span>'
-        f'<span>期限：持有 {preferred} 年 · 模拟 {int(payload.get("runs", 0) or 0)} 次 · seed={_esc(payload.get("seed"))}</span>'
-        '</div></div>'
-    )
-
-
-def _render_probability_bars_html(payload: Mapping[str, Any]) -> str:
-    """10 年 P(年化≥6% / 8% / 10%) 达标概率条（每个模型一张小卡片）。"""
-    results = list(payload.get("models", []))
-    if not results:
-        return ""
-    years = [int(y) for y in payload.get("years", [1, 3, 5, 10])]
-    preferred = 10 if 10 in years else max(years) if years else 10
-    cards: list[str] = []
-    for result in results:
-        model = result.get("model", {})
-        horizon = (result.get("horizons") or {}).get(str(preferred)) or {}
-        probs = horizon.get("target_probabilities") or {}
-        rows = []
-        for key in ("6%", "8%", "10%"):
-            try:
-                value = float(probs.get(key))
-            except (TypeError, ValueError):
-                value = 0.0
-            rows.append({
-                "label": f"P(年化≥{key})",
-                "value": value,
-                "text": _fmt_pct(value, 1),
-                "tone": "positive" if value >= 0.5 else "",
-            })
-        cards.append(
-            '<div class="chart-card"><div class="chart-head"><h4>'
-            f'{_esc(model.get("id"))} {_esc(model.get("name"))}</h4>'
-            f'<span>持有 {preferred} 年 · 目标档位 {_esc(model.get("target_annual_return"))}%</span></div>'
-            + prob_bars_html(rows, aria_label=f"{model.get('id')} 达标概率条", legend=False)
-            + "</div>"
-        )
-    return (
-        '<h3 class="subsection-title" id="probability-bars">10 年达标概率条（P(年化≥6% / 8% / 10%)）</h3>'
-        '<div class="horizon-chart-grid">' + "".join(cards) + "</div>"
-    )
-
-
-def _horizon_domain(results: list[Mapping[str, Any]], years: list[int]) -> tuple[float, float]:
-    refs = [0.0]
-    for result in results:
-        target = (result.get("model") or {}).get("target_annual_return")
-        try:
-            tv = float(target)
-            if abs(tv) > 1:
-                tv = tv / 100.0
-            refs.append(tv)
-        except (TypeError, ValueError):
-            pass
-        for year in years:
-            ann = ((result.get("horizons") or {}).get(str(year)) or {}).get("annualized_return") or {}
-            for key in ("p5", "p95"):
-                try:
-                    refs.append(float(ann.get(key)))
-                except (TypeError, ValueError):
-                    pass
-    span = max(refs) - min(refs)
-    if span <= 0:
-        span = 0.05
-    return min(refs) - span * 0.08, max(refs) + span * 0.08
-
-
-def _render_scenario_chart_html(payload: Mapping[str, Any], primary_year: int) -> str:
-    """三情景（bull/base/bear）年化收益区间对比图（每个模型一张小卡）。"""
-    results = list(payload.get("models", []))
-    if not results:
-        return ""
-    raw: dict[str, list[dict]] = {}
-    refs = [0.0]
-    for result in results:
-        model = result.get("model", {})
-        mid = str(model.get("id", ""))
-        rows = []
-        for scenario in ("bull", "base", "bear"):
-            item = (result.get("scenarios") or {}).get(scenario, {})
-            horizon = (item.get("horizons") or {}).get(str(primary_year), {})
-            ann = horizon.get("annualized_return") or {}
-            try:
-                p5 = float(ann.get("p5"))
-                p50 = float(ann.get("p50"))
-                p95 = float(ann.get("p95"))
-            except (TypeError, ValueError):
-                continue
-            rows.append({"scenario": scenario, "p5": p5, "p50": p50, "p95": p95})
-            refs.extend([p5, p95])
-        raw[mid] = rows
-    if not any(raw.values()):
-        return ""
-    span = max(refs) - min(refs)
-    if span <= 0:
-        span = 0.05
-    lo = min(refs) - span * 0.08
-    hi = max(refs) + span * 0.08
-    ticks = [f"{v * 100:.1f}%" for v in [lo, lo + (hi - lo) / 2, hi]]
-    cards: list[str] = []
-    names = {"bull": "乐观 bull", "base": "基准 base", "bear": "保守 bear"}
-    for result in results:
-        model = result.get("model", {})
-        mid = str(model.get("id", ""))
-        rows = [
-            {
-                "label": names.get(item["scenario"], item["scenario"]),
-                "p5": item["p5"],
-                "p50": item["p50"],
-                "p95": item["p95"],
-                "value_text": _fmt_pct(item["p50"], 1),
-            }
-            for item in raw.get(mid, [])
-        ]
-        if not rows:
-            continue
-        cards.append(
-            '<div class="chart-card"><div class="chart-head"><h4>'
-            f'{_esc(mid)} {_esc(model.get("name"))}</h4>'
-            f'<span>持有 {primary_year} 年 · 三情景</span></div>'
-            + range_chart_html(rows, lo=lo, hi=hi, aria_label=f"{mid} 三情景年化区间", ticks=ticks, legend=False)
-            + "</div>"
-        )
-    return (
-        f'<h3 class="subsection-title" id="scenario-chart">三情景对比（bull / base / bear，持有 {primary_year} 年；年化 p5~p95，中位）</h3>'
-        '<div class="horizon-chart-grid">' + "".join(cards) + "</div>"
-    )
 
 
 def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
@@ -703,25 +503,21 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
         f'模拟 {int(payload.get("runs", 0))} 次，seed={_esc(payload.get("seed"))}</p></div></div>'
     )
     parts.append(
-        '<details class="more-details"><summary>查看假设、风险与美股不纳入均值回归说明</summary>'
         '<div class="note"><strong>美股不纳入均值回归：</strong>纳斯达克100（NDX）与标普500（SP500）仅用 building-block 基础假设'
         '（股息/盈利增长/估值变化情景/风险折价），不做估值分位均值回归加减项（included_in_mean_reversion=false），'
         'base / mean_reversion / undervalued 三情景下美股预期收益保持一致；PE/分位仅作信息展示与风险提示。'
         '原因：美股长期盈利增长与估值中枢可能漂移、历史分位样本窗口较短，机械均值回归会系统性偏离。</div>'
+    )
+    parts.append(
         '<div class="note"><strong>10 年预测对假设高度敏感，不是承诺。</strong> 概率推演基于假设，不是对未来收益的预测或承诺，'
         "不构成投资建议；历史 NAV 表现与前瞻假设分开表述，不混淆。实际收益可能大幅偏离甚至为负。"
         ' 历史 2022–2026 是红利/美股/黄金相对顺风的窗口，不能把短窗口高收益线性外推到 10 年。</div>'
-        '</details>'
     )
-    parts.append(_render_mc_range_chart_html(payload))
-    parts.append(_render_probability_bars_html(payload))
     parts.append(_render_model_target_summary_html(payload))
-    parts.append('<details class="more-details"><summary>查看用户偏好范围说明</summary>'
-                 f'<p class="muted small">{_esc(payload.get("preference_note") or PREFERENCE_NOTE)}</p></details>')
+    parts.append(f'<p class="muted small">{_esc(payload.get("preference_note") or PREFERENCE_NOTE)}</p>')
     valuation = payload.get("valuation") or {}
     if isinstance(valuation, Mapping) and valuation.get("indices"):
         parts.append(
-            '<details class="more-details"><summary>查看条件卫星状态与触发规则</summary>'
             '<div class="note"><strong>条件卫星状态：</strong>'
             + _esc(payload.get("conditional_note") or CONDITIONAL_NOTE)
             + '<ul>'
@@ -739,53 +535,17 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
                 + f"（as_of {_esc(info.get('as_of') or '-')}）"
                 + "</li>"
             )
-        parts.append("</ul></div></details>")
+        parts.append("</ul></div>")
     # 年份 tab（锚点）与各期限表格
     parts.append('<div class="tabs">' + "".join(
         f'<a href="#horizon-{year}">{year} 年</a>' for year in horizon_years
     ) + '</div>')
-    h_lo, h_hi = _horizon_domain(results, horizon_years)
-    h_ticks = [f"{v * 100:.1f}%" for v in [h_lo, h_lo + (h_hi - h_lo) / 2, h_hi]]
     for year in horizon_years:
         year_key = str(year)
         parts.append(
             f'<h3 class="subsection-title" id="horizon-{year}">持有 {year} 年预测对比（含 6%/8%/10% 达标概率与期末终值）</h3>'
         )
-        h_rows = []
-        for result in results:
-            model = result.get("model", {})
-            ann = ((result.get("horizons") or {}).get(year_key) or {}).get("annualized_return") or {}
-            try:
-                p5 = float(ann.get("p5"))
-                p50 = float(ann.get("p50"))
-                p95 = float(ann.get("p95"))
-            except (TypeError, ValueError):
-                continue
-            try:
-                target = float(model.get("target_annual_return"))
-                if abs(target) > 1:
-                    target = target / 100.0
-            except (TypeError, ValueError):
-                target = None
-            h_rows.append({
-                "label": f"{model.get('id')} {model.get('name')}",
-                "p5": p5,
-                "p50": p50,
-                "p95": p95,
-                "target": target,
-                "value_text": _fmt_pct(p50, 1),
-            })
         parts.append(
-            '<div class="chart-card"><div class="chart-head">'
-            f'<h4>持有 {year} 年年化收益区间（p5~p95 + 中位 + 目标档位）</h4>'
-            '<span>区间越宽表示不确定性越大</span></div>'
-            + range_chart_html(h_rows, lo=h_lo, hi=h_hi, aria_label=f"持有 {year} 年年化区间图", ticks=h_ticks, legend=False)
-            + '<div class="chart-legend"><span><i class="legend-swatch band"></i>p5~p95</span>'
-              '<span><i class="legend-swatch median"></i>中位 p50</span>'
-              '<span><i class="legend-swatch target"></i>目标档位</span></div></div>'
-        )
-        parts.append(
-            f'<details class="more-details"><summary>查看持有 {year} 年完整预测数据表（含 6%/8%/10% 达标概率与期末终值）</summary>'
             '<div class="table-wrap"><table><thead><tr>'
             "<th>模型</th><th>预期年化（bear~bull，building blocks）</th><th class=\"num\">含估值调整预期年化</th>"
             "<th class=\"num\">预期波动</th><th class=\"num\">年化 p5</th><th class=\"num\">年化中位 p50</th>"
@@ -830,18 +590,16 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
                 f"<td class=\"num\">{_fmt_pct(mdd.get('p50'))} / {_fmt_pct(mdd.get('p95'))}</td>"
                 "</tr>"
             )
-        parts.append("</tbody></table></div></details>")
+        parts.append("</tbody></table></div>")
     parts.append(_render_valuation_snapshot_html(valuation))
     if results:
         parts.append(_render_valuation_adjustment_html(results[0]))
     if payload.get("valuation_scenarios"):
         parts.append(_render_valuation_scenarios_html(payload))
-    parts.append(_render_scenario_chart_html(payload, primary_year))
     parts.append(
-        f'<h3 class="subsection-title" id="three-scenarios">三情景结果（bull / base / bear，持有 {primary_year} 年，含估值调整；仅红利/创业板/科创50，美股不纳入）</h3>'
+        f'<h3 class="subsection-title">三情景结果（bull / base / bear，持有 {primary_year} 年，含估值调整；仅红利/创业板/科创50，美股不纳入）</h3>'
     )
-    parts.append('<details class="more-details"><summary>查看三情景完整数据表（bull / base / bear）</summary>'
-                 '<div class="table-wrap"><table><thead><tr>'
+    parts.append('<div class="table-wrap"><table><thead><tr>'
                  "<th>模型</th><th>情景</th><th class=\"num\">权重</th><th class=\"num\">building block 预期年化</th>"
                  "<th class=\"num\">含估值调整预期年化</th><th class=\"num\">年化中位</th><th class=\"num\">累计中位</th>"
                  "<th class=\"num\">P(≥6%)</th><th class=\"num\">P(≥8%)</th><th class=\"num\">P(≥10%)</th>"
@@ -871,11 +629,11 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
                 f"<td class=\"num\">{_fmt_pct(mdd.get('p50'))}</td>"
                 "</tr>"
             )
-    parts.append("</tbody></table></div></details>")
+    parts.append("</tbody></table></div>")
 
     real_ref = payload.get("real_data_reference") or {}
     if real_ref:
-        parts.append('<h3 class="subsection-title" id="real-data">真实数据结论与风险提示（历史不代表未来）</h3>')
+        parts.append('<h3 class="subsection-title">真实数据结论与风险提示（历史不代表未来）</h3>')
         parts.append(f'<div class="note">{_esc(real_ref.get("conclusion"))}</div>')
         parts.append(f'<p class="muted small">{_esc(real_ref.get("note"))}</p>')
         parts.append(
@@ -900,10 +658,9 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
     if isinstance(cycle, Mapping):
         parts.append('<h3 class="subsection-title">10 年周期视角与短窗口偏差</h3>')
         parts.append(render_cycle_section_html(cycle))
-    parts.append('<h3 class="subsection-title" id="assumptions">前瞻收益假设与来源（2027-01-01，含黄金假设与估值调整说明）</h3>')
+    parts.append('<h3 class="subsection-title">前瞻收益假设与来源（2027-01-01，含黄金假设与估值调整说明）</h3>')
     first = results[0]
-    parts.append('<details class="more-details"><summary>查看完整前瞻假设与来源表</summary>'
-                 '<div class="table-wrap"><table><thead><tr>'
+    parts.append('<div class="table-wrap"><table><thead><tr>'
                  "<th>资产类别/子类</th><th class=\"num\">基准年化</th><th class=\"num\">情景区间</th>"
                  "<th class=\"num\">假设波动</th><th>估值均值回归</th><th>building blocks</th><th>来源/说明</th>"
                  "</tr></thead><tbody>")
@@ -930,88 +687,17 @@ def render_forecast_section_html(payload: Mapping[str, Any]) -> str:
             f"<td class=\"small\">{_esc(item.get('source'))}<div class=\"muted\">{_esc(item.get('notes'))}</div></td>"
             "</tr>"
         )
-    parts.append("</tbody></table></div></details>")
+    parts.append("</tbody></table></div>")
     parts.append(f'<p class="disclaimer">{_esc(payload.get("disclaimer") or DISCLAIMER)}</p>')
     parts.append("</section>")
     return "\n".join(parts)
 
 
 def render_forecast_page(payload: Mapping[str, Any]) -> str:
-    """渲染独立静态页面 forecast.html（统一设计系统、主题切换与站内导航）。"""
-    section = render_forecast_section_html(payload)
-    hithink_section = render_hithink_section_html(
-        payload.get("hithink_market") if isinstance(payload.get("hithink_market"), Mapping) else None,
-        payload.get("hithink_valuation") if isinstance(payload.get("hithink_valuation"), Mapping) else None,
-        payload.get("data_sources") if isinstance(payload.get("data_sources"), Mapping) else None,
-        nav_snapshot=payload.get("hithink_nav") if isinstance(payload.get("hithink_nav"), Mapping) else None,
-    )
-    dividend_section = render_dividend_fund_section_html()
-    years = [int(y) for y in payload.get("years", [1, 3, 5, 10])]
-    toc_items = [("forecast", "预测总览"), ("mc-range-chart", "蒙特卡洛区间"), ("probability-bars", "达标概率")]
-    toc_items += [(f"horizon-{year}", f"{year} 年预测") for year in years]
-    toc_items += [
-        ("valuation-snapshot", "真实估值快照"),
-        ("valuation-adjustment", "均值回归调整"),
-        ("valuation-scenarios", "估值三情景"),
-        ("scenario-chart", "三情景图"),
-        ("three-scenarios", "牛/基准/熊"),
-        ("real-data", "真实数据结论"),
-        ("assumptions", "假设与来源"),
-        ("hithink-market-section", "指数估值与分红"),
-        ("dividend-fund-section", "红利默认标的"),
-    ]
-    extra_css = """
-.mc-chart { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-.mc-chart svg { display: block; width: 100%; min-width: 640px; height: auto; }
-.mc-grid { stroke: var(--grid); stroke-width: 1; }
-.mc-track { stroke: var(--surface-3); stroke-width: 3; stroke-linecap: round; }
-.mc-range { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; opacity: 0.7; }
-.mc-zero { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 4 4; }
-.mc-label { fill: var(--text); font-size: 12px; font-weight: 600; font-family: var(--font-sans); }
-.mc-value { fill: var(--accent); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; font-family: var(--font-sans); }
-.mc-median { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
-.mc-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 11.5px; padding: 6px 4px 2px; }
-.mc-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.mc-swatch { display: inline-block; }
-.mc-swatch.band { width: 18px; height: 8px; border-radius: 4px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
-.mc-swatch.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-#forecast .note + .note { margin-top: -4px; }
-#forecast > .table-wrap { margin-top: 10px; }
-.forecast-page .wrap { padding-top: 18px; }
-@media (max-width: 720px) {
-  .mc-chart { padding: 8px 8px 6px; }
-  .mc-chart svg { min-width: 600px; }
-}
-"""
-    body = f"""<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d6e68">
-<meta name="color-scheme" content="light dark">
-<title>前瞻预测 / 情景与概率（1/3/5/10 年）· 基金投资研究</title>
-{FAVICON_LINK}
-{THEME_EARLY_SCRIPT}
-<style>{DESIGN_TOKENS_CSS}{SITE_BASE_CSS}{extra_css}</style>
-</head>
-<body class="site-body forecast-page">
-<a class="skip-link" href="#main-content">跳到主要内容</a>
-{site_nav("forecast.html")}
-<div id="main-content">
-<main class="wrap">
-  {page_toc(toc_items)}
-  {section}
-  {hithink_section}
-  {dividend_section}
-</main>
-</div>
-{site_footer("基金投资研究 · 前瞻预测静态页 · 2027-01-01 视角")}
-{THEME_TOGGLE_SCRIPT}
-</body>
-</html>
-"""
-    return body
+    """渲染独立静态页面 forecast.html（新二级页设计系统，保留全部数据与内容）。"""
+    from .page_forecast import render_forecast_page as _render_forecast_page
+
+    return _render_forecast_page(payload)
 
 
 def write_forecast_pages(
