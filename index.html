@@ -832,6 +832,96 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   }
 }
 
+/* ===== 集成新模块（再平衡规则 / 数据质量 / 每周复盘 / 对账单导入 / 持仓穿透）设计系统适配 ===== */
+.integration-block, .weekly-wrap, .rebalance-rules-wrap { display: flex; flex-direction: column; gap: 12px; min-width: 0; max-width: 100%; }
+.integration-note {
+  border-radius: 10px; padding: 9px 12px; font-size: 12px; line-height: 1.6;
+  background: var(--accent-soft-2); color: var(--text-2);
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  overflow-wrap: anywhere;
+}
+.integration-note.integration-privacy {
+  background: var(--surface-2); border-color: var(--border); color: var(--muted);
+}
+.integration-note code { font-size: 11px; }
+body .statement-import.card, body .lookthrough-section.card {
+  --stmt-text: var(--text); --stmt-muted: var(--muted); --stmt-bg: var(--surface);
+  --stmt-border: var(--border); --stmt-accent: var(--accent);
+  --stmt-warn-bg: var(--warn-bg); --stmt-warn-border: var(--warn);
+  --lt-text: var(--text); --lt-muted: var(--muted); --lt-bg: var(--surface);
+  --lt-border: var(--border); --lt-accent: var(--accent);
+  --lt-na-bg: var(--surface-2); --lt-track-bg: var(--surface-3); --lt-warn: var(--warn);
+  margin: 0; padding: 18px 20px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+  min-width: 0; max-width: 100%;
+}
+body .lookthrough-section .lt-matrix th.lt-row-head { background: var(--surface); color: var(--text); }
+body .lookthrough-section .lt-matrix td.lt-na,
+body .lookthrough-section .lt-matrix td.lt-diag { background: var(--surface-2); }
+body .lookthrough-section .lt-card { background: var(--surface-2); }
+body .statement-import input, body .statement-import select, body .statement-import textarea { background: var(--surface); color: var(--text); border-color: var(--border); }
+body .statement-import .stmt-privacy, body .lookthrough-section .lt-note { background: var(--surface-2); color: var(--muted); }
+body .statement-import .stmt-warn-box, body .statement-import tr.stmt-row-warn td { background: var(--warn-bg); color: var(--text); }
+
+body #weekly-review {
+  --wr-bg: transparent; --wr-card: var(--surface); --wr-text: var(--text); --wr-muted: var(--muted);
+  --wr-border: var(--border); --wr-accent: var(--accent);
+  --wr-ok: var(--positive); --wr-warn: var(--warn); --wr-danger: var(--negative);
+  max-width: none; margin: 0; padding: 18px 20px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+  font-family: var(--font-sans); min-width: 0;
+}
+body #weekly-review h1 { font-size: 19px; letter-spacing: -0.015em; }
+body #weekly-review .wr-card { background: var(--surface-2); border-color: var(--border); box-shadow: none; }
+body #weekly-review .wr-meta, body #weekly-review .wr-small { color: var(--muted); }
+body #weekly-review .wr-pill { background: var(--surface); color: var(--text); border-color: var(--border); }
+body #weekly-review .wr-pill.ok, body #weekly-review .wr-pill.low { background: var(--positive-bg); color: var(--positive); border-color: color-mix(in srgb, var(--positive) 28%, transparent); }
+body #weekly-review .wr-pill.warn, body #weekly-review .wr-pill.high { background: var(--warn-bg); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 28%, transparent); }
+body #weekly-review .wr-pill.missing { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
+body #weekly-review .wr-pill.neutral { background: var(--info-bg); color: var(--info); border-color: color-mix(in srgb, var(--info) 28%, transparent); }
+body #weekly-review .wr-badge.no-action { background: var(--positive-bg); border-color: color-mix(in srgb, var(--positive) 28%, transparent); color: var(--positive); }
+body #weekly-review .wr-badge.review { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 28%, transparent); color: var(--warn); }
+body #weekly-review .wr-badge.rebalance { background: var(--info-bg); border-color: color-mix(in srgb, var(--info) 28%, transparent); color: var(--info); }
+body #weekly-review .wr-badge.setup { background: var(--surface-2); border-color: var(--border); color: var(--text-2); }
+body #weekly-review .wr-bar-track { background: var(--surface-3); }
+body #weekly-review .wr-bar-target { background: var(--text); }
+body #weekly-review .wr-clue { background: var(--surface); border-color: var(--border); }
+body #weekly-review .wr-btn { background: var(--surface); border-color: var(--border); color: var(--text); }
+body #weekly-review .wr-alerts { color: var(--warn); }
+body #weekly-review .wr-trades li, body #weekly-review .wr-checklist li { border-color: var(--border); }
+
+body .rbr#rebalance-rules {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow-sm);
+  min-width: 0; max-width: 100%;
+}
+body .rbr .rbr-card { background: var(--surface-2); }
+body .rbr .rbr-kpi { background: var(--surface); }
+body .rbr .rbr-act.blocked { background: var(--warn-bg); }
+body .rbr .rbr-act { background: var(--surface); }
+
+body .dq-root {
+  --dq-bg: var(--surface); --dq-surface: var(--surface-2);
+  margin: 0; min-width: 0; max-width: 100%;
+}
+body .dq-root .dq-hero, body .dq-root .dq-matrix-row, body .dq-root .dq-stat { background: var(--surface-2); }
+body .dq-root .dq-alert { border-color: var(--border); }
+
+body .statement-import .stmt-btn-row button,
+body .statement-import .stmt-controls select,
+body #weekly-review .wr-btn,
+body .rbr#rebalance-rules input[type="number"],
+body .dq-root .dq-toolbar button { min-height: 44px; }
+body .statement-import textarea { max-width: 100%; }
+
+@media (max-width: 720px) {
+  body .statement-import.card, body .lookthrough-section.card,
+  body #weekly-review, body .rbr#rebalance-rules { padding: 14px; }
+  body .dq-root { padding: 12px; }
+  body #weekly-review h1 { font-size: 17px; }
+  body .rbr#rebalance-rules .rbr-bar-row { min-width: 0; }
+}
+
 /* 首页与文档页专用微调 */
 .section-block { margin-top: 28px; }
 .section-block > .section-title:first-child { margin-top: 0; }
@@ -900,6 +990,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
       <a class="btn ghost" href="forecast.html">打开前瞻预测 →</a>
       <a class="btn ghost" href="#action-guide-section">3 步开始：我现在该做什么 →</a>
       <a class="btn ghost" href="dashboard.html#holdings">我的持仓（本机 / 浏览器私有）→</a>
+      <a class="btn ghost" href="#tools-section">新模块入口（质量 / 复盘 / 导入 / 穿透 / 规则）→</a>
     </div>
   </section>
 
@@ -1212,6 +1303,13 @@ window.__ACTION_GUIDE_DATA__ = {"defaultHorizon":"3-5年","defaultDrawdown":"15-
 })();
 </script>
 
+  
+<section id="tools-section" class="section-block">
+  <h2 class="section-title">新模块入口：数据质量 · 每周复盘 · 对账单导入 · 持仓穿透 · 再平衡规则</h2>
+  <div class="read-guide"><strong>怎么读：</strong>五块新工具都已嵌入静态仪表盘对应 Tab（总览 / 持仓 / 再平衡），也可从下方直接进入；公开页不读取任何本机私有持仓。<span class="conclusion-tag">结论：先看数据质量 → 每周复盘 → 再按规则手动执行</span></div>
+  <div class="feature-grid"><article class="feature-card"><h3>数据质量中心</h3><p>总分 99 · 状态 注意 · 24 个数据集 · ok 164 / warn 2 / error 0 · 告警 2 条（可折叠）。</p><a class="btn" href="dashboard.html#quality-section">打开数据质量中心 →</a></article><article class="feature-card"><h3>本周该不该动 · 每周复盘</h3><p>尚未录入持仓：先录入本机持仓，再按周复盘。公开页使用通用空持仓提示、不读取本机私有持仓；仅当前浏览器、不上传。</p><a class="btn" href="dashboard.html#weekly-review">查看每周复盘 →</a></article><article class="feature-card"><h3>对账单导入</h3><p>支付宝 / 天天基金 / 通用 CSV 粘贴或选文件 → 预览异常行 → 重建净持仓 → 转为持仓记录。静态页纯浏览器解析，只写当前浏览器 localStorage，不上传。</p><a class="btn" href="dashboard.html#statement-import-section">打开对账单导入 →</a></article><article class="feature-card"><h3>持仓穿透 / 重叠度</h3><p>真实前十大持仓：12 只有数据、8 只 N/A（债券/货币/黄金）；过高重叠/相关性提示 15 条 · 数据 as_of 2027-01-01。</p><a class="btn" href="dashboard.html#lookthrough-section">查看持仓穿透 →</a></article><article class="feature-card"><h3>再平衡规则引擎</h3><p>示例 8a：命中规则：买入 5,000.00 元，卖出 0.00 元，换手率 5.00%；回测 带宽策略 CAGR 6.07% vs 买入持有 7.37%。含规则 chips、动作卡、偏离条与新增现金只买不卖试算。</p><a class="btn" href="dashboard.html#rebalance-rules">查看再平衡规则 →</a></article></div>
+</section>
+
 
   <div class="feature-grid">
     <article class="feature-card">
@@ -1245,7 +1343,7 @@ window.__ACTION_GUIDE_DATA__ = {"defaultHorizon":"3-5年","defaultDrawdown":"15-
       <a class="btn ghost" href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">访问 GitHub ↗</a>
     </article>
   </div>
-  <nav class="page-toc" aria-label="本页目录"><span class="page-toc-label">本页目录</span><a href="#action-guide-section">3 步开始</a><a href="#models-section">模型组合</a><a href="#preference-section">偏好与估值</a><a href="#hithink-market-section">指数估值与分红</a><a href="#cycle-section">10 年周期</a><a href="#pool-section">指数基金池</a><a href="#evolution-summary">RSI 摘要</a><a href="#local-run">本地运行</a></nav>
+  <nav class="page-toc" aria-label="本页目录"><span class="page-toc-label">本页目录</span><a href="#action-guide-section">3 步开始</a><a href="#tools-section">新工具入口</a><a href="#models-section">模型组合</a><a href="#preference-section">偏好与估值</a><a href="#hithink-market-section">指数估值与分红</a><a href="#cycle-section">10 年周期</a><a href="#pool-section">指数基金池</a><a href="#evolution-summary">RSI 摘要</a><a href="#local-run">本地运行</a></nav>
 
 
   <div class="stats">
@@ -1443,8 +1541,12 @@ window.__ACTION_GUIDE_DATA__ = {"defaultHorizon":"3-5年","defaultDrawdown":"15-
     <p>本地交互服务与静态站点构建：</p>
     <pre><code>python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --host 127.0.0.1 --port 8765
 python3 scripts/build_pages.py --out site_dist
-python3 -m unittest discover -s tests -v</code></pre>
-    <p>真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来。</p>
+python3 -m unittest discover -s tests -v
+python3 scripts/run_refresh_jobs.py --group quick --json
+python3 -m fund_portfolio.data_quality --write --fail-on error
+python3 -m fund_portfolio.lookthrough refresh
+python3 -m fund_portfolio.rebalance_rules --demo</code></pre>
+    <p>隐私边界：个人持仓只保存在本机私有文件或当前浏览器 localStorage，不上传、不进入仓库或静态页。真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来。</p>
   </div>
 </main>
 
