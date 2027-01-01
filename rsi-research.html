@@ -3,440 +3,1021 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="RSI（Recursive Self-Improvement）基金投资系统调研、六条设计原则、落地架构与 evolution_demo 真实运行结果（决策账本、证据门控、版本、夏普与适应度）；RSI 不是技术指标。">
 <title>自我进化（RSI）基金投资系统调研 · fund-investment</title>
-<style>
-:root {
-  --bg: #f4f6fb; --surface: #ffffff; --surface-2: #f8fafc; --border: #e2e8f0;
-  --text: #0f172a; --muted: #64748b; --accent: #4f46e5; --accent-2: #0d9488;
-  --warn-bg: rgba(217,119,6,.12); --warn: #b45309;
-  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 10px 28px rgba(15,23,42,.06);
+<style>:root {
+
+  color-scheme: light;
+  --bg: #f1f4f6;
+  --bg-elev: #e7eef1;
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --surface-3: #eaf0f3;
+  --border: #d9e2e8;
+  --border-strong: #bfcbd5;
+  --text: #0c1b29;
+  --text-2: #2f4559;
+  --muted: #5c6f80;
+  --accent: #0d6e68;
+  --accent-strong: #095550;
+  --accent-contrast: #ffffff;
+  --accent-soft: rgba(13, 110, 104, 0.11);
+  --accent-soft-2: rgba(13, 110, 104, 0.06);
+  --navy: #14324d;
+  --positive: #117a4b;
+  --positive-bg: rgba(17, 122, 75, 0.11);
+  --negative: #c0382b;
+  --negative-bg: rgba(192, 56, 43, 0.10);
+  --warn: #94570a;
+  --warn-bg: rgba(148, 87, 10, 0.11);
+  --info: #1c5fa8;
+  --info-bg: rgba(28, 95, 168, 0.10);
+  --grid: #dfe6ec;
+  --shadow-sm: 0 1px 2px rgba(12, 27, 41, 0.05);
+  --shadow: 0 1px 2px rgba(12, 27, 41, 0.04), 0 14px 34px -18px rgba(12, 27, 41, 0.24);
+  --shadow-lg: 0 28px 64px -28px rgba(12, 27, 41, 0.32);
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --maxw: 1280px;
+  --header-h: 62px;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+}
+:root[data-theme="dark"] {
+
+  color-scheme: dark;
+  --bg: #08111a;
+  --bg-elev: #0d1823;
+  --surface: #101d29;
+  --surface-2: #0c1721;
+  --surface-3: #172836;
+  --border: #223546;
+  --border-strong: #334b61;
+  --text: #e8f0f6;
+  --text-2: #b6c7d5;
+  --muted: #8ea2b5;
+  --accent: #55c2b7;
+  --accent-strong: #7ad8ce;
+  --accent-contrast: #051619;
+  --accent-soft: rgba(85, 194, 183, 0.14);
+  --accent-soft-2: rgba(85, 194, 183, 0.07);
+  --navy: #9cc3e8;
+  --positive: #56d38c;
+  --positive-bg: rgba(86, 211, 140, 0.13);
+  --negative: #f47b71;
+  --negative-bg: rgba(244, 123, 113, 0.13);
+  --warn: #f0b356;
+  --warn-bg: rgba(240, 179, 86, 0.13);
+  --info: #7db8f5;
+  --info-bg: rgba(125, 184, 245, 0.13);
+  --grid: #1d2e3f;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 42px -22px rgba(0, 0, 0, 0.75);
+  --shadow-lg: 0 32px 72px -30px rgba(0, 0, 0, 0.85);
+
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #080e1a; --surface: #101a2e; --surface-2: #0d1627; --border: #1f2d47;
-    --text: #e6edf7; --muted: #94a3b8; --accent: #818cf8; --accent-2: #2dd4bf;
-    --warn-bg: rgba(251,191,36,.12); --warn: #fbbf24;
-    --shadow: 0 1px 2px rgba(0,0,0,.25), 0 12px 30px rgba(0,0,0,.28);
+  :root:not([data-theme="light"]) {
+
+  color-scheme: dark;
+  --bg: #08111a;
+  --bg-elev: #0d1823;
+  --surface: #101d29;
+  --surface-2: #0c1721;
+  --surface-3: #172836;
+  --border: #223546;
+  --border-strong: #334b61;
+  --text: #e8f0f6;
+  --text-2: #b6c7d5;
+  --muted: #8ea2b5;
+  --accent: #55c2b7;
+  --accent-strong: #7ad8ce;
+  --accent-contrast: #051619;
+  --accent-soft: rgba(85, 194, 183, 0.14);
+  --accent-soft-2: rgba(85, 194, 183, 0.07);
+  --navy: #9cc3e8;
+  --positive: #56d38c;
+  --positive-bg: rgba(86, 211, 140, 0.13);
+  --negative: #f47b71;
+  --negative-bg: rgba(244, 123, 113, 0.13);
+  --warn: #f0b356;
+  --warn-bg: rgba(240, 179, 86, 0.13);
+  --info: #7db8f5;
+  --info-bg: rgba(125, 184, 245, 0.13);
+  --grid: #1d2e3f;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 42px -22px rgba(0, 0, 0, 0.75);
+  --shadow-lg: 0 32px 72px -30px rgba(0, 0, 0, 0.85);
+
   }
 }
-* { box-sizing: border-box; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html:not([data-reduced-motion="true"]) { scroll-behavior: smooth; }
 body {
-  margin: 0; color: var(--text);
-  background: radial-gradient(1100px 500px at 8% -10%, rgba(99,102,241,.10), transparent 60%), var(--bg);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  line-height: 1.7; font-size: 15px;
+  margin: 0;
+  background:
+    radial-gradient(1100px 520px at 88% -12%, var(--accent-soft-2), transparent 62%),
+    radial-gradient(900px 480px at 0% 0%, var(--accent-soft-2), transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
+::selection { background: var(--accent-soft); color: var(--text); }
 a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-.site-nav {
-  max-width: 1180px; margin: 0 auto; padding: 14px 20px 0;
-  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
-  font-size: 13px;
+a:hover { text-decoration: underline; text-underline-offset: 2px; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
-.site-nav .brand { font-weight: 700; color: var(--text); margin-right: 8px; }
-.site-nav a { padding: 5px 10px; border-radius: 999px; color: var(--muted); }
-.site-nav a.active, .site-nav a:hover { background: var(--surface); color: var(--text); text-decoration: none; box-shadow: var(--shadow); }
-.site-wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 56px; }
-.site-hero { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 28px; box-shadow: var(--shadow); }
-.site-hero h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -.02em; }
-.site-hero p { margin: 6px 0; color: var(--muted); }
+h1, h2, h3, h4 { margin: 0; letter-spacing: -0.015em; color: var(--text); }
+p { margin: 0 0 0.7em; }
+p:last-child { margin-bottom: 0; }
+code, pre, kbd, samp { font-family: var(--font-mono); }
+code { font-size: 0.88em; color: var(--text-2); background: var(--surface-3); border-radius: 5px; padding: 1px 5px; }
+pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.6; }
+pre code { background: transparent; padding: 0; color: inherit; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
+.muted { color: var(--muted); }
+.small { font-size: 11.5px; }
+.num, .tabular { font-variant-numeric: tabular-nums; }
+.pos { color: var(--positive); }
+.neg { color: var(--negative); }
+.hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.skip-link {
+  position: fixed; left: 12px; top: 12px; z-index: 200; transform: translateY(-160%);
+  background: var(--accent); color: var(--accent-contrast); padding: 8px 12px; border-radius: 8px;
+  font-weight: 600; transition: transform 0.18s var(--ease);
+}
+.skip-link:focus { transform: translateY(0); }
+
+/* 站点页头 */
+.site-header {
+  position: sticky; top: 0; z-index: 80;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: saturate(150%) blur(14px);
+  backdrop-filter: saturate(150%) blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.site-header-inner {
+  max-width: var(--maxw); margin: 0 auto; padding: 8px 20px;
+  min-height: var(--header-h);
+  display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap;
+}
+.site-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; flex: none; }
+.site-brand:hover { text-decoration: none; }
+.brand-mark {
+  width: 36px; height: 36px; border-radius: 11px; flex: none;
+  display: grid; place-items: center;
+  background: linear-gradient(145deg, var(--accent), var(--navy));
+  color: #fff; box-shadow: 0 8px 18px -10px rgba(13, 110, 104, 0.8);
+}
+[data-theme="dark"] .brand-mark { color: #04191b; }
+.brand-mark svg { width: 20px; height: 20px; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+.brand-text strong { font-size: 14px; letter-spacing: -0.01em; }
+.brand-text small { color: var(--muted); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+.site-nav {
+  display: flex; align-items: center; gap: 2px; flex: 1 1 auto; min-width: 0;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.site-nav::-webkit-scrollbar { display: none; }
+.site-nav a {
+  flex: none; display: inline-flex; align-items: center; min-height: 36px;
+  padding: 6px 11px; border-radius: 999px; color: var(--muted);
+  font-size: 13px; font-weight: 500; white-space: nowrap; text-decoration: none;
+  transition: background 0.16s var(--ease), color 0.16s var(--ease);
+}
+.site-nav a:hover { color: var(--text); background: var(--surface-2); text-decoration: none; }
+.site-nav a.active { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+.site-actions { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-left: auto; }
+.site-github {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 6px 11px;
+  border-radius: 999px; color: var(--muted); font-size: 12.5px; font-weight: 500;
+  border: 1px solid transparent;
+}
+.site-github:hover { color: var(--text); background: var(--surface-2); text-decoration: none; }
+.theme-toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 38px; min-height: 36px; padding: 6px 10px; flex: none;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text-2);
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease);
+}
+.theme-toggle:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-2); }
+.theme-toggle svg { width: 16px; height: 16px; }
+.theme-toggle .icon-sun { display: none; }
+[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
+  :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
+}
+.theme-toggle-label { display: none; }
+
+.site-wrap, .wrap { max-width: var(--maxw); margin: 0 auto; padding: 22px 20px 64px; }
+.site-footer {
+  max-width: var(--maxw); margin: 0 auto; padding: 0 20px 36px;
+  color: var(--muted); font-size: 11.5px; line-height: 1.7;
+}
+.site-footer-inner {
+  border-top: 1px solid var(--border); padding-top: 16px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
+}
+.site-footer a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+
+/* 卡片 / 区块 */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 18px 20px;
+  min-width: 0;
+}
+.card:hover { box-shadow: var(--shadow); }
+.site-hero {
+  position: relative; overflow: hidden;
+  background:
+    radial-gradient(760px 300px at 92% -30%, var(--accent-soft), transparent 65%),
+    var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 30px 30px 26px;
+}
+.site-hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px), linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 44px 44px; opacity: 0.16;
+  -webkit-mask-image: linear-gradient(110deg, transparent 45%, #000 100%);
+  mask-image: linear-gradient(110deg, transparent 45%, #000 100%);
+}
+.site-hero > * { position: relative; z-index: 1; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--accent); font-size: 11.5px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px;
+}
+.eyebrow::before { content: ""; width: 18px; height: 2px; border-radius: 2px; background: var(--accent); }
+.site-hero h1 { font-size: clamp(24px, 3.4vw, 34px); line-height: 1.22; letter-spacing: -0.025em; margin-bottom: 10px; }
+.site-hero p { color: var(--muted); font-size: 14px; max-width: 78ch; }
+.section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; margin-bottom: 14px; }
+.section-head h2 { display: flex; align-items: center; gap: 9px; font-size: 17px; line-height: 1.3; }
+.section-head h2::before { content: ""; width: 3px; height: 1.05em; border-radius: 3px; background: var(--accent); flex: none; }
+.section-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.section-title { margin: 30px 0 12px; font-size: 19px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+.section-title::before { content: ""; width: 4px; height: 1em; border-radius: 3px; background: var(--accent); flex: none; }
+.doc-footer { color: var(--muted); font-size: 11.5px; line-height: 1.7; margin-top: 10px; }
+.subsection-title { margin: 20px 0 9px; font-size: 14.5px; letter-spacing: -0.01em; }
+.muted.small, .small.muted { font-size: 11.5px; }
+
+/* 按钮 / 徽章 / 提示 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 38px; border-radius: 10px; padding: 8px 14px;
+  border: 1px solid transparent; background: var(--accent); color: var(--accent-contrast);
+  font: inherit; font-size: 13px; font-weight: 650; line-height: 1.25; white-space: nowrap;
+  text-decoration: none; cursor: pointer;
+  box-shadow: 0 8px 18px -12px rgba(13, 110, 104, 0.9);
+  transition: transform 0.14s var(--ease), filter 0.14s var(--ease), background 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+.btn:hover { text-decoration: none; filter: brightness(1.06); transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+.btn.ghost, .btn.secondary {
+  background: var(--surface-2); color: var(--text); border-color: var(--border);
+  box-shadow: none;
+}
+.btn.ghost:hover, .btn.secondary:hover { border-color: var(--accent); color: var(--accent); filter: none; }
 .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-.badge { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--muted); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 18px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); }
-.card h2, .card h3 { margin-top: 0; }
-.card p { color: var(--muted); font-size: 13px; margin: 6px 0 12px; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 18px 0; }
-.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
-.stat span { color: var(--muted); font-size: 12px; display: block; }
-.stat strong { font-size: 20px; font-variant-numeric: tabular-nums; }
-.btn { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #fff; border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600; }
-.btn:hover { text-decoration: none; filter: brightness(1.05); }
-.btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 4px; }
-.hero-actions .btn { padding: 10px 16px; font-size: 14px; }
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; background: var(--surface); }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+  padding: 4px 11px; font-size: 11.5px; color: var(--muted); line-height: 1.5;
+}
+.note {
+  border-radius: 12px; padding: 11px 14px; margin: 14px 0;
+  background: var(--warn-bg); color: var(--warn);
+  border: 1px solid color-mix(in srgb, var(--warn) 24%, transparent);
+  font-size: 12.5px; line-height: 1.68;
+}
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 4px; }
+.hero-actions .btn { min-height: 42px; padding: 10px 16px; font-size: 13.5px; }
+
+/* 指标卡 */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 12px; margin: 16px 0; }
+.stat {
+  position: relative; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; box-shadow: var(--shadow-sm); min-width: 0;
+}
+.stat::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: linear-gradient(to bottom, var(--accent), transparent);
+  opacity: 0.55;
+}
+.stat span { color: var(--muted); font-size: 11.5px; display: block; line-height: 1.45; }
+.stat strong { display: block; margin-top: 2px; font-size: clamp(17px, 2vw, 21px); line-height: 1.3; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+
+/* 表格 */
+.table-wrap {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border); border-radius: 12px; margin-top: 10px;
+  background: var(--surface); box-shadow: var(--shadow-sm);
+  max-width: 100%;
+}
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
-th { background: var(--surface-2); color: var(--muted); font-weight: 600; white-space: nowrap; }
+th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--surface-2); color: var(--muted);
+  font-weight: 650; font-size: 11.5px; white-space: nowrap;
+}
+tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+tbody tr:hover td { background: var(--accent-soft-2); }
 tr:last-child td { border-bottom: none; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.section-title { margin: 26px 0 8px; font-size: 18px; }
-.note { border-radius: 12px; padding: 12px 16px; background: var(--warn-bg); color: var(--warn); font-size: 13px; margin: 16px 0; }
+
+/* 文档页 */
 .doc {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-  padding: 28px 34px; box-shadow: var(--shadow);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 30px 36px; box-shadow: var(--shadow);
 }
-.doc h1 { font-size: 28px; margin: 0 0 14px; }
-.doc h2 { font-size: 22px; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
-.doc h3 { font-size: 17px; margin: 22px 0 8px; }
-.doc p { margin: 9px 0; }
-.doc ul, .doc ol { padding-left: 22px; }
+.doc h1 { font-size: clamp(24px, 3vw, 31px); line-height: 1.25; margin: 0 0 16px; }
+.doc h2 { font-size: 21px; margin: 32px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); scroll-margin-top: 84px; }
+.doc h3 { font-size: 16.5px; margin: 24px 0 9px; scroll-margin-top: 84px; }
+.doc h4 { font-size: 14.5px; margin: 18px 0 7px; }
+.doc p { margin: 10px 0; color: var(--text-2); }
+.doc ul, .doc ol { padding-left: 22px; margin: 10px 0; color: var(--text-2); }
 .doc li { margin: 5px 0; }
-.doc code { background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; font-size: 13px; }
-.doc pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
-.doc pre code { border: none; padding: 0; background: transparent; }
-.doc blockquote { margin: 12px 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--surface-2); color: var(--muted); border-radius: 0 8px 8px 0; }
-.doc table { margin: 12px 0; border: 1px solid var(--border); border-radius: 10px; }
+.doc li > p { margin: 4px 0; }
+.doc strong { color: var(--text); }
 .doc a { word-break: break-word; }
-.doc-footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
-.hithink-section .hithink-table { min-width: 760px; }
-.hithink-section .sina-link { font-weight: 600; white-space: nowrap; }
+.doc blockquote {
+  margin: 14px 0; padding: 10px 16px; border-left: 3px solid var(--accent);
+  background: var(--surface-2); color: var(--muted); border-radius: 0 10px 10px 0;
+}
+.doc table { margin: 12px 0; }
+.doc .table-wrap { margin: 14px 0; }
+.doc img { max-width: 100%; height: auto; }
+
+/* 前瞻页 tab / TOC */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+.tabs a {
+  display: inline-flex; align-items: center; min-height: 34px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+  padding: 5px 13px; color: var(--text-2); text-decoration: none; font-size: 12.5px; font-weight: 600;
+}
+.tabs a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.page-toc {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px;
+  padding: 10px 12px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: var(--shadow-sm);
+}
+.page-toc a {
+  display: inline-flex; align-items: center; min-height: 30px; padding: 4px 10px;
+  border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap;
+}
+.page-toc a:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+.page-toc-label { color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; align-self: center; padding: 0 4px; }
+
+/* 指数估值与分红 / 红利基金 / 周期区块 */
+.hithink-section, .dividend-fund-section, #cycle-section, #forecast-section, #screening-section, #evolution-section, #preference-section { scroll-margin-top: 84px; }
+.hithink-section .hithink-table, .dividend-fund-section table, #cycle-section table { min-width: 680px; }
+.hithink-section .sina-link {
+  display: inline-flex; align-items: center; gap: 3px; font-weight: 650; white-space: nowrap;
+  color: var(--accent); border-bottom: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.hithink-section .sina-link:hover { text-decoration: none; border-bottom-style: solid; }
 .hithink-section .hithink-table td.wrap { white-space: normal; min-width: 170px; font-size: 11.5px; color: var(--muted); }
 .hithink-note { line-height: 1.65; }
 .hithink-details { margin-top: 12px; }
 .hithink-details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
-.hithink-disclaimer { white-space: normal; line-height: 1.6; }
+.hithink-disclaimer { white-space: normal; line-height: 1.65; margin: 8px 0 0; }
+.valuation-state {
+  display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px;
+  font-size: 11.5px; font-weight: 650; line-height: 1.55; white-space: nowrap;
+  background: var(--surface-3); color: var(--text-2);
+}
+.valuation-state[data-state="高估"] { background: var(--negative-bg); color: var(--negative); }
+.valuation-state[data-state="低估"] { background: var(--positive-bg); color: var(--positive); }
+.valuation-state[data-state="中性"] { background: var(--info-bg); color: var(--info); }
+.valuation-state[data-state="待数据"], .valuation-state[data-state="pending_data"],
+.valuation-state[data-state="not_applicable"] { background: var(--surface-3); color: var(--muted); }
 .dividend-fund-section .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
-.dividend-fund-section .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.dividend-fund-section .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; box-shadow: none; }
 .dividend-fund-section .stat span { display: block; color: var(--muted); font-size: 11.5px; }
 .dividend-fund-section .stat strong { font-size: 16px; font-variant-numeric: tabular-nums; }
-.dividend-fund-section .grid-two { display: grid; grid-template-columns: 1fr 1.18fr; gap: 16px; }
-.dividend-fund-section .subsection-title { margin: 16px 0 8px; font-size: 15px; }
-@media (max-width: 640px) {
-  .site-hero { padding: 20px; }
-  .site-hero h1 { font-size: 22px; }
-  .doc { padding: 20px 16px; }
-  .site-wrap { padding: 16px 12px 40px; }
+.dividend-fund-section .grid-two { display: grid; grid-template-columns: 1fr 1.18fr; gap: 18px; margin-top: 14px; }
+.dividend-fund-section .subsection-title { margin: 16px 0 8px; font-size: 14.5px; }
+.dividend-fund-section .card, .dividend-fund-section .stat { background: var(--surface); }
+
+/* 首页模块 */
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 20px; }
+.feature-card {
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px 18px 16px; box-shadow: var(--shadow-sm); min-width: 0;
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+.feature-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--border-strong); }
+.feature-card h3 { font-size: 15px; display: flex; align-items: center; gap: 9px; }
+.feature-icon {
+  width: 32px; height: 32px; border-radius: 10px; flex: none; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent);
+}
+.feature-icon svg { width: 18px; height: 18px; }
+.feature-card p { color: var(--muted); font-size: 12.5px; margin: 0; flex: 1; line-height: 1.65; }
+.feature-card .btn { align-self: flex-start; margin-top: 2px; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.mini-range-svg { display: block; width: 100%; height: auto; }
+
+@media (max-width: 900px) {
+  .two-col { grid-template-columns: 1fr; }
+  .dividend-fund-section .grid-two { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .site-header-inner { padding: 8px 12px; gap: 6px 10px; }
+  .site-brand { flex: 1 1 auto; }
+  .brand-text small { display: none; }
+  .site-nav { order: 3; width: 100%; flex: 1 0 100%; padding-bottom: 2px; }
+  .site-nav a { min-height: 40px; padding: 6px 10px; font-size: 12.5px; }
+  .site-github { display: none; }
+  .theme-toggle { min-height: 40px; }
+  .site-wrap, .wrap { padding: 14px 12px 44px; }
+  .site-footer { padding: 0 12px 28px; }
+  .site-hero { padding: 20px 16px 18px; border-radius: var(--radius); }
+  .site-hero p { font-size: 13px; }
+  .card { padding: 15px 14px; border-radius: var(--radius); }
+  .doc { padding: 20px 16px; border-radius: var(--radius); }
+  .section-title { font-size: 17px; margin-top: 24px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat { padding: 12px 12px 12px 14px; }
+  .hero-actions .btn { flex: 1 1 auto; }
+  .tabs a { min-height: 40px; }
+  .page-toc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .page-toc::-webkit-scrollbar { display: none; }
+  .page-toc a { flex: none; }
+  .table-wrap { border-radius: 10px; }
+  table { font-size: 12px; }
+  th, td { padding: 8px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+<script>(function(){try{var t=localStorage.getItem("fund-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<style>
+/* 通用补充 */
+.page-toc-label { flex: none; white-space: nowrap; }
+.disclaimer { color: var(--muted); font-size: 11.5px; line-height: 1.75; margin: 14px 0 0; }
+.inline-note { border-radius: 12px; padding: 10px 14px; margin: 12px 0; background: var(--info-bg); color: var(--info); border: 1px solid color-mix(in srgb, var(--info) 24%, transparent); font-size: 12.5px; line-height: 1.68; }
+.chart-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow-sm); margin: 12px 0; min-width: 0; }
+.chart-panel h3, .chart-panel h4 { font-size: 14px; margin: 0 0 4px; }
+.chart-panel .chart-sub { color: var(--muted); font-size: 11.5px; margin: 0 0 12px; line-height: 1.6; }
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 12px 0; }
+.chart-block { min-width: 0; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; color: var(--muted); font-size: 11px; margin: 8px 0 0; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; flex: none; }
+.swatch { background: var(--accent); }
+.swatch.pos { background: var(--positive); }
+.swatch.neg { background: var(--negative); }
+.swatch.info { background: var(--info); }
+.swatch.warn { background: var(--warn); }
+.swatch.alt { background: var(--info); opacity: .62; }
+.grid-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); gap: 18px; align-items: start; }
+.grid-two > * { min-width: 0; }
+.subsection { margin-top: 18px; scroll-margin-top: 84px; }
+.section-anchor { scroll-margin-top: 84px; }
+.dot-sep { color: var(--border-strong); margin: 0 4px; }
+.text-warn { color: var(--warn); }
+.text-pos { color: var(--positive); }
+.text-neg { color: var(--negative); }
+.text-info { color: var(--info); }
+
+/* 概率条 / 区间条 / 柱状图 */
+.prob-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 56px; align-items: center; gap: 10px; margin: 7px 0; font-size: 12px; }
+.prob-label { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+.prob-track { position: relative; height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; min-width: 60px; }
+.prob-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--info)); }
+.prob-fill.pos { background: linear-gradient(90deg, var(--positive), var(--accent)); }
+.prob-fill.neg { background: linear-gradient(90deg, var(--negative), var(--warn)); }
+.prob-fill.warn { background: linear-gradient(90deg, var(--warn), var(--negative)); }
+.prob-fill.info { background: linear-gradient(90deg, var(--info), var(--accent)); }
+.prob-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; font-size: 11.5px; white-space: nowrap; }
+
+.range-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 108px; gap: 10px; align-items: center; margin: 7px 0; font-size: 11.5px; }
+.range-track { position: relative; height: 10px; border-radius: 999px; background: var(--surface-3); min-width: 70px; }
+.range-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, var(--accent-soft), var(--accent)); opacity: .92; }
+.range-marker { position: absolute; top: -3px; width: 3px; height: 16px; border-radius: 2px; background: var(--text); transform: translateX(-50%); box-shadow: 0 0 0 2px var(--surface); }
+.range-zero { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--border-strong); }
+.range-values { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; }
+
+.bar-chart { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+.bar-item { display: grid; grid-template-columns: minmax(118px, 160px) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 12px; }
+.bar-name { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.bar-name small { display: block; color: var(--muted); font-weight: 400; font-size: 10.5px; }
+.bar-pair { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bar-track { height: 7px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; background: var(--accent); max-width: 100%; }
+.bar-fill.pos { background: linear-gradient(90deg, var(--positive), var(--accent)); }
+.bar-fill.neg { background: linear-gradient(90deg, var(--negative), var(--warn)); }
+.bar-fill.alt { background: var(--info); opacity: .72; }
+.bar-fill.warn { background: var(--warn); }
+.bar-values { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--text-2); white-space: nowrap; }
+
+/* 模型卡片 */
+.model-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 14px 0 18px; }
+.model-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 16px 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; min-width: 0; transition: box-shadow .18s var(--ease), border-color .18s var(--ease); }
+.model-card:hover { box-shadow: var(--shadow); border-color: var(--border-strong); }
+.model-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.model-id { font-size: 11.5px; font-weight: 750; color: var(--accent); letter-spacing: .06em; }
+.model-name { font-size: 15px; font-weight: 650; line-height: 1.35; margin-top: 2px; }
+.model-meta { color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+.model-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 650; white-space: nowrap; flex: none; }
+.model-badge.warn { background: var(--warn-bg); color: var(--warn); }
+.model-badge.info { background: var(--info-bg); color: var(--info); }
+.model-badge.neutral { background: var(--surface-3); color: var(--text-2); }
+.model-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.model-kpi { background: var(--surface-2); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.model-kpi span { display: block; color: var(--muted); font-size: 10.5px; line-height: 1.4; }
+.model-kpi strong { display: block; font-size: 16px; line-height: 1.3; font-variant-numeric: tabular-nums; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.model-kpi small { display: block; color: var(--muted); font-size: 10.5px; line-height: 1.4; }
+.model-summary { color: var(--muted); font-size: 11.5px; line-height: 1.62; margin: 0; }
+.model-backtest { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--muted); }
+.model-backtest span { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; }
+.model-backtest strong { color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* 估值 / 情景卡片 */
+.valuation-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 12px 0 16px; }
+.valuation-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow-sm); min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.valuation-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.valuation-card-head strong { font-size: 13px; line-height: 1.35; }
+.valuation-card-head small { display: block; color: var(--muted); font-size: 10.5px; margin-top: 2px; }
+.valuation-card .valuation-meta { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.percentile-bar { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--positive-bg), var(--surface-3), var(--negative-bg)); overflow: hidden; }
+.percentile-bar .p-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
+.percentile-bar .p-fill.高估 { background: var(--negative); opacity: .8; }
+.percentile-bar .p-fill.低估 { background: var(--positive); opacity: .85; }
+.percentile-bar .p-fill.中性 { background: var(--info); opacity: .8; }
+.percentile-bar .p-fill.pending { background: var(--border-strong); opacity: .6; }
+.percentile-bar .p-mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--border-strong); opacity: .65; }
+
+.scenario-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0 16px; }
+.scenario-card { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow-sm); min-width: 0; }
+.scenario-card.bull { border-top-color: var(--positive); }
+.scenario-card.base { border-top-color: var(--info); }
+.scenario-card.bear { border-top-color: var(--negative); }
+.scenario-card h4 { font-size: 13px; margin: 0 0 2px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.scenario-card .scenario-sub { color: var(--muted); font-size: 10.5px; margin: 0 0 8px; }
+.scenario-card .scenario-main { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.2; }
+.scenario-card .scenario-main small { font-size: 11px; color: var(--muted); font-weight: 500; }
+.scenario-rows { margin-top: 9px; border-top: 1px dashed var(--border); padding-top: 7px; display: flex; flex-direction: column; gap: 4px; }
+.scenario-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.scenario-row strong { color: var(--text-2); font-variant-numeric: tabular-nums; font-weight: 650; }
+
+.mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.mode-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow-sm); min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.mode-card.base { border-left: 3px solid var(--info); }
+.mode-card.mean_reversion { border-left: 3px solid var(--warn); }
+.mode-card.undervalued { border-left: 3px solid var(--positive); }
+.mode-card h4 { font-size: 12.5px; line-height: 1.4; margin: 0; }
+.mode-card .mode-model { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding-top: 6px; border-top: 1px dashed var(--border); font-size: 11.5px; }
+.mode-card .mode-model:first-of-type { border-top: 0; padding-top: 0; }
+.mode-card .mode-model strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 预测页顶部与目录 */
+.forecast-hero .hero-title-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.forecast-hero h1 { font-size: clamp(25px, 3.6vw, 36px); }
+.forecast-hero .hero-sub { color: var(--muted); font-size: 13px; max-width: 84ch; margin: 6px 0 0; }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.hero-meta .badge strong { color: var(--text-2); font-weight: 650; }
+
+/* 目标规划计算器 */
+.planner-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow-sm); }
+.planner-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field span, .field label { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+.field input, .field select {
+  width: 100%; min-height: 38px; border: 1px solid var(--border); border-radius: 9px;
+  background: var(--surface-2); color: var(--text); padding: 7px 10px; font: inherit; font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.field input:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.planner-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.planner-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 14px; }
+.planner-result { background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; }
+.planner-result span { display: block; color: var(--muted); font-size: 11px; }
+.planner-result strong { display: block; font-size: 17px; font-variant-numeric: tabular-nums; line-height: 1.35; overflow-wrap: anywhere; }
+.planner-result small { display: block; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
+.planner-note { color: var(--muted); font-size: 11.5px; line-height: 1.65; margin: 12px 0 0; }
+
+/* 风险清单 / 方法 */
+.method-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+.method-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.method-item span { display: block; color: var(--muted); font-size: 11px; }
+.method-item strong { display: block; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.risk-list { margin: 10px 0 0; padding-left: 20px; color: var(--text-2); font-size: 12.5px; line-height: 1.72; }
+.risk-list li { margin: 5px 0; }
+.risk-list li::marker { color: var(--warn); }
+
+/* 调研报告页 */
+.report-layout { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 22px; align-items: start; }
+.report-sidebar { position: sticky; top: 82px; max-height: calc(100vh - 104px); overflow: auto; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.report-toc-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 12px; box-shadow: var(--shadow-sm); font-size: 12px; min-width: 0; max-width: 100%; }
+.report-toc-title { color: var(--muted); font-size: 10.5px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; padding: 0 4px; }
+.report-toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.report-toc-list a { display: block; padding: 5px 8px; border-radius: 7px; color: var(--text-2); font-size: 12px; line-height: 1.45; text-decoration: none; }
+.report-toc-list a:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+.report-toc-list .toc-sub a { padding-left: 17px; color: var(--muted); font-size: 11.5px; }
+.report-toc-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.report-toc-links a { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); font-size: 11px; text-decoration: none; }
+.report-toc-links a:hover { color: var(--accent); border-color: var(--accent); }
+.report-main { min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.report-article { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 30px 36px; box-shadow: var(--shadow); min-width: 0; }
+.report-article > :first-child { margin-top: 0; }
+.report-article h1 { font-size: clamp(23px, 2.9vw, 30px); line-height: 1.28; margin: 0 0 12px; letter-spacing: -.022em; }
+.report-article h2 { font-size: 20px; margin: 30px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); scroll-margin-top: 84px; }
+.report-article h3 { font-size: 16px; margin: 22px 0 8px; scroll-margin-top: 84px; }
+.report-article h4 { font-size: 14px; margin: 18px 0 6px; }
+.report-article p { color: var(--text-2); line-height: 1.75; }
+.report-article ul, .report-article ol { color: var(--text-2); padding-left: 22px; line-height: 1.75; }
+.report-article li { margin: 5px 0; }
+.report-article li > ul, .report-article li > ol { margin: 4px 0; }
+.report-article li > p { margin: 4px 0; }
+.report-article strong { color: var(--text); }
+.report-article blockquote { margin: 14px 0; padding: 10px 16px; border-left: 3px solid var(--accent); background: var(--surface-2); color: var(--text-2); border-radius: 0 10px 10px 0; }
+.report-article blockquote p { margin: 0; }
+.report-article code { word-break: break-word; overflow-wrap: anywhere; }
+.report-article p, .report-article li, .report-article td, .report-article th, .report-article blockquote { overflow-wrap: anywhere; }
+.report-article li a, .report-article p a { word-break: break-all; }
+.report-article pre { margin: 12px 0; }
+.report-article hr { margin: 22px 0; }
+.report-article .table-wrap { margin: 14px 0; }
+.report-article a { word-break: break-word; }
+.report-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.report-meta .badge { background: var(--surface-2); }
+.report-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0 4px; }
+.report-highlight { background: linear-gradient(120deg, var(--accent-soft-2), transparent 75%), var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border)); border-left: 3px solid var(--accent); border-radius: 12px; padding: 13px 16px; margin: 14px 0; color: var(--text-2); font-size: 13px; line-height: 1.72; }
+.report-highlight strong { color: var(--text); }
+.report-callout { border-radius: 12px; padding: 11px 14px; margin: 14px 0; font-size: 12.5px; line-height: 1.7; border: 1px solid transparent; }
+.report-callout.info { background: var(--info-bg); color: var(--info); border-color: color-mix(in srgb, var(--info) 24%, transparent); }
+.report-callout.warn { background: var(--warn-bg); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 24%, transparent); }
+.report-callout.pos { background: var(--positive-bg); color: var(--positive); border-color: color-mix(in srgb, var(--positive) 24%, transparent); }
+.report-section-label { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+.report-section-label::before { content: ""; width: 16px; height: 2px; border-radius: 2px; background: var(--accent); }
+.report-divider { border: 0; border-top: 1px dashed var(--border); margin: 26px 0; }
+.quote-link { color: var(--muted); font-size: 11.5px; }
+.citation-list { color: var(--muted); font-size: 11.5px; line-height: 1.75; }
+.kpi-inline { display: inline-flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; }
+
+/* 图表优先：折叠说明 details */
+details.fold {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px 14px; margin: 12px 0; box-shadow: var(--shadow-sm); min-width: 0;
+}
+details.fold > summary {
+  cursor: pointer; font-weight: 650; font-size: 12.5px; color: var(--text-2);
+  list-style: none; display: flex; align-items: center; gap: 8px; min-height: 28px; line-height: 1.5;
+}
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before {
+  content: "▸"; color: var(--accent); font-size: 12px; flex: none;
+  transition: transform 0.16s var(--ease);
+}
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold[open] > summary { margin-bottom: 10px; border-bottom: 1px dashed var(--border); padding-bottom: 8px; }
+details.fold > summary .fold-hint { color: var(--muted); font-weight: 400; font-size: 10.5px; margin-left: auto; white-space: nowrap; }
+details.fold .fold-body { min-width: 0; }
+details.fold.hero-details { background: var(--surface); }
+details.fold > .card { border: 0; box-shadow: none; padding: 0; background: transparent; }
+details.fold > .card:hover { box-shadow: none; }
+
+/* 迷你 KPI 图 */
+.stat .spark { display: flex; align-items: flex-end; gap: 2px; height: 16px; margin-top: 6px; opacity: .85; }
+.stat .spark i { display: block; width: 5px; border-radius: 2px 2px 0 0; background: var(--accent); opacity: .65; }
+.stat .spark i:nth-child(2n) { opacity: .9; }
+.stat .spark i:nth-child(3n) { background: var(--info); }
+
+/* 模型配置堆叠条形图 */
+.alloc-block { display: flex; flex-direction: column; gap: 4px; }
+.alloc-bar { display: flex; height: 11px; border-radius: 999px; overflow: hidden; background: var(--surface-3); gap: 1px; }
+.alloc-seg { display: block; height: 100%; min-width: 2px; }
+.alloc-seg.c0 { background: var(--accent); }
+.alloc-seg.c1 { background: var(--info); }
+.alloc-seg.c2 { background: var(--warn); }
+.alloc-seg.c3 { background: #7c5cff; }
+.alloc-seg.c4 { background: var(--negative); }
+.alloc-seg.c5 { background: var(--muted); }
+.alloc-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+.alloc-legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.alloc-legend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; }
+.alloc-legend i.c0 { background: var(--accent); } .alloc-legend i.c1 { background: var(--info); }
+.alloc-legend i.c2 { background: var(--warn); } .alloc-legend i.c3 { background: #7c5cff; }
+.alloc-legend i.c4 { background: var(--negative); } .alloc-legend i.c5 { background: var(--muted); }
+
+/* 估值分位刻度：低估/中性/高估区带 + 当前指针 */
+.gauge { position: relative; height: 12px; border-radius: 999px; border: 1px solid var(--border); overflow: hidden;
+  background: linear-gradient(90deg, var(--positive-bg) 0 30%, var(--surface-3) 30% 70%, var(--negative-bg) 70% 100%); }
+.gauge-pin { position: absolute; top: -4px; width: 4px; height: 20px; border-radius: 2px; background: var(--text); transform: translateX(-50%); box-shadow: 0 0 0 2px var(--surface); }
+.gauge-pin::after { content: ""; position: absolute; left: 50%; top: -4px; transform: translateX(-50%); border: 4px solid transparent; border-top-color: var(--text); }
+.gauge-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; margin-top: 5px; }
+.gauge-wrap { padding-top: 4px; }
+
+/* 股息率柱状图 */
+.dividend-bars { display: flex; align-items: flex-end; gap: 10px; height: 132px; padding: 6px 4px 0; overflow-x: auto; max-width: 100%; }
+.dividend-col { flex: 1 0 50px; min-width: 44px; max-width: 92px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.dividend-col .dv-value { font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 600; }
+.dividend-col .dv-bar { width: 58%; min-width: 16px; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, var(--accent), var(--accent-strong)); min-height: 4px; }
+.dividend-col.muted .dv-bar { background: var(--border-strong); }
+.dividend-col .dv-label { font-size: 10px; color: var(--muted); text-align: center; line-height: 1.3; overflow-wrap: anywhere; }
+
+/* 前瞻预测箱线图（p5/p25/p50/p75/p95） */
+.boxplot-row { display: grid; grid-template-columns: minmax(74px, 118px) minmax(0, 1fr) 118px; gap: 10px; align-items: center; margin: 8px 0; font-size: 11.5px; }
+.boxplot-track { position: relative; height: 24px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.box-whisker { position: absolute; top: 50%; height: 2px; background: var(--border-strong); transform: translateY(-50%); }
+.box-whisker::before, .box-whisker::after { content: ""; position: absolute; top: -4px; width: 2px; height: 10px; background: var(--border-strong); }
+.box-whisker::before { left: 0; } .box-whisker::after { right: 0; }
+.box-box { position: absolute; top: 5px; height: 12px; border-radius: 3px; background: var(--accent-soft); border: 1px solid var(--accent); }
+.box-median { position: absolute; top: 2px; width: 3px; height: 18px; border-radius: 2px; background: var(--text); transform: translateX(-50%); }
+.box-zero { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-strong); }
+.boxplot-values { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; font-size: 11px; }
+
+/* 相关性热力图 */
+.heatmap { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+.heat-cell { border-radius: 9px; border: 1px solid var(--border); padding: 8px 8px; text-align: center; min-width: 0; background: var(--surface-2); }
+.heat-cell .h-label { display: block; color: var(--muted); font-size: 10.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.heat-cell strong { display: block; font-size: 15px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.heat-legend { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 10.5px; margin-top: 8px; }
+.heat-legend .heat-scale { flex: 1; height: 7px; border-radius: 999px; background: linear-gradient(90deg, var(--positive), var(--surface-3), var(--negative)); max-width: 180px; }
+
+/* 年度收益柱 */
+.year-columns { display: flex; align-items: flex-end; gap: 8px; min-height: 132px; padding: 8px 2px 0; overflow-x: auto; }
+.year-col { flex: 1 0 54px; min-width: 48px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 126px; }
+.year-col .yc-val { font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 600; }
+.year-col .yc-bar { width: 56%; min-width: 16px; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, var(--accent), var(--accent-strong)); min-height: 3px; }
+.year-col.neg .yc-bar { background: linear-gradient(180deg, var(--negative), #e07a6f); }
+.year-col .yc-label { font-size: 10px; color: var(--muted); text-align: center; line-height: 1.3; overflow-wrap: anywhere; }
+
+/* 流程图 / 时间线 / 进化曲线 */
+.evo-flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 10px 0 4px; }
+.evo-step { flex: 1 1 120px; min-width: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; }
+.evo-step span { display: block; color: var(--muted); font-size: 10px; letter-spacing: .04em; }
+.evo-step strong { display: block; font-size: 12.5px; line-height: 1.4; margin-top: 2px; }
+.evo-step small { display: block; color: var(--muted); font-size: 10.5px; line-height: 1.45; margin-top: 2px; }
+.evo-arrow { align-self: center; color: var(--accent); font-weight: 700; font-size: 14px; flex: none; }
+.timeline { list-style: none; margin: 8px 0 0; padding: 0 0 0 4px; position: relative; }
+.timeline::before { content: ""; position: absolute; left: 8px; top: 4px; bottom: 4px; width: 2px; background: var(--border); }
+.timeline li { position: relative; padding: 0 0 10px 24px; min-width: 0; }
+.timeline li::before { content: ""; position: absolute; left: 3px; top: 4px; width: 12px; height: 12px; border-radius: 999px; background: var(--surface); border: 2px solid var(--accent); }
+.timeline li.rejected::before { border-color: var(--warn); }
+.timeline li.current::before { background: var(--accent); }
+.timeline li strong { font-size: 12.5px; }
+.timeline li span { display: block; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.mini-line-svg { display: block; width: 100%; height: auto; max-width: 100%; }
+.chart-panel .legend-row { display: flex; flex-wrap: wrap; gap: 8px 14px; color: var(--muted); font-size: 10.5px; margin: 4px 0 8px; }
+.chart-panel .legend-row i { display: inline-block; width: 9px; height: 9px; border-radius: 999px; margin-right: 4px; vertical-align: middle; }
+
+/* 窄屏适配：优先 360–430px 无横向溢出 */
+@media (max-width: 980px) {
+  .report-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .report-sidebar { position: static; max-height: none; overflow: hidden; min-width: 0; }
+  .report-toc-box { padding: 10px 10px 8px; min-width: 0; max-width: 100%; }
+  .report-toc-list { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 4px; scrollbar-width: none; padding-bottom: 2px; min-width: 0; max-width: 100%; }
+  .report-toc-list::-webkit-scrollbar { display: none; }
+  .report-toc-list li { flex: none; }
+  .report-toc-list a { white-space: nowrap; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; }
+  .report-toc-list .toc-sub { display: none; }
+  .report-toc-title { margin-bottom: 5px; }
+  .grid-two { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .model-grid { grid-template-columns: 1fr; }
+  .scenario-grid, .mode-grid { grid-template-columns: 1fr; }
+  .report-article { padding: 20px 16px; border-radius: var(--radius); }
+  .report-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .chart-panel { padding: 14px 13px; }
+  .planner-card { padding: 15px 13px; }
+  .planner-form { grid-template-columns: 1fr 1fr; }
+  .bar-item { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+  .bar-item .bar-pair { grid-column: 1 / -1; grid-row: 2; }
+  .bar-values { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 6px; grid-column: 1 / -1; }
+  .range-row { grid-template-columns: 68px minmax(0, 1fr); }
+  .range-row .range-values { grid-column: 1 / -1; text-align: left; padding-left: 78px; }
+  .prob-row { grid-template-columns: 84px minmax(0, 1fr) 50px; gap: 7px; }
+  .boxplot-row { grid-template-columns: 70px minmax(0, 1fr); }
+  .boxplot-row .boxplot-values { grid-column: 1 / -1; text-align: left; padding-left: 80px; }
+  .page-toc { border-radius: 10px; }
+  .table-wrap { max-width: 100%; }
+  details.fold { padding: 9px 12px; }
+  details.fold > summary { font-size: 12px; }
+  details.fold > summary .fold-hint { display: none; }
+  .dividend-bars { height: 118px; gap: 7px; }
+  .dividend-col { flex: 0 0 44px; min-width: 42px; }
+  .year-columns { min-height: 118px; }
+  .year-col { flex: 0 0 46px; min-width: 44px; height: 112px; }
+  .heatmap { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 5px; }
+  .evo-step { flex: 1 1 100px; }
+}
+@media (max-width: 480px) {
+  .planner-form { grid-template-columns: 1fr; }
+  .model-kpis { grid-template-columns: 1fr 1fr; }
+  .report-summary { grid-template-columns: 1fr; }
+  .hero-meta { gap: 6px; }
+  .hero-meta .badge { font-size: 11px; padding: 3px 9px; }
+}
+@media print {
+  .site-header, .site-footer, .report-sidebar, .page-toc, .theme-toggle { display: none !important; }
+  body { background: #fff; color: #000; }
+  .card, .report-article, .chart-panel, .model-card { box-shadow: none; break-inside: avoid; }
+  .report-layout { grid-template-columns: 1fr; }
 }
 </style>
 </head>
 <body>
-<nav class="site-nav" aria-label="站点导航"><a class="brand" href="index.html">基金投资研究</a><a href="index.html">首页</a><a href="dashboard.html">仪表盘</a><a href="forecast.html">前瞻预测</a><a href="research.html">调研报告</a><a class="active" href="rsi-research.html">RSI 调研</a><a href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">GitHub ↗</a></nav>
+<a class="skip-link" href="#main-content">跳到主要内容</a>
+<header class="site-header"><div class="site-header-inner"><a class="site-brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 17.5 8.2 11l3.6 2.8L17 6.5l4 4.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 21h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".55"/></svg></span><span class="brand-text"><strong>基金投资研究</strong><small>Fund Research Terminal</small></span></a><nav class="site-nav" aria-label="站点导航"><a href="index.html">首页</a><a href="dashboard.html">仪表盘</a><a href="forecast.html">前瞻预测</a><a href="research.html">调研报告</a><a class="active" aria-current="page" href="rsi-research.html">RSI 调研</a><a href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">GitHub ↗</a></nav><div class="site-actions"><button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" aria-label="切换深色/浅色主题" title="切换深色/浅色主题"><svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="theme-toggle-label">深色</span></button></div></div></header>
 
-<main class="site-wrap">
-  <div class="note">数据说明与免责声明：真实数据来源：天天基金/东方财富（10 年复权净值与元数据，截至 2026-12-31/30；021550.OF 费率页） + 蛋卷基金公开 API（指数 PE/PB/历史分位，截至 2026-12-31/30；930955 无覆盖标 pending_data） + 中证指数官方 930955 factsheet（PE/PB/股息率 as_of 2026-11-30，历史分位 pending） + 同花顺 MCP（hithink-finance-fund：19 只 ETF 行情/最新净值 + 021550.OF 真实资料/净值/分红/区间收益/回撤；hithink-finance-a-share：A 股个股估值样例；hithink-finance-meta：代码消歧；a-share 端点不支持指数估值分位，指数估值仍用蛋卷）；021550.OF 成立 2024-07-19 历史仅约 2.45 年，仅短历史验证，不伪造 10 年历史；仅研究演示，不构成投资建议；历史业绩不代表未来。</div>
-  <div class="note">本页为 RSI（Recursive Self-Improvement）调研文档，非技术指标 RSI；示例数据与实现详见仓库 evolution/evolution_demo。</div>
-  <article class="doc"><h1>「自我进化（RSI）」基金投资系统调研</h1>
-<ul>
-<li>调研日期：2026-12-31</li>
-<li>目标：围绕「能够自我进化（RSI，Recursive Self-Improvement，递归自我进化）」的基金组合/投研系统，系统调研 GitHub 上的优秀项目，提炼可落地的架构与路线。</li>
-<li>说明：这里的 <strong>RSI = Recursive Self-Improvement（递归自我进化）</strong>，不是技术指标 RSI（相对强弱指标）。两者在投研里都可能出现，本项目按前者调研。</li>
-</ul>
-<h2>一、什么是 RSI（术语与判断标准）</h2>
-<p>参考 <a href="https://github.com/lobehub/awesome-rsi" target="_blank" rel="noopener">lobehub/awesome-rsi</a>（1.4k★）的定义与分类：</p>
-<ul>
-<li><strong>Self-refinement（自我精炼）</strong>：只改进当前输出，不产生持久变化。</li>
-<li><strong>Persistent self-improvement（持久自我改进）</strong>：对权重、记忆、技能、提示词、harness 或代码的修改会带入下一轮。</li>
-<li><strong>Recursive self-improvement（递归自我进化）</strong>：产生改进的机制本身也成为被改进的对象。</li>
-<li>一个可信的自我进化系统应能被度量：<strong>有基线、有测试、有保留/回滚机制、提升能跨任务保留，而不是一次性调参。</strong></li>
-</ul>
-<p>awesome-rsi 的分类覆盖：模型级（自训练、自奖励、自博弈）、Harness 级（提示/程序优化、上下文与记忆演化、脚手架演化、自验证与自纠错、自进化 Agent 框架）、多 Agent 共演化、代码自修改、自动化 AI 研发、基础设施级、进化与开放式 RSI、安全与对齐等。</p>
-<h2>二、通用 RSI 框架与基础设施</h2>
-<div class="table-wrap"><table><thead><tr>
-<th>项目</th>
-<th class="num">Stars</th>
-<th>语言</th>
-<th>定位</th>
-<th>关键机制 / 可借鉴点</th>
-</tr></thead><tbody>
-<tr>
-<td><a href="https://github.com/lobehub/awesome-rsi" target="_blank" rel="noopener">lobehub/awesome-rsi</a></td>
-<td class="num">1.4k</td>
-<td>-</td>
-<td>RSI 研究地图与论文索引</td>
-<td>术语体系、证据对比（是否真的保留提升、是否逐轮加速）</td>
-</tr>
-<tr>
-<td><a href="https://github.com/EvoMap/evolver" target="_blank" rel="noopener">EvoMap/evolver</a></td>
-<td class="num">8.7k</td>
-<td>JS</td>
-<td>Agent 自我进化引擎</td>
-<td><strong>GEP 协议</strong>：<code>genes.json</code> / <code>capsules.json</code> / <code>events.jsonl</code>，把经验资产化为 Gene（策略基因）/Capsule（经验胶囊）/Event（可审计事件）；策略预设 balanced/innovate/harden/repair-only；Mutation + PersonalityState；受保护源码不被自动改写</td>
-</tr>
-<tr>
-<td><a href="https://github.com/rsi-gear/gear" target="_blank" rel="noopener">rsi-gear/gear</a></td>
-<td class="num">818</td>
-<td>Python</td>
-<td>进化 Agent harness / 模型 / 训练数据的模块化框架</td>
-<td>先准备带明确成功标准的任务基准，再用任务反馈优化指令、工具与工作流；Python SDK 与 Refine Skill</td>
-</tr>
-<tr>
-<td><a href="https://github.com/ARSI-LAB/ARSI" target="_blank" rel="noopener">ARSI-LAB/ARSI</a></td>
-<td class="num">106</td>
-<td>TypeScript</td>
-<td>可插拔 RSI 实验框架</td>
-<td><strong>Recipe 驱动</strong>：Application（优化对象+可编辑边界）+ Policy（策略+预算+停止条件）+ Evaluator + Proposer/Selector；内置 Harness²、WikiSkill、GEPA、参数搜索；Memory + Reflection 指导后续轮次；每个候选需独立评估与提交</td>
-</tr>
-<tr>
-<td><a href="https://github.com/LilMGenius/paperthin" target="_blank" rel="noopener">LilMGenius/paperthin</a></td>
-<td class="num">1.5k</td>
-<td>Markdown</td>
-<td>RSI 技能手册（skillbook）</td>
-<td>面向 Codex/Claude Code/OpenCode 的 Markdown 技能；低层设计模式、可组合技能</td>
-</tr>
-<tr>
-<td><a href="https://github.com/algorithmicsuperintelligence/openevolve" target="_blank" rel="noopener">algorithmicsuperintelligence/openevolve</a></td>
-<td class="num">8.2k</td>
-<td>Python</td>
-<td>开源 AlphaEvolve：进化式编码 Agent</td>
-<td>种群 + 程序变异 + 评估器打分 + 档案库（archive）选择父母；可迁移到策略代码/参数进化</td>
-</tr>
-<tr>
-<td><a href="https://github.com/gepa-ai/gepa" target="_blank" rel="noopener">gepa-ai/gepa</a></td>
-<td class="num">8.1k</td>
-<td>Jupyter</td>
-<td>反思式提示/代码优化（GEPA）</td>
-<td>用反馈反思并变异提示，Pareto 前沿采样父母；适合做投研 Agent 提示与规则文本的进化</td>
-</tr>
-<tr>
-<td><a href="https://github.com/jennyzzt/dgm" target="_blank" rel="noopener">jennyzzt/dgm</a></td>
-<td class="num">2.7k</td>
-<td>Python</td>
-<td>Darwin Gödel Machine</td>
-<td>开放式自修改 Agent：维护历史版本档案，实证验证通过才保留</td>
-</tr>
-<tr>
-<td><a href="https://github.com/skillberry-ai/cap-evolve" target="_blank" rel="noopener">skillberry-ai/cap-evolve</a></td>
-<td class="num">73</td>
-<td>Python</td>
-<td>演化 Agent 技能/工具/提示</td>
-<td>针对自有 evals 优化 skill、tool/MCP、prompt</td>
-</tr>
-<tr>
-<td><a href="https://github.com/sentrux/sentrux" target="_blank" rel="noopener">sentrux/sentrux</a></td>
-<td class="num">3.4k</td>
-<td>Rust</td>
-<td>实时架构传感器</td>
-<td>帮 Agent 闭合反馈回路，让代码自改进可度量</td>
-</tr>
-<tr>
-<td><a href="https://github.com/Prism-Shadow/penguin-harness" target="_blank" rel="noopener">Prism-Shadow/penguin-harness</a></td>
-<td class="num">4.2k</td>
-<td>TypeScript</td>
-<td>多模型自进化 Agent harness</td>
-<td>低成本 harness 自进化</td>
-</tr>
-<tr>
-<td><a href="https://github.com/zhayujie/CowAgent" target="_blank" rel="noopener">zhayujie/CowAgent</a></td>
-<td class="num">48.6k</td>
-<td>Python</td>
-<td>个人 AI 助理 &amp; Agent Harness</td>
-<td>通过记忆与知识自我进化；工程化成熟</td>
-</tr>
-<tr>
-<td><a href="https://github.com/lsdefine/GenericAgent" target="_blank" rel="noopener">lsdefine/GenericAgent</a></td>
-<td class="num">14.6k</td>
-<td>Python</td>
-<td>自进化 Agent</td>
-<td>从 3.3K 行种子长出技能树，强调技能复用与低 token 消耗</td>
-</tr>
-<tr>
-<td><a href="https://github.com/volcengine/OpenViking" target="_blank" rel="noopener">volcengine/OpenViking</a></td>
-<td class="num">44.3k</td>
-<td>Python</td>
-<td>自进化上下文数据库</td>
-<td>统一 Agent 记忆、知识 RAG 与技能</td>
-</tr>
-<tr>
-<td><a href="https://github.com/MemTensor/MemOS" target="_blank" rel="noopener">MemTensor/MemOS</a></td>
-<td class="num">12.7k</td>
-<td>TypeScript</td>
-<td>自进化记忆 OS</td>
-<td>超持久记忆、混合检索、跨任务技能复用</td>
-</tr>
-<tr>
-<td><a href="https://github.com/EverMind-AI/Raven" target="_blank" rel="noopener">EverMind-AI/Raven</a></td>
-<td class="num">6.5k</td>
-<td>Python</td>
-<td>自进化多 Agent 生态</td>
-<td>持久、自进化多 Agent 协作</td>
-</tr>
-<tr>
-<td><a href="https://github.com/aiwaves-cn/agents" target="_blank" rel="noopener">aiwaves-cn/agents</a></td>
-<td class="num">6.0k</td>
-<td>Python</td>
-<td>数据中心的自进化自主 Agent 框架</td>
-<td>经验数据驱动 Agent 自进化</td>
-</tr>
-<tr>
-<td><a href="https://github.com/zhengkid/Dream-RSI" target="_blank" rel="noopener">zhengkid/Dream-RSI</a></td>
-<td class="num">1.7k</td>
-<td>-</td>
-<td>Dream-RSI 论文代码</td>
-<td>通过「不断演化的世界」实现 RSI</td>
-</tr>
-<tr>
-<td><a href="https://github.com/FrontisAI/OpenRSI" target="_blank" rel="noopener">FrontisAI/OpenRSI</a></td>
-<td class="num">969</td>
-<td>Python</td>
-<td>可执行、可度量的 AI4AI</td>
-<td>面向 RSI 的可复现实验平台（OpenMLE）</td>
-</tr>
-</tbody></table></div>
-<h2>三、金融 / 投资领域的「自进化」项目（最直接相关）</h2>
-<div class="table-wrap"><table><thead><tr>
-<th>项目</th>
-<th class="num">Stars</th>
-<th>语言</th>
-<th>定位</th>
-<th>关键机制 / 可借鉴点</th>
-</tr></thead><tbody>
-<tr>
-<td><a href="https://github.com/chrisworsey55/atlas-gic" target="_blank" rel="noopener">chrisworsey55/atlas-gic</a></td>
-<td class="num">2.5k</td>
-<td>Python</td>
-<td>自我进化的 AI 交易 Agent 团队</td>
-<td><strong>「Agent 提示词就是权重，夏普比率就是损失函数」</strong>：分层多 Agent（宏观/行业/大师/决策）每日辩论；每个建议按真实结果打分；滚动夏普最差的 Agent 提示词被定向修改，<strong>跑 5 个交易日 → 改善则 git commit 保留，否则 git revert</strong>；达尔文权重区间 0.3–2.5，头部每日 ×1.05、尾部 ×0.95；历史回测 18 个月 54 次修改、保留 16 次（30%），进化确实大部分被回滚</td>
-</tr>
-<tr>
-<td><a href="https://github.com/minihellboy/factorminer" target="_blank" rel="noopener">minihellboy/factorminer</a></td>
-<td class="num">140</td>
-<td>Python</td>
-<td>自进化的因子挖掘 Agent</td>
-<td>生成可解释公式 → 可复现评估 → 记录血统/指标/准入决策；<strong>Research Skills</strong> 带适用性、不确定性、矛盾追踪；证据包（公式血统、试验账本、内容寻址）可验证；训练/验证切分与 purge 防前视；支持 DeepSeek 等 LLM 作为行动规划器</td>
-</tr>
-<tr>
-<td><a href="https://github.com/0xSanei/darwinia" target="_blank" rel="noopener">0xSanei/darwinia</a></td>
-<td class="num">85</td>
-<td>Python</td>
-<td>达尔文式自进化交易策略</td>
-<td>50 个随机 DNA 的 Agent 在真实 BTC 数据上竞争，弱者淘汰、强者繁殖；17 个「基因」、6 类对抗攻击（假突破、插针、震荡洗盘等）；提供 OpenClaw / Claude Code skill 与交互式仪表盘；口号直指「手写 <code>RSI &gt; 70 = sell</code> 的规则会失效」</td>
-</tr>
-<tr>
-<td><a href="https://github.com/jiayx01/evostock-lab" target="_blank" rel="noopener">jiayx01/evostock-lab</a></td>
-<td class="num">2</td>
-<td>Python</td>
-<td>给自身历史判断打分的股票研究循环</td>
-<td><strong>完整治理闭环</strong>：每轮研究写入不可变决策记录（当时可见事实、推理、条件行动）→ 在固定窗口（1h/收盘/1/5/20 交易日）相对三个基线（实际操作、持有不动、仅建议）打分 → 教训进入隔离区 → 必须通过明确门控并经你批准才能晋升为约束未来决策的规则；门槛示例：≥20 个独立信号、跨多个市场状态、扣费后风险调整收益提升、最大回撤不恶化；四层记忆：追加式事实源 / 可重建派生状态 / 治理隔离区 / 只读使用层；fail closed；默认 plug in Claude Code/Codex，不自动下单</td>
-</tr>
-<tr>
-<td><a href="https://github.com/KairosPan/gravit-agent" target="_blank" rel="noopener">KairosPan/gravit-agent</a></td>
-<td class="num">4</td>
-<td>TypeScript</td>
-<td>随投资经验成长的自进化投研 Agent</td>
-<td>持续 harness（H=(p,G,K,M)）双环路自改进；研究 + 模拟盘（paper trading）；市场/账户/策略三层；人工保留最终决策；强调可审计与前瞻模拟</td>
-</tr>
-<tr>
-<td><a href="https://github.com/tarsyang/quantevolve" target="_blank" rel="noopener">tarsyang/quantevolve</a></td>
-<td class="num">58</td>
-<td>Python</td>
-<td>进化式量化策略开发系统（OpenEvolve 分支）</td>
-<td>市场数据 → LLM 策略生成 → 回测评估（PnL/夏普/最大回撤）→ 策略库（遗传物质）循环；经典进化回测闭环</td>
-</tr>
-<tr>
-<td><a href="https://github.com/virattt/ai-hedge-fund" target="_blank" rel="noopener">virattt/ai-hedge-fund</a></td>
-<td class="num">65.4k</td>
-<td>Python</td>
-<td>AI 对冲基金多 Agent 团队</td>
-<td>多角色（价值/成长/情绪/风险等）协作范式，可做投研多角色参考；本身不是自进化</td>
-</tr>
-<tr>
-<td><a href="https://github.com/moss-site/moss-trade-bot-skills" target="_blank" rel="noopener">moss-site/moss-trade-bot-skills</a></td>
-<td class="num">392</td>
-<td>Python</td>
-<td>自然语言驱动的交易 Agent 技能</td>
-<td>五支柱策略（趋势、均值回归等），技能化组织</td>
-</tr>
-<tr>
-<td><a href="https://github.com/Shelpid/SETS" target="_blank" rel="noopener">Shelpid/SETS</a></td>
-<td class="num">311</td>
-<td>JS</td>
-<td>自我改进的交易机器</td>
-<td>交易策略自改进工程实现</td>
-</tr>
-<tr>
-<td><a href="https://github.com/howdymary/autopredict" target="_blank" rel="noopener">howdymary/autopredict</a></td>
-<td class="num">112</td>
-<td>Python</td>
-<td>自改进预测市场 Agent 框架</td>
-<td>结果驱动的策略自改进</td>
-</tr>
-<tr>
-<td><a href="https://github.com/guixu-project/guixu" target="_blank" rel="noopener">guixu-project/guixu</a></td>
-<td class="num">7</td>
-<td>Rust</td>
-<td>自主数据发现与交易的自进化 Agent（VLDB 2026）</td>
-<td>数据发现 → 因子/策略一体化自进化</td>
-</tr>
-</tbody></table></div>
-<h2>四、提炼出的六条设计原则</h2>
-<ol>
-<li><strong>先定义可度量的目标函数与基线</strong></li>
-</ol>
-<ul>
-<li>没有基线的「进化」无法证明有效。ATLAS 用滚动夏普；EvoStock 用三个基线（实际操作 / 持有不动 / 仅建议）；QuantEvolve 用 PnL、夏普、最大回撤。</li>
-<li>基金组合场景建议：年化收益、夏普、最大回撤、换手/交易成本、相对「持有不动」和「60/40 基准」的超额。</li>
-</ul>
-<ol>
-<li><strong>决策账本（append-only）是一切的地基</strong></li>
-</ol>
-<ul>
-<li>EvoStock：决策时可见事实 + 推理 + 条件行动先落账，之后按固定窗口打分，绝不事后改写。</li>
-<li>关键：<strong>无前视偏差</strong>（outcome 计算必须带 <code>as_of</code>），事实与结论分离。</li>
-</ul>
-<ol>
-<li><strong>经验资产化，但必须经过「隔离 → 证据门控 → 人工批准 → 晋升」</strong></li>
-</ol>
-<ul>
-<li>Evolver 的 Gene/Capsule/Event、FactorMiner 的 Research Skills（适用性/不确定性/矛盾）、ARSI 的 Memory + Reflection、paperthin 的 skillbook。</li>
-<li>候选教训/规则不能直接改变决策，必须通过明确门控：独立样本数、跨市场状态、扣费后风险调整提升、回撤不恶化（EvoStock 的 ≥20 信号、多 regime 是很好的起点）。</li>
-</ul>
-<ol>
-<li><strong>进化采用「变异 → 评估 → 选择 → 保留/回滚」并可审计</strong></li>
-</ol>
-<ul>
-<li>ATLAS：一次只改一处，观察 5 个交易日，改善才 <code>git commit</code>，否则 <code>git revert</code>；保留率 30% 说明严格门控是必要的。</li>
-<li>OpenEvolve/QuantEvolve/DGM：维护历史版本档案与谱系，用验证集/实证结果选择。</li>
-<li>Evolver：结构化 <code>genes.json</code> / <code>capsules.json</code> / <code>events.jsonl</code> 记录每次变异与理由。</li>
-</ul>
-<ol>
-<li><strong>防止过拟合与「数据窥探」</strong></li>
-</ol>
-<ul>
-<li>训练/验证/留出切分、purge（FactorMiner）；固定窗口、多市场状态、跨 regime（EvoStock）；交易成本与换手约束；多角色对抗评审与延迟验证。</li>
-<li>应避免：在全样本上同时搜索规则和参数再报同一段样本的收益。</li>
-</ul>
-<ol>
-<li><strong>安全边界：只研究/模拟盘，不下单；人工保留最终决策权</strong></li>
-</ol>
-<ul>
-<li>EvoStock、gravit、FactorMiner 都不自动交易；Evolver 保护核心源码；EvoStock fail-closed；ARSI 明确编辑边界与预算上限。</li>
-<li>对我们：纯本地、标准库、可离线复现；任何自动晋升默认需用户审批（或显式 <code>--auto-promote</code> 仅限模拟模式）。</li>
-</ul>
-<h2>五、落到 fund-investment 项目：升级方案</h2>
-<p>现有 MVP 已有：组合配置、收益/风险指标、相关性、再平衡、Markdown 报告（纯 Python 标准库、49 测试）。在此基础上增加 <code>evolution</code> 子系统，把项目从「分析工具」升级为「自进化基金组合研究系统」：</p>
-<h3>P1 决策账本 + 评估器（MVP 核心）</h3>
-<ul>
-<li><code>evolution/ledger.jsonl</code>：append-only 事件流。每轮记录：</li>
-<li>时间 <code>as_of</code>、组合快照、市场状态标签（如趋势/震荡/高波动，用可复现规则判定）</li>
-<li>当时的判断/候选规则（含条件与置信度）、基线快照</li>
-<li>评估器：在固定前瞻窗口（如 5/20/60 交易日）对比实际组合、持有不动、基准组合的收益/夏普/最大回撤，写入 <code>outcomes</code>。</li>
-<li>单元测试验证：无前视（as_of 之后的数据不进入决策记录）、可重放。</li>
-</ul>
-<h3>P2 经验隔离区 + 证据门控</h3>
-<ul>
-<li><code>evolution/lessons.json</code>（候选教训，带 <code>status: quarantined|approved|rejected</code>、证据统计）</li>
-<li>门控规则（可配置）：独立信号数 ≥ 20、覆盖 ≥ 2 种市场状态、扣费后风险调整收益提升、最大回撤不恶化、样本外确认。</li>
-<li>CLI：<code>python3 -m fund_portfolio evolve review</code> 展示候选证据；<code>evolve approve &lt;id&gt;</code> 人工批准后晋升为 <code>rules</code>；默认只读隔离区不能约束决策。</li>
-<li>结构化资产借鉴 Evolver：<code>genes</code>（可复用规则/策略基因）、<code>capsules</code>（经验胶囊/案例）、<code>events</code>（审计事件）。</li>
-</ul>
-<h3>P3 规则/权重进化器</h3>
-<ul>
-<li>候选假设来源：</li>
-<li>规则模板变异（如再平衡阈值 ±3%/±5%/±10%、动量/均值回归/波动率目标、<strong>RSI 超买超卖择时</strong>等作为候选特征而非硬编码）</li>
-<li>参数网格/随机搜索（标准库 <code>random</code> + 固定种子，可复现）</li>
-<li>组合权重进化（遗传算法/进化策略：种群、交叉、变异、选择）</li>
-<li>评估：仅在训练窗口选择；验证窗口确认；留出窗口最终检验；全部记录谱系（父代、变异点、指标）。</li>
-<li>接受准则：相对当前生产版本，验证集风险调整收益提升且最大回撤不恶化才「commit」到新版本（类比 ATLAS git commit/revert，本地版本 JSON 快照 + 报告）。</li>
-</ul>
-<h3>P4 报告/界面与可选 LLM 提案器</h3>
-<ul>
-<li>在 Web 仪表盘增加「进化」页：当前生产规则版本、候选池、证据、事件时间线、净值 vs 基线。</li>
-<li>可选 LLM 提案器（ARSI/GEPA/ATLAS 式）：用反馈生成规则/提示变异候选，但评估与门控全部由本地确定性代码完成；不联网也能跑默认模式。</li>
-<li>可选 <code>serve</code> API 增加 <code>/api/evolution</code>。</li>
-</ul>
-<h3>不做（保持边界）</h3>
-<ul>
-<li>不自动下单、不接券商、不抓实时行情（CSV 输入）；不做黑箱「越调越好」的全样本参数搜索。</li>
-</ul>
-<h2>六、参考清单（快速链接）</h2>
-<ul>
-<li>地图：https://github.com/lobehub/awesome-rsi</li>
-<li>框架：https://github.com/ARSI-LAB/ARSI · https://github.com/rsi-gear/gear · https://github.com/EvoMap/evolver · https://github.com/algorithmicsuperintelligence/openevolve · https://github.com/gepa-ai/gepa · https://github.com/jennyzzt/dgm</li>
-<li>金融 RSI：https://github.com/chrisworsey55/atlas-gic · https://github.com/minihellboy/factorminer · https://github.com/0xSanei/darwinia · https://github.com/jiayx01/evostock-lab · https://github.com/KairosPan/gravit-agent · https://github.com/tarsyang/quantevolve</li>
-</ul></article>
+<main class="site-wrap" id="main-content">
+  <div class="report-layout">
+    <aside class="report-sidebar" aria-label="报告导航"><nav class="report-toc-box"><p class="report-toc-title">报告目录</p><ul class="report-toc-list"><li><a href="#rsi-results">真实运行结果总览</a></li><li><a href="#evo-flow">数据流与证据门控</a></li><li><a href="#evo-fitness">20 代适应度曲线</a></li><li><a href="#evo-timeline">版本时间线与拒绝记录</a></li><li><a href="#rsi-lessons">Lessons 证据门控明细</a></li><li><a href="#rsi-research-report">完整调研报告（docs/rsi-research.md）</a></li><li><a href="#rsi-architecture">完整架构说明（docs/rsi-architecture.md）</a></li><li><a href="#hithink-market-section">指数估值与分红明细</a></li></ul><div class="report-toc-links"><a href="dashboard.html#evolution-section">仪表盘自我进化面板</a><a href="forecast.html">前瞻预测</a><a href="research.html">调研报告</a><a href="https://github.com/DaPenggg/fund-investment/blob/main/docs/rsi-architecture.md" target="_blank" rel="noopener">架构 Markdown ↗</a><a href="https://github.com/DaPenggg/fund-investment/blob/main/evolution_demo/evolution_report.md" target="_blank" rel="noopener">进化报告 ↗</a></div></nav></aside>
+    <div class="report-main">
+      <header class="site-hero report-hero">
+        <div class="eyebrow">RSI Research · Architecture &amp; Evidence</div>
+        <h1>「自我进化（RSI）」基金投资系统调研</h1>
+        <p class="hero-sub">RSI = Recursive Self-Improvement（非技术指标）；图表速览真实运行：生产版本 v0、20 代 0 晋升、验证/留出集夏普 0.6452 / 0.3968；完整报告与架构折叠可查。</p>
+        <div class="hero-meta"><span class="badge">调研日期 2026-12-31</span><span class="badge">evolution_demo 真实产物</span><span class="badge">回测/模拟推演，不构成投资建议</span></div>
+        <div class="hero-actions">
+          <a class="btn ghost" href="dashboard.html">返回仪表盘 →</a>
+          <a class="btn ghost" href="#report-body">跳转正文 ↓</a>
+        </div>
+      </header>
+      <div class="report-summary"><div class="stat"><span>通用 RSI 框架/基础设施</span><strong>19 项</strong><span>术语、GEP、Recipe、GEPA、OpenEvolve 等</span><span class="spark" aria-hidden="true"><i style="height:35%"></i><i style="height:55%"></i><i style="height:70%"></i><i style="height:88%"></i><i style="height:100%"></i></span></div><div class="stat"><span>金融/投资自进化项目</span><strong>11 项</strong><span>ATLAS、EvoStock、FactorMiner 等</span><span class="spark" aria-hidden="true"><i style="height:50%"></i><i style="height:65%"></i><i style="height:80%"></i><i style="height:100%"></i></span></div><div class="stat"><span>设计原则</span><strong>6 条</strong><span>目标函数、决策账本、隔离门控、回滚、防过拟合、安全边界</span><span class="spark" aria-hidden="true"><i style="height:40%"></i><i style="height:60%"></i><i style="height:75%"></i><i style="height:90%"></i></span></div><div class="stat"><span>本项目落地</span><strong>P1 → P4</strong><span>决策账本 · 证据门控 · 规则/权重进化 · 报告/界面</span><span class="spark" aria-hidden="true"><i style="height:30%"></i><i style="height:50%"></i><i style="height:65%"></i><i style="height:82%"></i><i style="height:96%"></i></span></div></div>
+      <div class="note"><strong>数据说明与免责声明：</strong>数据截至 2026-12-31/30，真实数据来源、口径与限制详见「查看说明」；仅研究演示，不构成投资建议；历史业绩不代表未来。</div><details class="fold"><summary>查看说明：完整数据说明与免责声明<span class="fold-hint">来源 · 口径 · 限制</span></summary><div class="fold-body"><p class="small muted">真实数据来源：天天基金/东方财富（10 年复权净值与元数据，截至 2026-12-31/30；021550.OF 费率页） + 蛋卷基金公开 API（指数 PE/PB/历史分位，截至 2026-12-31/30；930955 无覆盖标 pending_data） + 中证指数官方 930955 factsheet（PE/PB/股息率 as_of 2026-11-30，历史分位 pending） + 同花顺 MCP（hithink-finance-fund：19 只 ETF 行情/最新净值 + 021550.OF 真实资料/净值/分红/区间收益/回撤；hithink-finance-a-share：A 股个股估值样例；hithink-finance-meta：代码消歧；a-share 端点不支持指数估值分位，指数估值仍用蛋卷）；021550.OF 成立 2024-07-19 历史仅约 2.45 年，仅短历史验证，不伪造 10 年历史；仅研究演示，不构成投资建议；历史业绩不代表未来。</p></div></details>
+      <div id="report-body">
+
+<section class="subsection" id="rsi-architecture-results">
+  <div class="report-section-label">Real Run · evolution_demo</div>
+  <div class="report-highlight"><strong>真实运行结论：</strong>
+  2022-01-04 ~ 2026-12-30 真实数据；
+  生产版本 <strong>v0</strong>（晋升 0 次），
+  20 代 × 30 个体中 20 个候选被拒；
+  验证/留出集夏普 <strong>0.645241 / 0.396839</strong>。
+  基线策略：静态战略配置 + 5% 再平衡带宽（动量/RSI/风险预算信号权重为 0）</div>
+  <div class="stats" id="rsi-results"><div class="stat"><span>生产版本</span><strong>v0</strong><span>父版本 — · 来源 baseline · 晋升 0</span><span class="spark" aria-hidden="true"><i style="height:35%"></i><i style="height:55%"></i><i style="height:70%"></i><i style="height:88%"></i><i style="height:100%"></i></span></div><div class="stat"><span>事件账本 / 哈希链</span><strong>273 条</strong><span>哈希链校验 通过</span><span class="spark" aria-hidden="true"><i style="height:45%"></i><i style="height:60%"></i><i style="height:75%"></i><i style="height:90%"></i></span></div><div class="stat"><span>决策 / outcomes</span><strong>55 / 165</strong><span>append-only 决策账本与 5/20/60 日前瞻评分</span><span class="spark" aria-hidden="true"><i style="height:30%"></i><i style="height:50%"></i><i style="height:68%"></i><i style="height:84%"></i></span></div><div class="stat"><span>Lessons 证据门控</span><strong>approved 1 / quarantined 9</strong><span>共 10 条候选；未批准不得约束决策</span><span class="spark" aria-hidden="true"><i style="height:55%"></i><i style="height:72%"></i><i style="height:90%"></i></span></div><div class="stat"><span>进化规模</span><strong>20 代 × 30 个体</strong><span>seed=42 · 被拒候选 20 条</span><span class="spark" aria-hidden="true"><i style="height:40%"></i><i style="height:58%"></i><i style="height:76%"></i><i style="height:92%"></i></span></div><div class="stat"><span>验证 / 留出集夏普</span><strong>0.645241 / 0.396839</strong><span>v0 训练夏普 1.089635</span><span class="spark" aria-hidden="true"><i style="height:50%"></i><i style="height:66%"></i><i style="height:80%"></i><i style="height:100%"></i></span></div><div class="stat"><span>训练 fitness 演化</span><strong>1.095383 → 1.904273</strong><span>20 代训练适应度（不代表未来收益）</span><span class="spark" aria-hidden="true"><i style="height:30%"></i><i style="height:48%"></i><i style="height:65%"></i><i style="height:80%"></i><i style="height:96%"></i></span></div><div class="stat"><span>真实数据区间</span><strong>2022-01-04 ~ 2026-12-30</strong><span>天天基金/东方财富真实复权净值；回测/模拟推演</span><span class="spark" aria-hidden="true"><i style="height:40%"></i><i style="height:55%"></i><i style="height:70%"></i><i style="height:85%"></i></span></div></div>
   
+<div class="chart-panel" id="evo-flow">
+  <h3>自我进化数据流与证据门控</h3>
+  <p class="chart-sub">append-only 审计 + 无前视评分 + 隔离区 + 证据门控 + 人工审批 + 不可变版本；未批准 lesson 不进入策略约束。</p>
+  <div class="evo-flow" role="img" aria-label="自我进化数据流">
+    <div class="evo-step"><span>DECISIONS</span><strong>决策账本</strong><small>55 条 · as_of 截断无前视</small></div>
+    <span class="evo-arrow">→</span>
+    <div class="evo-step"><span>OUTCOMES</span><strong>前瞻评分</strong><small>165 条 · 5/20/60 日 actual vs hold vs equal</small></div>
+    <span class="evo-arrow">→</span>
+    <div class="evo-step"><span>LESSONS</span><strong>隔离区</strong><small>10 条候选 · quarantined 9</small></div>
+    <span class="evo-arrow">→</span>
+    <div class="evo-step"><span>GATE</span><strong>证据门控</strong><small>≥20 信号 · ≥2 regime · 扣费后提升 · 回撤不恶化 · OOS</small></div>
+    <span class="evo-arrow">→</span>
+    <div class="evo-step"><span>APPROVAL</span><strong>人工批准</strong><small>approved 1 · 未批准不可生效</small></div>
+    <span class="evo-arrow">→</span>
+    <div class="evo-step"><span>VERSION</span><strong>不可变版本</strong><small>v0 当前 · 晋升 0 · 可回滚</small></div>
+  </div>
+  <div class="prob-row"><span class="prob-label">approved</span><div class="prob-track"><div class="prob-fill pos" style="width:10.0%"></div></div><span class="prob-value">1</span></div>
+  <div class="prob-row"><span class="prob-label">quarantined</span><div class="prob-track"><div class="prob-fill warn" style="width:90.0%"></div></div><span class="prob-value">9</span></div>
+  <div class="prob-row"><span class="prob-label">被拒候选</span><div class="prob-track"><div class="prob-fill neg" style="width:100.0%"></div></div><span class="prob-value">20</span></div>
+</div>
+<div class="chart-panel" id="evo-fitness">
+  <h3>20 代进化适应度曲线（训练 best / mean）</h3>
+  <p class="chart-sub">best 1.0954 → 1.9043；验证/留出集未通过门槛 → 0 个候选晋升，生产版本保持 v0。</p>
+  <div class="legend-row"><span><i style="background:var(--accent)"></i>best_fitness</span><span><i style="background:var(--info)"></i>mean_fitness</span></div>
+  <svg class="mini-line-svg" viewBox="0 0 640 190" role="img" aria-label="20 代训练适应度曲线">
+    <line x1="42" y1="14" x2="626" y2="14" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/><line x1="42" y1="88.0" x2="626" y2="88.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/><line x1="42" y1="162" x2="626" y2="162" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>
+    <polyline points="42.0,161.1 72.7,162.0 103.5,159.3 134.2,157.3 164.9,157.6 195.7,154.5 226.4,153.4 257.2,152.7 287.9,153.9 318.6,149.8 349.4,143.5 380.1,139.8 410.8,131.1 441.6,121.2 472.3,120.7 503.1,111.4 533.8,96.9 564.5,78.8 595.3,82.0 626.0,68.6" fill="none" stroke="var(--info)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity=".75"/>
+    <polyline points="42.0,159.6 72.7,152.6 103.5,140.9 134.2,140.9 164.9,140.5 195.7,135.4 226.4,133.9 257.2,133.9 287.9,133.9 318.6,114.9 349.4,110.4 380.1,108.7 410.8,101.7 441.6,93.5 472.3,74.4 503.1,57.7 533.8,57.7 564.5,31.7 595.3,14.0 626.0,14.0" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="626.0" cy="14.0" r="3.5" fill="var(--accent)"/>
+    <text x="42" y="182" fill="var(--muted)" font-size="10">第 1 代</text>
+    <text x="626" y="182" fill="var(--muted)" font-size="10" text-anchor="end">第 20 代</text>
+    <text x="36" y="18" fill="var(--muted)" font-size="10" text-anchor="end">1.90</text>
+    <text x="36" y="162" fill="var(--muted)" font-size="10" text-anchor="end">1.08</text>
+  </svg>
+</div><div class="chart-panel" id="evo-timeline"><h3>版本时间线与拒绝记录</h3><ul class="timeline"><li class="current"><strong>生产版本 v0（基线）</strong><span>来源 baseline · 训练夏普 1.0896 · 验证 0.6452 · 留出 0.3968 · 晋升 0 次</span></li><li class="rejected"><strong>第 1 代候选被拒</strong><span>验证集风险调整收益未提升（候选 0.6201 &lt;= 生产 0.6452）</span></li><li class="rejected"><strong>第 2 代候选被拒</strong><span>验证集最大回撤恶化（候选 0.0903 &gt; 生产 0.0855）</span></li><li class="rejected"><strong>第 3 代候选被拒</strong><span>验证集风险调整收益未提升（候选 0.6452 &lt;= 生产 0.6452）</span></li><li><strong>进化结果</strong><span>273 条审计事件 · 哈希链校验 通过 · 共 20 个候选被拒 · 生产版本保持 v0</span></li></ul></div>
+  <details class="fold" id="rsi-lessons"><summary>查看说明：Lessons 隔离区与证据门控明细（真实产物，未批准不可约束决策）<span class="fold-hint">门控明细 · 证据</span></summary><div class="fold-body"><div class="chart-panel"><h3>Lessons 隔离区与证据门控（真实产物）</h3><p class="chart-sub">只有 status=approved 的 lesson 会进入后续决策；quarantined/rejected 在结构上无法约束决策。门槛：≥20 独立信号、覆盖 ≥2 种 regime、扣费后风险调整收益提升、最大回撤不恶化、样本外确认。</p><div class="table-wrap"><table><thead><tr><th>Lesson</th><th>状态</th><th class="num">信号数</th><th>门控结果/证据</th></tr></thead><tbody><tr><td><code>lesson_equal_weight_all</code></td><td><span class="text-pos">approved</span></td><td class="num">55</td><td class="small">在全部市场状态下向等权基准靠拢可提升风险调整收益 · 通过 / 无失败项</td></tr><tr><td><code>lesson_equal_weight_bear_lowvol</code></td><td><span class="text-warn">quarantined</span></td><td class="num">3</td><td class="small">在市场状态 bear_lowvol下向等权基准靠拢可提升风险调整收益 · 独立信号数 3 &lt; 最小要求 20；覆盖市场状态数 1 &lt; 最小要求 2；缺少样本外确认（out_of_sample_confirmed=false）</td></tr><tr><td><code>lesson_equal_weight_bull_lowvol</code></td><td><span class="text-warn">quarantined</span></td><td class="num">25</td><td class="small">在市场状态 bull_lowvol下向等权基准靠拢可提升风险调整收益 · 覆盖市场状态数 1 &lt; 最小要求 2</td></tr><tr><td><code>lesson_equal_weight_sideways_highvol</code></td><td><span class="text-warn">quarantined</span></td><td class="num">6</td><td class="small">在市场状态 sideways_highvol下向等权基准靠拢可提升风险调整收益 · 独立信号数 6 &lt; 最小要求 20；覆盖市场状态数 1 &lt; 最小要求 2；扣费后风险调整收益提升 -0.1411 未大于阈值 0.0000；缺少样本外确认（out_of_sample_confirmed=false）</td></tr><tr><td><code>lesson_equal_weight_sideways_lowvol</code></td><td><span class="text-warn">quarantined</span></td><td class="num">17</td><td class="small">在市场状态 sideways_lowvol下向等权基准靠拢可提升风险调整收益 · 独立信号数 17 &lt; 最小要求 20；覆盖市场状态数 1 &lt; 最小要求 2；扣费后风险调整收益提升 -0.0553 未大于阈值 0.0000；缺少样本外确认（out_of_sample_confirmed=false）</td></tr><tr><td><code>lesson_hold_all</code></td><td><span class="text-warn">quarantined</span></td><td class="num">55</td><td class="small">在全部市场状态下向持有不动基准靠拢可提升风险调整收益 · 扣费后风险调整收益提升 -0.1125 未大于阈值 0.0000；缺少样本外确认（out_of_sample_confirmed=false）</td></tr><tr><td><code>lesson_hold_bear_lowvol</code></td><td><span class="text-warn">quarantined</span></td><td class="num">3</td><td class="small">在市场状态 bear_lowvol下向持有不动基准靠拢可提升风险调整收益 · 独立信号数 3 &lt; 最小要求 20；覆盖市场状态数 1 &lt; 最小要求 2；扣费后风险调整收益提升 -0.2874 未大于阈值 0.0000；缺少样本外确认（out_of_sample_confirmed=false）</td></tr><tr><td><code>lesson_hold_bull_lowvol</code></td><td><span class="text-warn">quarantined</span></td><td class="num">25</td><td class="small">在市场状态 bull_lowvol下向持有不动基准靠拢可提升风险调整收益 · 覆盖市场状态数 1 &lt; 最小要求 2；扣费后风险调整收益提升 -0.0709 未大于阈值 0.0000；缺少样本外确认（out_of_sample_confirmed=false）</td></tr><tr><td><code>lesson_hold_sideways_highvol</code></td><td><span class="text-warn">quarantined</span></td><td class="num">6</td><td class="small">在市场状态 sideways_highvol下向持有不动基准靠拢可提升风险调整收益 · 独立信号数 6 &lt; 最小要求 20；覆盖市场状态数 1 &lt; 最小要求 2；扣费后风险调整收益提升 -0.0931 未大于阈值 0.0000；缺少样本外确认（out_of_sample_confirmed=false）</td></tr><tr><td><code>lesson_hold_sideways_lowvol</code></td><td><span class="text-warn">quarantined</span></td><td class="num">17</td><td class="small">在市场状态 sideways_lowvol下向持有不动基准靠拢可提升风险调整收益 · 独立信号数 17 &lt; 最小要求 20；覆盖市场状态数 1 &lt; 最小要求 2；扣费后风险调整收益提升 -0.1467 未大于阈值 0.0000；缺少样本外确认（out_of_sample_confirmed=false）</td></tr></tbody></table></div></div></div></details>
+  <details class="fold"><summary>查看说明：复现命令、数据来源与免责声明<span class="fold-hint">命令 · 来源</span></summary><div class="fold-body"><div class="chart-panel"><h3>复现命令与数据声明</h3><pre><code>python3 -m fund_portfolio evolve status --root evolution_demo --json
+python3 -m fund_portfolio evolve review --root evolution_demo
+python3 -m fund_portfolio evolve approve &lt;lesson_id&gt; --root evolution_demo --reviewer user
+python3 -m fund_portfolio evolve run --root evolution_demo --generations 20 --population 30 --seed 42 --auto-promote
+python3 -m fund_portfolio evolve report --root evolution_demo --out evolution_demo/evolution_report.md</code></pre><p class="small muted">真实数据来自天天基金/东方财富，截至 2026-12-31；回测/模拟推演，不代表未来收益，不构成投资建议。</p><p class="small muted">回测/模拟推演，不代表未来收益，不构成投资建议。</p></div></div></details>
+  <div class="note"><strong>证据门控与版本：</strong>append-only 决策账本与 outcomes 评分、lessons 先隔离再经证据门控与人工批准、候选版本 vN.json 不可变并可回滚；未通过验证/回撤/留出集门槛的候选保持拒绝，生产版本保持 v0。 被拒原因示例：验证集风险调整收益未提升（候选 0.6201 &lt;= 生产 0.6452）；验证集最大回撤恶化（候选 0.0903 &gt; 生产 0.0855）；验证集风险调整收益未提升（候选 0.6452 &lt;= 生产 0.6452）。</div>
+</section>
+
+<div class="report-callout warn" id="rsi-note">本页为 RSI（Recursive Self-Improvement）调研文档，非技术指标 RSI；示例数据与实现详见仓库 evolution/evolution_demo。</div><details class="fold"><summary>查看说明：完整 RSI 调研报告（docs/rsi-research.md，含全部框架/项目/六条原则/P1-P4）<span class="fold-hint">完整报告 · 原文保留</span></summary><div class="fold-body"><article class="report-article" id="rsi-research-report" aria-label="RSI 自我进化调研报告"><div class="report-meta"><span class="badge">调研日期 2026-12-31</span><span class="badge">来源 docs/rsi-research.md</span><span class="badge">RSI = Recursive Self-Improvement（非技术指标）</span></div><div class="report-highlight"><strong>核心结论：</strong>可信的自我进化系统必须可度量：有基线、有测试、有保留/回滚机制、提升能跨任务保留；候选规则/教训先进入隔离区，经证据门控与人工批准才能影响未来决策，安全边界为只研究/模拟盘、不下单。</div><ul><li>调研日期：2026-12-31</li><li>目标：围绕「能够自我进化（RSI，Recursive Self-Improvement，递归自我进化）」的基金组合/投研系统，系统调研 GitHub 上的优秀项目，提炼可落地的架构与路线。</li><li>说明：这里的 <strong>RSI = Recursive Self-Improvement（递归自我进化）</strong>，不是技术指标 RSI（相对强弱指标）。两者在投研里都可能出现，本项目按前者调研。</li></ul>
+<h2 id="rsi-1">一、什么是 RSI（术语与判断标准）</h2>
+<p>参考 <a href="https://github.com/lobehub/awesome-rsi" target="_blank" rel="noopener">lobehub/awesome-rsi</a>（1.4k★）的定义与分类：</p>
+<ul><li><strong>Self-refinement（自我精炼）</strong>：只改进当前输出，不产生持久变化。</li><li><strong>Persistent self-improvement（持久自我改进）</strong>：对权重、记忆、技能、提示词、harness 或代码的修改会带入下一轮。</li><li><strong>Recursive self-improvement（递归自我进化）</strong>：产生改进的机制本身也成为被改进的对象。</li><li>一个可信的自我进化系统应能被度量：<strong>有基线、有测试、有保留/回滚机制、提升能跨任务保留，而不是一次性调参。</strong></li></ul>
+<p>awesome-rsi 的分类覆盖：模型级（自训练、自奖励、自博弈）、Harness 级（提示/程序优化、上下文与记忆演化、脚手架演化、自验证与自纠错、自进化 Agent 框架）、多 Agent 共演化、代码自修改、自动化 AI 研发、基础设施级、进化与开放式 RSI、安全与对齐等。</p>
+<h2 id="rsi-2">二、通用 RSI 框架与基础设施</h2>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th class="num">Stars</th><th>语言</th><th>定位</th><th>关键机制 / 可借鉴点</th></tr></thead><tbody><tr><td><a href="https://github.com/lobehub/awesome-rsi" target="_blank" rel="noopener">lobehub/awesome-rsi</a></td><td class="num">1.4k</td><td>-</td><td>RSI 研究地图与论文索引</td><td>术语体系、证据对比（是否真的保留提升、是否逐轮加速）</td></tr><tr><td><a href="https://github.com/EvoMap/evolver" target="_blank" rel="noopener">EvoMap/evolver</a></td><td class="num">8.7k</td><td>JS</td><td>Agent 自我进化引擎</td><td><strong>GEP 协议</strong>：<code>genes.json</code> / <code>capsules.json</code> / <code>events.jsonl</code>，把经验资产化为 Gene（策略基因）/Capsule（经验胶囊）/Event（可审计事件）；策略预设 balanced/innovate/harden/repair-only；Mutation + PersonalityState；受保护源码不被自动改写</td></tr><tr><td><a href="https://github.com/rsi-gear/gear" target="_blank" rel="noopener">rsi-gear/gear</a></td><td class="num">818</td><td>Python</td><td>进化 Agent harness / 模型 / 训练数据的模块化框架</td><td>先准备带明确成功标准的任务基准，再用任务反馈优化指令、工具与工作流；Python SDK 与 Refine Skill</td></tr><tr><td><a href="https://github.com/ARSI-LAB/ARSI" target="_blank" rel="noopener">ARSI-LAB/ARSI</a></td><td class="num">106</td><td>TypeScript</td><td>可插拔 RSI 实验框架</td><td><strong>Recipe 驱动</strong>：Application（优化对象+可编辑边界）+ Policy（策略+预算+停止条件）+ Evaluator + Proposer/Selector；内置 Harness²、WikiSkill、GEPA、参数搜索；Memory + Reflection 指导后续轮次；每个候选需独立评估与提交</td></tr><tr><td><a href="https://github.com/LilMGenius/paperthin" target="_blank" rel="noopener">LilMGenius/paperthin</a></td><td class="num">1.5k</td><td>Markdown</td><td>RSI 技能手册（skillbook）</td><td>面向 Codex/Claude Code/OpenCode 的 Markdown 技能；低层设计模式、可组合技能</td></tr><tr><td><a href="https://github.com/algorithmicsuperintelligence/openevolve" target="_blank" rel="noopener">algorithmicsuperintelligence/openevolve</a></td><td class="num">8.2k</td><td>Python</td><td>开源 AlphaEvolve：进化式编码 Agent</td><td>种群 + 程序变异 + 评估器打分 + 档案库（archive）选择父母；可迁移到策略代码/参数进化</td></tr><tr><td><a href="https://github.com/gepa-ai/gepa" target="_blank" rel="noopener">gepa-ai/gepa</a></td><td class="num">8.1k</td><td>Jupyter</td><td>反思式提示/代码优化（GEPA）</td><td>用反馈反思并变异提示，Pareto 前沿采样父母；适合做投研 Agent 提示与规则文本的进化</td></tr><tr><td><a href="https://github.com/jennyzzt/dgm" target="_blank" rel="noopener">jennyzzt/dgm</a></td><td class="num">2.7k</td><td>Python</td><td>Darwin Gödel Machine</td><td>开放式自修改 Agent：维护历史版本档案，实证验证通过才保留</td></tr><tr><td><a href="https://github.com/skillberry-ai/cap-evolve" target="_blank" rel="noopener">skillberry-ai/cap-evolve</a></td><td class="num">73</td><td>Python</td><td>演化 Agent 技能/工具/提示</td><td>针对自有 evals 优化 skill、tool/MCP、prompt</td></tr><tr><td><a href="https://github.com/sentrux/sentrux" target="_blank" rel="noopener">sentrux/sentrux</a></td><td class="num">3.4k</td><td>Rust</td><td>实时架构传感器</td><td>帮 Agent 闭合反馈回路，让代码自改进可度量</td></tr><tr><td><a href="https://github.com/Prism-Shadow/penguin-harness" target="_blank" rel="noopener">Prism-Shadow/penguin-harness</a></td><td class="num">4.2k</td><td>TypeScript</td><td>多模型自进化 Agent harness</td><td>低成本 harness 自进化</td></tr><tr><td><a href="https://github.com/zhayujie/CowAgent" target="_blank" rel="noopener">zhayujie/CowAgent</a></td><td class="num">48.6k</td><td>Python</td><td>个人 AI 助理 &amp; Agent Harness</td><td>通过记忆与知识自我进化；工程化成熟</td></tr><tr><td><a href="https://github.com/lsdefine/GenericAgent" target="_blank" rel="noopener">lsdefine/GenericAgent</a></td><td class="num">14.6k</td><td>Python</td><td>自进化 Agent</td><td>从 3.3K 行种子长出技能树，强调技能复用与低 token 消耗</td></tr><tr><td><a href="https://github.com/volcengine/OpenViking" target="_blank" rel="noopener">volcengine/OpenViking</a></td><td class="num">44.3k</td><td>Python</td><td>自进化上下文数据库</td><td>统一 Agent 记忆、知识 RAG 与技能</td></tr><tr><td><a href="https://github.com/MemTensor/MemOS" target="_blank" rel="noopener">MemTensor/MemOS</a></td><td class="num">12.7k</td><td>TypeScript</td><td>自进化记忆 OS</td><td>超持久记忆、混合检索、跨任务技能复用</td></tr><tr><td><a href="https://github.com/EverMind-AI/Raven" target="_blank" rel="noopener">EverMind-AI/Raven</a></td><td class="num">6.5k</td><td>Python</td><td>自进化多 Agent 生态</td><td>持久、自进化多 Agent 协作</td></tr><tr><td><a href="https://github.com/aiwaves-cn/agents" target="_blank" rel="noopener">aiwaves-cn/agents</a></td><td class="num">6.0k</td><td>Python</td><td>数据中心的自进化自主 Agent 框架</td><td>经验数据驱动 Agent 自进化</td></tr><tr><td><a href="https://github.com/zhengkid/Dream-RSI" target="_blank" rel="noopener">zhengkid/Dream-RSI</a></td><td class="num">1.7k</td><td>-</td><td>Dream-RSI 论文代码</td><td>通过「不断演化的世界」实现 RSI</td></tr><tr><td><a href="https://github.com/FrontisAI/OpenRSI" target="_blank" rel="noopener">FrontisAI/OpenRSI</a></td><td class="num">969</td><td>Python</td><td>可执行、可度量的 AI4AI</td><td>面向 RSI 的可复现实验平台（OpenMLE）</td></tr></tbody></table></div>
+<h2 id="rsi-3">三、金融 / 投资领域的「自进化」项目（最直接相关）</h2>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th class="num">Stars</th><th>语言</th><th>定位</th><th>关键机制 / 可借鉴点</th></tr></thead><tbody><tr><td><a href="https://github.com/chrisworsey55/atlas-gic" target="_blank" rel="noopener">chrisworsey55/atlas-gic</a></td><td class="num">2.5k</td><td>Python</td><td>自我进化的 AI 交易 Agent 团队</td><td><strong>「Agent 提示词就是权重，夏普比率就是损失函数」</strong>：分层多 Agent（宏观/行业/大师/决策）每日辩论；每个建议按真实结果打分；滚动夏普最差的 Agent 提示词被定向修改，<strong>跑 5 个交易日 → 改善则 git commit 保留，否则 git revert</strong>；达尔文权重区间 0.3–2.5，头部每日 ×1.05、尾部 ×0.95；历史回测 18 个月 54 次修改、保留 16 次（30%），进化确实大部分被回滚</td></tr><tr><td><a href="https://github.com/minihellboy/factorminer" target="_blank" rel="noopener">minihellboy/factorminer</a></td><td class="num">140</td><td>Python</td><td>自进化的因子挖掘 Agent</td><td>生成可解释公式 → 可复现评估 → 记录血统/指标/准入决策；<strong>Research Skills</strong> 带适用性、不确定性、矛盾追踪；证据包（公式血统、试验账本、内容寻址）可验证；训练/验证切分与 purge 防前视；支持 DeepSeek 等 LLM 作为行动规划器</td></tr><tr><td><a href="https://github.com/0xSanei/darwinia" target="_blank" rel="noopener">0xSanei/darwinia</a></td><td class="num">85</td><td>Python</td><td>达尔文式自进化交易策略</td><td>50 个随机 DNA 的 Agent 在真实 BTC 数据上竞争，弱者淘汰、强者繁殖；17 个「基因」、6 类对抗攻击（假突破、插针、震荡洗盘等）；提供 OpenClaw / Claude Code skill 与交互式仪表盘；口号直指「手写 <code>RSI &gt; 70 = sell</code> 的规则会失效」</td></tr><tr><td><a href="https://github.com/jiayx01/evostock-lab" target="_blank" rel="noopener">jiayx01/evostock-lab</a></td><td class="num">2</td><td>Python</td><td>给自身历史判断打分的股票研究循环</td><td><strong>完整治理闭环</strong>：每轮研究写入不可变决策记录（当时可见事实、推理、条件行动）→ 在固定窗口（1h/收盘/1/5/20 交易日）相对三个基线（实际操作、持有不动、仅建议）打分 → 教训进入隔离区 → 必须通过明确门控并经你批准才能晋升为约束未来决策的规则；门槛示例：≥20 个独立信号、跨多个市场状态、扣费后风险调整收益提升、最大回撤不恶化；四层记忆：追加式事实源 / 可重建派生状态 / 治理隔离区 / 只读使用层；fail closed；默认 plug in Claude Code/Codex，不自动下单</td></tr><tr><td><a href="https://github.com/KairosPan/gravit-agent" target="_blank" rel="noopener">KairosPan/gravit-agent</a></td><td class="num">4</td><td>TypeScript</td><td>随投资经验成长的自进化投研 Agent</td><td>持续 harness（H=(p,G,K,M)）双环路自改进；研究 + 模拟盘（paper trading）；市场/账户/策略三层；人工保留最终决策；强调可审计与前瞻模拟</td></tr><tr><td><a href="https://github.com/tarsyang/quantevolve" target="_blank" rel="noopener">tarsyang/quantevolve</a></td><td class="num">58</td><td>Python</td><td>进化式量化策略开发系统（OpenEvolve 分支）</td><td>市场数据 → LLM 策略生成 → 回测评估（PnL/夏普/最大回撤）→ 策略库（遗传物质）循环；经典进化回测闭环</td></tr><tr><td><a href="https://github.com/virattt/ai-hedge-fund" target="_blank" rel="noopener">virattt/ai-hedge-fund</a></td><td class="num">65.4k</td><td>Python</td><td>AI 对冲基金多 Agent 团队</td><td>多角色（价值/成长/情绪/风险等）协作范式，可做投研多角色参考；本身不是自进化</td></tr><tr><td><a href="https://github.com/moss-site/moss-trade-bot-skills" target="_blank" rel="noopener">moss-site/moss-trade-bot-skills</a></td><td class="num">392</td><td>Python</td><td>自然语言驱动的交易 Agent 技能</td><td>五支柱策略（趋势、均值回归等），技能化组织</td></tr><tr><td><a href="https://github.com/Shelpid/SETS" target="_blank" rel="noopener">Shelpid/SETS</a></td><td class="num">311</td><td>JS</td><td>自我改进的交易机器</td><td>交易策略自改进工程实现</td></tr><tr><td><a href="https://github.com/howdymary/autopredict" target="_blank" rel="noopener">howdymary/autopredict</a></td><td class="num">112</td><td>Python</td><td>自改进预测市场 Agent 框架</td><td>结果驱动的策略自改进</td></tr><tr><td><a href="https://github.com/guixu-project/guixu" target="_blank" rel="noopener">guixu-project/guixu</a></td><td class="num">7</td><td>Rust</td><td>自主数据发现与交易的自进化 Agent（VLDB 2026）</td><td>数据发现 → 因子/策略一体化自进化</td></tr></tbody></table></div>
+<h2 id="rsi-4">四、提炼出的六条设计原则</h2>
+<ol><li><strong>先定义可度量的目标函数与基线</strong><ul><li>没有基线的「进化」无法证明有效。ATLAS 用滚动夏普；EvoStock 用三个基线（实际操作 / 持有不动 / 仅建议）；QuantEvolve 用 PnL、夏普、最大回撤。</li><li>基金组合场景建议：年化收益、夏普、最大回撤、换手/交易成本、相对「持有不动」和「60/40 基准」的超额。</li></ul></li></ol>
+<ol><li><strong>决策账本（append-only）是一切的地基</strong><ul><li>EvoStock：决策时可见事实 + 推理 + 条件行动先落账，之后按固定窗口打分，绝不事后改写。</li><li>关键：<strong>无前视偏差</strong>（outcome 计算必须带 <code>as_of</code>），事实与结论分离。</li></ul></li></ol>
+<ol><li><strong>经验资产化，但必须经过「隔离 → 证据门控 → 人工批准 → 晋升」</strong><ul><li>Evolver 的 Gene/Capsule/Event、FactorMiner 的 Research Skills（适用性/不确定性/矛盾）、ARSI 的 Memory + Reflection、paperthin 的 skillbook。</li><li>候选教训/规则不能直接改变决策，必须通过明确门控：独立样本数、跨市场状态、扣费后风险调整提升、回撤不恶化（EvoStock 的 ≥20 信号、多 regime 是很好的起点）。</li></ul></li></ol>
+<ol><li><strong>进化采用「变异 → 评估 → 选择 → 保留/回滚」并可审计</strong><ul><li>ATLAS：一次只改一处，观察 5 个交易日，改善才 <code>git commit</code>，否则 <code>git revert</code>；保留率 30% 说明严格门控是必要的。</li><li>OpenEvolve/QuantEvolve/DGM：维护历史版本档案与谱系，用验证集/实证结果选择。</li><li>Evolver：结构化 <code>genes.json</code> / <code>capsules.json</code> / <code>events.jsonl</code> 记录每次变异与理由。</li></ul></li></ol>
+<ol><li><strong>防止过拟合与「数据窥探」</strong><ul><li>训练/验证/留出切分、purge（FactorMiner）；固定窗口、多市场状态、跨 regime（EvoStock）；交易成本与换手约束；多角色对抗评审与延迟验证。</li><li>应避免：在全样本上同时搜索规则和参数再报同一段样本的收益。</li></ul></li></ol>
+<ol><li><strong>安全边界：只研究/模拟盘，不下单；人工保留最终决策权</strong><ul><li>EvoStock、gravit、FactorMiner 都不自动交易；Evolver 保护核心源码；EvoStock fail-closed；ARSI 明确编辑边界与预算上限。</li><li>对我们：纯本地、标准库、可离线复现；任何自动晋升默认需用户审批（或显式 <code>--auto-promote</code> 仅限模拟模式）。</li></ul></li></ol>
+<h2 id="rsi-5">五、落到 fund-investment 项目：升级方案</h2>
+<p>现有 MVP 已有：组合配置、收益/风险指标、相关性、再平衡、Markdown 报告（纯 Python 标准库、49 测试）。在此基础上增加 <code>evolution</code> 子系统，把项目从「分析工具」升级为「自进化基金组合研究系统」：</p>
+<h3 id="rsi-6">P1 决策账本 + 评估器（MVP 核心）</h3>
+<ul><li><code>evolution/ledger.jsonl</code>：append-only 事件流。每轮记录：<ul><li>时间 <code>as_of</code>、组合快照、市场状态标签（如趋势/震荡/高波动，用可复现规则判定）</li><li>当时的判断/候选规则（含条件与置信度）、基线快照</li></ul></li><li>评估器：在固定前瞻窗口（如 5/20/60 交易日）对比实际组合、持有不动、基准组合的收益/夏普/最大回撤，写入 <code>outcomes</code>。</li><li>单元测试验证：无前视（as_of 之后的数据不进入决策记录）、可重放。</li></ul>
+<h3 id="rsi-7">P2 经验隔离区 + 证据门控</h3>
+<ul><li><code>evolution/lessons.json</code>（候选教训，带 <code>status: quarantined|approved|rejected</code>、证据统计）</li><li>门控规则（可配置）：独立信号数 ≥ 20、覆盖 ≥ 2 种市场状态、扣费后风险调整收益提升、最大回撤不恶化、样本外确认。</li><li>CLI：<code>python3 -m fund_portfolio evolve review</code> 展示候选证据；<code>evolve approve &lt;id&gt;</code> 人工批准后晋升为 <code>rules</code>；默认只读隔离区不能约束决策。</li><li>结构化资产借鉴 Evolver：<code>genes</code>（可复用规则/策略基因）、<code>capsules</code>（经验胶囊/案例）、<code>events</code>（审计事件）。</li></ul>
+<h3 id="rsi-8">P3 规则/权重进化器</h3>
+<ul><li>候选假设来源：<ul><li>规则模板变异（如再平衡阈值 ±3%/±5%/±10%、动量/均值回归/波动率目标、<strong>RSI 超买超卖择时</strong>等作为候选特征而非硬编码）</li><li>参数网格/随机搜索（标准库 <code>random</code> + 固定种子，可复现）</li><li>组合权重进化（遗传算法/进化策略：种群、交叉、变异、选择）</li></ul></li><li>评估：仅在训练窗口选择；验证窗口确认；留出窗口最终检验；全部记录谱系（父代、变异点、指标）。</li><li>接受准则：相对当前生产版本，验证集风险调整收益提升且最大回撤不恶化才「commit」到新版本（类比 ATLAS git commit/revert，本地版本 JSON 快照 + 报告）。</li></ul>
+<h3 id="rsi-9">P4 报告/界面与可选 LLM 提案器</h3>
+<ul><li>在 Web 仪表盘增加「进化」页：当前生产规则版本、候选池、证据、事件时间线、净值 vs 基线。</li><li>可选 LLM 提案器（ARSI/GEPA/ATLAS 式）：用反馈生成规则/提示变异候选，但评估与门控全部由本地确定性代码完成；不联网也能跑默认模式。</li><li>可选 <code>serve</code> API 增加 <code>/api/evolution</code>。</li></ul>
+<h3 id="rsi-10">不做（保持边界）</h3>
+<ul><li>不自动下单、不接券商、不抓实时行情（CSV 输入）；不做黑箱「越调越好」的全样本参数搜索。</li></ul>
+<h2 id="rsi-11">六、参考清单（快速链接）</h2>
+<ul><li>地图：https://github.com/lobehub/awesome-rsi</li><li>框架：https://github.com/ARSI-LAB/ARSI · https://github.com/rsi-gear/gear · https://github.com/EvoMap/evolver · https://github.com/algorithmicsuperintelligence/openevolve · https://github.com/gepa-ai/gepa · https://github.com/jennyzzt/dgm</li><li>金融 RSI：https://github.com/chrisworsey55/atlas-gic · https://github.com/minihellboy/factorminer · https://github.com/0xSanei/darwinia · https://github.com/jiayx01/evostock-lab · https://github.com/KairosPan/gravit-agent · https://github.com/tarsyang/quantevolve</li></ul></article></div></details><details class="fold"><summary>查看说明：完整架构说明（docs/rsi-architecture.md，含模块/账本/门控/回滚/数据流）<span class="fold-hint">架构 · 完整原文</span></summary><div class="fold-body"><article class="report-article" id="rsi-architecture" aria-label="RSI 自我进化架构说明"><div class="report-section-label">Architecture · docs/rsi-architecture.md</div><h1>基金组合自我进化（RSI）架构说明</h1><div class="report-highlight"><strong>架构要点：</strong>可审计（events.jsonl SHA-256 哈希链）、无前视（决策只用 as_of 及以前数据、outcomes 只用之后固定窗口）、证据门控 + 人工最终决策（lessons 隔离区 → 门控 → approve 才能生效）、可回滚（不可变 versions/vN.json + production.json 指针）、可复现（显式 seed、纯标准库、不联网）、保护核心代码（只进化 JSON 基因参数）。</div><ul><li>关联调研：<a href="rsi-research.html">docs/rsi-research.md</a></li><li>代码目录：<code>fund_portfolio/evolution/</code></li><li>示例产物：<code>evolution_demo/</code></li><li>示例数据区间：2022-01-04 至 <strong>2026-12-30</strong>（真实指数基金复权净值，共 1,210 个共同交易日；示例组合为「红利+低估创业板+美股 指数示例组合」，仅红利/海外/债券/货币；真实数据来自天天基金/东方财富，截至 2026-12-31；仅研究演示，不构成投资建议；历史业绩不代表未来）</li><li>投资范围：5 套纯指数模型（6a/8a/10a/10c/10d），不配置沪深300等A股宽基与主动基金；创业板/科创50 仅在估值历史分位 ≤ 阈值（默认0.30）时作为条件卫星，未触发转货币；黄金 518880 仅作为 10a/10c 各 5% 小仓位避险卫星（不加入 6a/8a/10d）。10 年周期/真实估值/前瞻 1/3/5/10 年详见 docs/forward-looking.md；前瞻估值均值回归仅适用于红利/创业板/科创50，美股 NDX/SP500 不纳入（<code>included_in_mean_reversion=false</code>）。</li></ul>
+<blockquote><p>本文的 RSI 指 <strong>Recursive Self-Improvement（递归自我进化）</strong>，不是技术指标 RSI（相对强弱指标）。 本模块仅用于研究与模拟，不构成投资建议，不自动下单、不连接券商。</p></blockquote>
+<h2 id="arch-1">1. 设计目标与边界</h2>
+<ol><li><strong>可审计</strong>：所有决策、评分、规则审批、版本晋升与回滚都写入 append-only JSON/JSONL；<code>events.jsonl</code> 带 SHA-256 哈希链，可校验、可重放。</li><li><strong>无前视</strong>：决策记录只使用 <code>as_of</code> 及以前的数据；outcomes 只使用 <code>as_of</code> 之后固定前瞻窗口的数据。</li><li><strong>证据门控 + 人工最终决策</strong>：经验（lessons）先进入 <code>quarantined</code> 隔离区，只有通过门控并经人工 <code>approve</code> 后才能影响未来决策；<code>quarantined/rejected</code> 在结构上无法进入策略约束。</li><li><strong>可回滚</strong>：策略基因版本快照 <code>versions/vN.json</code> 不可变；<code>production.json</code> 只保存当前指针，晋升/回滚都追加事件。</li><li><strong>可复现</strong>：所有随机性来自显式 <code>--seed</code> 的 <code>random.Random</code>，不使用外部 API、不联网、仅 Python 3.10 标准库。</li><li><strong>保护核心代码</strong>：进化只修改 JSON 策略基因与元基因组参数，不自动改写 Python 源码。</li></ol>
+<h2 id="arch-2">2. 模块划分</h2>
+<div class="table-wrap"><table><thead><tr><th>模块</th><th>职责</th></tr></thead><tbody><tr><td><code>evolution/storage.py</code></td><td>JSON 原子读写、JSONL append-only、事件哈希链 <code>append_event</code> / <code>verify_event_chain</code> / <code>replay_events</code></td></tr><tr><td><code>evolution/regime.py</code></td><td>确定性市场状态识别：组合净值 20/60 日均线趋势 + 20 日滚动波动率历史分位数</td></tr><tr><td><code>evolution/genes.py</code></td><td>策略基因 schema、基线基因、权重归一化、变异 <code>mutate_gene</code>、交叉 <code>crossover_gene</code>、差异 <code>diff_gene</code>、<code>meta_genome</code> 变异</td></tr><tr><td><code>evolution/backtest.py</code></td><td>无前视策略回测器、RSI 特征、动量/风险预算倾斜、交易成本与换手率、train/validation/holdout 切分（含 purge）</td></tr><tr><td><code>evolution/gate.py</code></td><td><code>evaluate_gate</code> 证据门控、lessons 隔离区读写、人工 <code>approve_lesson</code> / <code>reject_lesson</code>、已批准 lesson 权重应用</td></tr><tr><td><code>evolution/ledger.py</code></td><td>组合快照与历史决策构造、regime 标注、前瞻 outcomes 评分、从 outcomes 归纳候选 lesson 并门控</td></tr><tr><td><code>evolution/engine.py</code></td><td><code>init_evolution</code>、遗传/进化循环 <code>run_evolution</code>、Meta-evolution、接受准则、版本晋升/候选/回滚</td></tr><tr><td><code>evolution/report.py</code></td><td>生成 Markdown 自我进化报告 <code>evolution_report.md</code></td></tr><tr><td><code>evolution/cli.py</code></td><td><code>python3 -m fund_portfolio evolve ...</code> 子命令</td></tr></tbody></table></div>
+<h2 id="arch-3">3. 数据流与账本结构</h2>
+<pre><code class="language-text">portfolio.json + nav.csv
+        │
+        ▼
+  evolve init ──► meta.json / inputs/ / genes.json / production.json / versions/v0.json
+        │          decisions.jsonl（多轮历史决策，只用 &lt;= as_of 数据）
+        ▼
+  evolve score ──► outcomes.jsonl（5/20/60 交易日前瞻评分）
+        │          lessons.json（quarantined 候选 + evidence + gate 结果）
+        ▼
+  evolve review ──► evolve approve / reject ──► events.jsonl 追加审计事件
+        │
+        ▼
+  evolve run ──► train 训练评估 → 选择/交叉/变异 → 每代验证/holdout 检查
+        │          ├─ 通过接受准则 + --auto-promote → versions/vN.json + production.json
+        │          └─ 未通过/未自动晋升 → candidate_rejected / candidate_recommended 事件
+        ▼
+  evolve report ──► evolution_report.md（版本历史、meta 演化、适应度曲线、lesson 证据）</code></pre>
+<h3 id="arch-4">3.1 文件清单（默认根目录 <code>evolution/</code>，可 <code>--root</code> 指定）</h3>
+<div class="table-wrap"><table><thead><tr><th>文件</th><th>写入方式</th><th>说明</th></tr></thead><tbody><tr><td><code>events.jsonl</code></td><td>append-only</td><td>哈希链事件流：<code>seq</code>、<code>timestamp</code>、<code>type</code>、<code>payload</code>、<code>prev_hash</code>、<code>hash</code></td></tr><tr><td><code>decisions.jsonl</code></td><td>append-only</td><td>每轮决策：<code>id</code>、<code>as_of</code>、<code>data_cutoff</code>、<code>data_digest</code>、组合快照、regime、judgment、hold/equal 基线、规则版本、approved/applied lessons</td></tr><tr><td><code>outcomes.jsonl</code></td><td>append-only</td><td>每个 <code>(decision_id, horizon)</code> 的前瞻指标：actual / hold / equal_weight 的区间收益、年化波动、最大回撤、风险调整收益（夏普）与相对基线胜负</td></tr><tr><td><code>lessons.json</code></td><td>状态文件（每次变化追加事件）</td><td>候选 lesson 的 <code>quarantined → approved / rejected</code> 状态、证据、门控结果、审批人/备注</td></tr><tr><td><code>genes.json</code></td><td>状态文件</td><td>当前生产基因、基线基因与 <code>meta_genome</code> 快照</td></tr><tr><td><code>production.json</code></td><td>状态文件</td><td>当前生产版本指针、父版本、来源、晋升时间、指标与谱系</td></tr><tr><td><code>versions/vN.json</code></td><td>不可变快照</td><td>每次晋升/基线版本的完整基因、变更点、train/validation/holdout 指标、来源、种子、谱系</td></tr><tr><td><code>candidates/*.json</code></td><td>候选快照</td><td>未开启 <code>--auto-promote</code> 时通过接受准则的候选，等待 <code>evolve promote</code></td></tr><tr><td><code>meta.json</code></td><td>静态配置</td><td>输入摘要、数据区间、决策间隔、前瞻窗口、成本率、无风险利率、门控配置</td></tr><tr><td><code>inputs/</code></td><td>输入副本</td><td>初始化时复制的组合与净值 CSV，保证离线可重放</td></tr><tr><td><code>evolution_report.md</code></td><td>报告</td><td><code>evolve report</code> 输出</td></tr></tbody></table></div>
+<h2 id="arch-5">4. 无前视与决策/评分口径</h2>
+<ul><li><strong>决策构造</strong>：<code>make_decision</code> 首先按 <code>as_of</code> 截断所有净值（<code>filter_nav_data</code>），然后才计算当前持仓权重、组合净值、regime、目标权重和快照；记录 <code>data_cutoff = as_of</code> 与 <code>data_digest</code>（截断后数据的 SHA-256）。未来数据修改不会改变决策记录。</li><li><strong>前瞻评分</strong>：<code>score_decisions</code> 从 <code>as_of</code> 收盘起算，在 <code>as_of + h</code> 个交易日（<code>h ∈ {5, 20, 60}</code>）收盘计算三个组合的固定权重日收益：<ul><li><code>actual</code>：决策 <code>judgment.target_weights</code>；</li><li><code>hold</code>：决策时当前权重（持有不动）；</li><li><code>equal_weight</code>：各基金等权。</li></ul></li></ul>
+<p>少于 <code>h</code> 个未来交易日时记录 <code>available: false</code>，不参与门控。</p>
+<ul><li><strong>风险调整收益</strong>：统一使用夏普比率（<code>(年化收益 - 无风险利率) / 年化波动</code>，由现有 <code>metrics.compute_performance</code> 计算，短窗口采用同一几何年化口径；波动为 0 时记为 0 以保证比较可执行）。</li><li><strong>防重复</strong>：<code>outcomes.jsonl</code> 以 <code>(decision_id, horizon)</code> 幂等，重复 <code>score</code> 不追加重复记录、不改写已有行。</li></ul>
+<h2 id="arch-6">5. 市场状态（Regime）</h2>
+<p>使用组合净值（由当日可见数据与策略战略权重计算）的历史序列：</p>
+<ul><li>趋势：<code>MA20</code> 与 <code>MA60</code>（上市不足窗口时使用可用长度），要求 <code>MA20 &gt; MA60×1.001</code> 且最新净值高于 <code>MA20</code> 判为上升；<code>MA20 &lt; MA60×0.999</code> 且最新净值低于 <code>MA20</code> 判为下降；否则震荡；</li><li>波动率：20 日滚动年化波动的历史分位数（只统计截至当日的历史）；</li><li>标签：<code>bull_lowvol</code> / <code>bull_highvol</code> / <code>bear_lowvol</code> / <code>bear_highvol</code> / <code>sideways_lowvol</code> / <code>sideways_highvol</code>。</li></ul>
+<p>Regime 仅用于记录、lesson 覆盖度证据与（经批准的）regime 规则约束，不允许读取未来数据。</p>
+<h2 id="arch-7">6. Lesson 证据门控与隔离区</h2>
+<p>候选 lesson 由 <code>generate_lessons</code> 从 20 日前瞻 outcomes 归纳：对“全部状态”与每个单状态分别比较实际组合相对 <code>equal_weight</code> / <code>hold</code> 的风险调整收益、平均最大回撤变化、换手成本代理，并按时间 70%/30% 做样本内/样本外确认。</p>
+<p>默认门控 <code>DEFAULT_GATE_CONFIG</code>：</p>
+<div class="table-wrap"><table><thead><tr><th>字段</th><th class="num">默认</th><th>含义</th></tr></thead><tbody><tr><td><code>min_signals</code></td><td class="num">20</td><td>独立信号数（决策数）下限</td></tr><tr><td><code>min_regimes</code></td><td class="num">2</td><td>覆盖的不同 regime 数下限</td></tr><tr><td><code>min_risk_adjusted_improvement</code></td><td class="num">0.0</td><td>扣费后风险调整收益提升必须严格大于该阈值</td></tr><tr><td><code>require_max_drawdown_not_worse</code></td><td class="num">true</td><td>最大回撤不得恶化</td></tr><tr><td><code>require_out_of_sample</code></td><td class="num">true</td><td>必须有样本外确认（至少 3 个 OOS 信号，且 OOS 改善 &gt; 0、回撤不恶化）</td></tr></tbody></table></div>
+<ul><li><code>evaluate_gate(lesson, config)</code> 返回 <code>passed</code>、<code>failures</code>（中文原因列表）、<code>checks</code> 与最终配置。</li><li>只有 <code>status == "approved"</code> 的 lesson 被 <code>active_lessons</code> 取出并应用到后续 <code>make_decision</code> 的权重（<code>apply_lessons_to_weights</code>，50% 向基准倾斜等）；<code>quarantined</code> 与 <code>rejected</code> 在数据结构与代码路径上都不会进入策略约束。</li><li><code>approve_lesson</code> 会再次执行门控，未通过直接拒绝并报错；审批/拒绝均追加 <code>lesson_approved</code> / <code>lesson_rejected</code> 事件。</li></ul>
+<h2 id="arch-8">7. 策略基因与回测口径</h2>
+<h3 id="arch-9">7.1 基因（Gene）</h3>
+<p>基线 <code>v0</code> 包含：</p>
+<ul><li><code>target_weights</code>：来自组合配置的目标权重（或等权）；</li><li><code>rebalance_threshold</code>：偏离阈值（默认 0.05）；</li><li><code>momentum_lookback</code>、<code>momentum_weight</code>：动量窗口与特征权重（默认 60，权重 0）；</li><li><code>rsi_window</code>、<code>rsi_overbought</code>、<code>rsi_oversold</code>、<code>rsi_weight</code>：RSI 作为<strong>可选候选特征</strong>，默认权重 0，不作为硬编码规则；</li><li><code>risk_budget</code>、<code>risk_aversion</code>：组合波动目标与风险预算倾斜强度（默认 <code>risk_aversion=0</code>，可选）；</li><li><code>meta_genome</code>：<code>mutation_scale</code>、<code>crossover_rate</code>、<code>selection_pressure</code>、<code>elitism</code>、<code>exploration_rate</code>。</li></ul>
+<h3 id="arch-10">7.2 回测时间与成本</h3>
+<ul><li>T 日收盘使用 <code>&lt;= T</code> 的净值计算目标权重（动量/RSI/风险预算均只看历史），若偏离达到 <code>rebalance_threshold</code> 则在 T 日收盘调仓；<strong>T+1 交易日按新权重获取收益</strong>。</li><li>未调仓时持仓权重随净值涨跌自然漂移；基准为静态战略权重 + 每 20 个交易日定期再平衡，同等成本。</li><li>单边成本率默认 <code>0.001</code>（0.1%），交易成本 = <code>Σ|Δw| × cost_rate</code>，从 T 日收盘净值扣除；换手率 = <code>0.5 × Σ|Δw|</code>（日累计后按年化展示）。</li><li>指标复用 <code>metrics.compute_performance</code>：区间收益、几何年化收益、年化波动（样本标准差 × √年化因子）、最大回撤、夏普。</li></ul>
+<h3 id="arch-11">7.3 数据切分</h3>
+<p><code>make_splits</code> 默认按 50%/25%/25% 时间顺序切分 train / validation / holdout，并在相邻区间之间剔除 <code>purge=5</code> 个交易日；训练、验证、留出指标严格只在各自区间计算，信号可用区间之前的历史做预热，不使用区间之后的任何数据。</p>
+<h2 id="arch-12">8. 进化算法与 Meta-evolution</h2>
+<p>每代流程：</p>
+<ol><li>初始种群 = 当前生产基因 + <code>population-1</code> 个随机变异个体；</li><li>每个个体只在 <strong>train</strong> 区间回测，得到 fitness = 训练集风险调整收益（夏普）；</li><li>精英保留：当代最优个体的 <code>meta_genome.elitism</code> 比例直接进入下一代；</li><li>其余子代：按 <code>meta_genome.selection_pressure</code> 决定锦标赛规模选择父母，按 <code>crossover_rate</code> 决定是否交叉，再执行 <code>mutate_gene</code>；按 <code>exploration_rate</code> 注入基于基线/最优的探索个体；</li><li><strong>Meta-evolution</strong>：<code>meta_genome</code> 存在每个基因中，随交叉/变异改变，并被适应度选择保留；当代最优个体的 <code>meta_genome</code> 控制下一代的变异幅度、交叉率、锦标赛强度、精英比例与探索比例，从而让“进化机制本身”也被进化；</li><li>每代记录 <code>generation_completed</code> 事件（最优/平均 fitness、最优训练指标、最优 <code>meta_genome</code>、平均 <code>meta_genome</code>、谱系、晋升动作）。</li></ol>
+<p><strong>候选接受准则</strong>（<code>check_acceptance</code>）：</p>
+<ul><li>验证集风险调整收益严格大于当前生产版本；</li><li>验证集最大回撤不恶化；</li><li>留出集风险调整收益不恶化、最大回撤不恶化。</li></ul>
+<p><code>evolve run</code> 默认<strong>不自动晋升</strong>，只把通过准则的候选写入 <code>candidates/</code> 并给出 <code>candidate_recommended</code> 建议；显式 <code>--auto-promote</code> 才会写入 <code>versions/vN.json</code> 并更新 <code>production.json</code>。未通过则保留原生产版本并记录 <code>candidate_rejected</code> 与原因。<code>evolve promote &lt;version|candidate&gt;</code> 可人工晋升，<code>evolve rollback &lt;version&gt;</code> 可回到历史版本并记录 <code>version_rolled_back</code>。</p>
+<h2 id="arch-13">9. 与调研项目的对应关系</h2>
+<div class="table-wrap"><table><thead><tr><th>调研项目</th><th>借鉴机制</th><th>本项目落地</th></tr></thead><tbody><tr><td><a href="https://github.com/jiayx01/evostock-lab" target="_blank" rel="noopener">jiayx01/evostock-lab</a></td><td>决策账本、三基线、固定窗口打分、教训隔离区、证据门控、fail-closed</td><td><code>decisions.jsonl</code> / <code>outcomes.jsonl</code>（5/20/60 日，actual/hold/equal）、<code>lessons.json</code> 隔离区与 <code>evaluate_gate</code>（≥20 信号、≥2 regime、扣费后提升、回撤不恶化、OOS 确认）、未批准不可生效</td></tr><tr><td><a href="https://github.com/chrisworsey55/atlas-gic" target="_blank" rel="noopener">chrisworsey55/atlas-gic</a></td><td>夏普作为目标函数、改善才 commit 否则 revert、显式版本历史</td><td>训练 fitness=夏普；验证/holdout 接受准则；<code>versions/vN.json</code> 不可变快照、<code>production.json</code> 指针、<code>promote</code> / <code>rollback</code> 与审计事件</td></tr><tr><td><a href="https://github.com/EvoMap/evolver" target="_blank" rel="noopener">EvoMap/evolver</a></td><td>Gene / Event 资产化、结构化变异与审计、受保护源码</td><td><code>genes.json</code>、<code>production.json</code>、<code>events.jsonl</code> 哈希链；只进化 JSON 基因参数，不改 Python 源码</td></tr><tr><td><a href="https://github.com/ARSI-LAB/ARSI" target="_blank" rel="noopener">ARSI-LAB/ARSI</a></td><td>Application/Policy/Evaluator/Selector 分层、可编辑边界、Memory/Reflection、每个候选独立评估</td><td>基因/回测/门控/进化引擎分层；<code>meta_genome</code> 作为机制层可编辑边界；lessons 作为受治理 Memory；固定种子、本地确定性评估</td></tr><tr><td><a href="https://github.com/algorithmicsuperintelligence/openevolve" target="_blank" rel="noopener">algorithmicsuperintelligence/openevolve</a> / <a href="https://github.com/tarsyang/quantevolve" target="_blank" rel="noopener">tarsyang/quantevolve</a></td><td>种群、选择、变异、谱系与评估闭环</td><td><code>run_evolution</code> 锦标赛选择 + 精英保留 + 交叉/变异 + 谱系记录 + 训练/验证/留出切分</td></tr><tr><td><a href="https://github.com/rsi-gear/gear" target="_blank" rel="noopener">rsi-gear/gear</a></td><td>先定义可度量的成功标准，再用反馈优化</td><td>明确接受准则、门控阈值、可验证报告与测试</td></tr></tbody></table></div>
+<h2 id="arch-14">10. 局限与声明</h2>
+<ul><li>示例数据为真实指数基金复权净值（截至 2026-12-30，sample_nav 约 5 年 1,210 个共同交易日，指数基金池约 5 年），但样本资产数量与历史长度仍有限；进化结果容易过拟合，报告如实展示。当前真实数据演示中 10 条 lesson 候选中 <code>lesson_equal_weight_all</code> 通过门控并经人工批准，其余 9 条保持 quarantined；20 代进化中 0 个候选被晋升（生产版本保持 v0）、20 个被拒绝；v0 训练夏普 1.0896、验证集夏普 0.6452、留出集夏普 0.3968，训练 fitness 从 1.0954 提升至 1.9043，但候选未同时通过验证/回撤/留出集门槛。这些真实结果原样保留，未为好看调参。</li><li>Meta-evolution 在 20 代 × 30 个体的小规模演示中通常只发生温和变化，并不保证单调改进。</li><li>真实数据来自天天基金/东方财富（截至 2026-12-31）；本模块仅用于研究、模拟和审计演示，不构成投资建议，不自动下单，不连接券商或外部行情 API。</li></ul>
+<h2 id="arch-15">11. Web 自我进化可视化面板（<code>/api/evolution</code>）</h2>
+<ul><li><strong>本地查看</strong>：运行 <code>python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav data/sample_nav.csv</code> 后访问 &lt;http://127.0.0.1:8765/#evolution-section&gt;；仪表盘「自我进化（RSI）｜机制与证据」区块展示概览、20 代适应度 SVG 曲线、版本演进表（本次保持 v0，无晋升）、Meta-evolution 参数表、lessons 证据门控、被拒候选与复现命令。</li><li><strong>静态页入口</strong>：&lt;https://dapenggg.github.io/fund-investment/dashboard.html#evolution-section&gt;。<code>scripts/build_pages.py</code> 会把 <code>evolution_demo/</code> 的必要数据内联为 <code>window.__EVOLUTION_DATA__</code>，不依赖后端 API；静态模式下直接使用内联数据渲染。</li><li><strong>API</strong>：<code>GET /api/evolution</code> 默认读取 <code>evolution_demo/</code>，支持 <code>?root=PATH</code> 指定其他进化根目录；返回 <code>overview</code>（生产版本/父版本/晋升时间/变更摘要、事件数、重新计算的哈希链校验、决策/outcomes/lessons/被拒候选计数、数据区间与来源声明）、<code>run</code>（seed/generations/population/auto_promote/数据切分/cost_rate）、<code>generations</code>（逐代 <code>best_fitness</code>、<code>mean_fitness</code>、<code>best_gene.meta_genome</code>）、<code>versions</code>（当前 v0 的 train/validation/holdout 夏普、回撤等；无晋升版本）、<code>rejected_candidates</code>、<code>lessons</code>（approved/quarantined 与门控 failures）、<code>meta_evolution</code>、<code>commands</code> 与 <code>links</code>。数据全部来自 <code>evolution_demo/</code> 真实产物，不编造；哈希链通过 <code>verify_event_chain</code> 重新计算校验。</li><li><strong>如实展示</strong>：面板明确说明本次真实数据运行没有候选被晋升，生产版本保持 v0（验证集夏普 0.6452、留出集夏普 0.3968），20 代训练 fitness 从 1.0954 提升至 1.9043 但候选未通过验证/回撤/留出集门槛；并标注「回测/模拟推演，不代表未来收益，不构成投资建议」。</li></ul></article></div></details><details class="fold"><summary>查看说明：指数估值与分红完整明细表（含新浪链接、数据源与免责声明）<span class="fold-hint">完整表格 · 可查数据</span></summary><div class="fold-body"><div id="hithink-extra">
 <section class="card hithink-section" id="hithink-market-section" aria-labelledby="hithink-title">
   <div class="section-head">
     <div>
@@ -460,9 +1041,85 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     免责声明：历史分位不代表未来，不构成投资建议。
   </p>
 </section>
-
-  <p class="doc-footer">来源：docs/rsi-research.md · 静态站点由 scripts/build_pages.py 从仓库文档生成；仅用于研究学习，不构成投资建议。</p>
+</div></div></details><p class="doc-footer">来源：docs/rsi-research.md、docs/rsi-architecture.md、evolution_demo/（真实产物）· 静态站点由 scripts/build_pages.py 生成；仅用于研究学习，不构成投资建议；历史业绩不代表未来。</p>
+</div>
+      <p class="disclaimer">本页为研究学习资料，不构成投资建议；历史业绩不代表未来。数据全部来自仓库文档与真实产物，页面由 scripts/build_pages.py 静态生成，不依赖外网 CDN。</p>
+    </div>
+  </div>
 </main>
+<footer class="site-footer"><div class="site-footer-inner"><span>本地优先 · 纯 Python 标准库 · 离线可复现 · 所有页面均为静态生成，不依赖外网 CDN</span><span>仅研究演示，不构成投资建议；历史业绩不代表未来。数据截至 2026-12-31。</span></div></footer>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'fund-theme';
+  function systemTheme() {
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  }
+  function currentTheme() {
+    var attr = document.documentElement.getAttribute('data-theme');
+    return (attr === 'dark' || attr === 'light') ? attr : systemTheme();
+  }
+  function syncButtons(theme) {
+    var buttons = document.querySelectorAll('[data-theme-toggle]');
+    Array.prototype.forEach.call(buttons, function (button) {
+      button.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+      button.setAttribute('aria-label', theme === 'dark' ? '切换为浅色主题' : '切换为深色主题');
+      button.setAttribute('title', theme === 'dark' ? '切换为浅色主题' : '切换为深色主题');
+      var label = button.querySelector('.theme-toggle-label');
+      if (label) label.textContent = theme === 'dark' ? '浅色' : '深色';
+    });
+  }
+  function applyTheme(theme, persist) {
+    document.documentElement.setAttribute('data-theme', theme);
+    if (persist) {
+      try { localStorage.setItem(KEY, theme); } catch (e) { /* 无痕模式忽略 */ }
+    }
+    syncButtons(theme);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-theme-toggle]'), function (button) {
+    button.addEventListener('click', function () {
+      applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+    });
+  });
+  syncButtons(currentTheme());
+  if (window.matchMedia) {
+    var media = window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function () {
+      var stored = null;
+      try { stored = localStorage.getItem(KEY); } catch (e) { /* ignore */ }
+      if (stored !== 'dark' && stored !== 'light') syncButtons(currentTheme());
+    };
+    if (media.addEventListener) media.addEventListener('change', onChange);
+    else if (media.addListener) media.addListener(onChange);
+  }
+})();
+</script>
+
+
+<script>
+(function () {
+  'use strict';
+  function openTarget() {
+    var raw = location.hash ? location.hash.slice(1) : '';
+    if (!raw) return;
+    var id;
+    try { id = decodeURIComponent(raw); } catch (e) { id = raw; }
+    var el = document.getElementById(id);
+    while (el) {
+      if (el.tagName === 'DETAILS') el.open = true;
+      el = el.parentElement;
+    }
+  }
+  window.addEventListener('hashchange', openTarget);
+  document.addEventListener('click', function (ev) {
+    var target = ev.target;
+    var link = target && target.closest ? target.closest('a[href^="#"]') : null;
+    if (link) setTimeout(openTarget, 0);
+  });
+  openTarget();
+})();
+</script>
 
 </body>
 </html>
