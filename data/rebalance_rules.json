@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0",
+  "rules_version": "1.0",
+  "bands": {
+    "mode": "either",
+    "absolute": 0.05,
+    "relative": 0.25,
+    "notes": "绝对偏离=当前权重-目标权重（百分点）；相对偏离=|偏离|/目标权重（目标为 0 时仅用绝对阈值）；mode=either 表示任一满足即触发。"
+  },
+  "min_trade_amount": 200.0,
+  "min_trade_weight": 0.005,
+  "new_cash_policy": {
+    "enabled": true,
+    "allocation_method": "deficit_proportional",
+    "reserve_ratio": 0.0,
+    "apply_min_trade": true,
+    "notes": "新增现金只买不卖；按总市值+可投资现金口径计算正缺口，按缺口比例或优先补最低配分配；保留现金比例从新增现金中扣除。"
+  },
+  "valuation_rules": {
+    "enabled": true,
+    "low_percentile": 0.2,
+    "high_percentile": 0.8,
+    "respect_snapshot_state": true,
+    "index_bucket_map": {
+      "000015": "红利",
+      "000922": "红利",
+      "H30269": "红利",
+      "930955": "红利",
+      "399006": "创业板指",
+      "000688": "科创50",
+      "NDX": "纳斯达克100",
+      "SP500": "标普500",
+      "518880": "黄金"
+    },
+    "block_high_buckets": [
+      "红利",
+      "创业板指",
+      "科创50"
+    ],
+    "warn_only_buckets": [
+      "纳斯达克100",
+      "标普500"
+    ],
+    "not_applicable_buckets": [
+      "债券",
+      "货币",
+      "黄金"
+    ],
+    "high_action": "block_buy",
+    "low_action": "allow_buy",
+    "conditional_buckets": [
+      "创业板指",
+      "科创50"
+    ],
+    "low_percentile_boost": 0.0,
+    "us_mean_reversion": false,
+    "notes": "历史估值分位 0-1：低估(<=low)允许买入/条件仓；高估(>=high)对 A 股红利/创业板/科创50 暂停买入、不追高，允许再平衡减仓；美股 NDX/SP500 不纳入机械估值均值回归，仅风险提示；黄金/债券/货币不适用 PE/PB 分位(N/A)。"
+  },
+  "turnover_cap": {
+    "max_turnover_rate": 0.3,
+    "max_trade_amount": null,
+    "notes": "换手率=(买入金额+卖出金额)/组合市值；也可设单次最大交易额（买入+卖出合计）；超出按比例缩减买卖两侧。"
+  },
+  "cooldown": {
+    "enabled": true,
+    "days": 30,
+    "extreme_deviation": 0.1,
+    "allow_new_cash": true,
+    "notes": "距上次再平衡不足 N 天时，只允许极端偏离（|偏离|>=extreme_deviation）、极端估值触发或新增资金买入。"
+  },
+  "max_single_fund_weight": 0.35,
+  "diversification": {
+    "warn_multiple_funds_same_bucket": true,
+    "notes": "同桶多只基金可能高度重叠（尤其多只科创50/纳指ETF），只提示不强制；单只基金权重超上限仅提示。"
+  },
+  "fee_notes": [
+    "021550.OF（场外联接）：申购费优惠约 0.10%（<100 万），管理+托管 0.20%/年；赎回持有 <7 天 1.50%，>=7 天 0.00%；T+1 确认，赎回到账通常 T+1~T+3 或更长。实际以基金合同/销售机构为准。",
+    "一般场外基金：持有不足 7 天赎回费通常 1.50%（惩罚性），7 天后按合同递减/为零；QDII 赎回到账较慢且可能限购/溢价。",
+    "场内 ETF：约 100 份/手，需按整数手申报，存在折溢价与佣金；场外基金份额可小数。以上只提示，不强制。"
+  ],
+  "lot_notes": [
+    "场外基金（如 021550.OF）：份额可小数，按金额申购。",
+    "场内 ETF（如 510880/513100/518880）：约 100 份/手，估算份额需向上取整到手并核对折溢价。"
+  ]
+}
