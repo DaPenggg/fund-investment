@@ -1,0 +1,1327 @@
+{
+  "schema_version": 1,
+  "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+  "url_template": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code={code}&topline=10",
+  "as_of": "2027-01-01",
+  "note": "真实抓取的天天基金 F10 最新报告期前十大股票持仓；仅股票型/指数型基金有数据，债券/货币/黄金等如实标 unavailable。021550.OF 通过目标 ETF 159307 穿透并注明口径。前十大持仓为公开披露下限近似，报告期存在滞后；不构成投资建议。",
+  "funds": {
+    "021550.OF": {
+      "code": "021550.OF",
+      "name": "博时红利低波100 A",
+      "status": "ok",
+      "holdings": [
+        {
+          "rank": 1,
+          "code": "601186",
+          "name": "中国铁建",
+          "weight": 2.17,
+          "shares_wan": 2523.73,
+          "market_value_wan": 15192.85,
+          "market": "SH"
+        },
+        {
+          "rank": 2,
+          "code": "601006",
+          "name": "大秦铁路",
+          "weight": 1.95,
+          "shares_wan": 2887.7,
+          "market_value_wan": 13687.7,
+          "market": "SH"
+        },
+        {
+          "rank": 3,
+          "code": "600177",
+          "name": "雅戈尔",
+          "weight": 1.94,
+          "shares_wan": 1621.81,
+          "market_value_wan": 13590.75,
+          "market": "SH"
+        },
+        {
+          "rank": 4,
+          "code": "601668",
+          "name": "中国建筑",
+          "weight": 1.9,
+          "shares_wan": 3066.55,
+          "market_value_wan": 13308.83,
+          "market": "SH"
+        },
+        {
+          "rank": 5,
+          "code": "000915",
+          "name": "华特达因",
+          "weight": 1.9,
+          "shares_wan": 558.21,
+          "market_value_wan": 13302.04,
+          "market": "SZ"
+        },
+        {
+          "rank": 6,
+          "code": "000651",
+          "name": "格力电器",
+          "weight": 1.74,
+          "shares_wan": 318.34,
+          "market_value_wan": 12186.01,
+          "market": "SZ"
+        },
+        {
+          "rank": 7,
+          "code": "600398",
+          "name": "海澜之家",
+          "weight": 1.64,
+          "shares_wan": 2032.96,
+          "market_value_wan": 11486.22,
+          "market": "SH"
+        },
+        {
+          "rank": 8,
+          "code": "600582",
+          "name": "天地科技",
+          "weight": 1.61,
+          "shares_wan": 2312.15,
+          "market_value_wan": 11329.54,
+          "market": "SH"
+        },
+        {
+          "rank": 9,
+          "code": "000538",
+          "name": "云南白药",
+          "weight": 1.59,
+          "shares_wan": 221.82,
+          "market_value_wan": 11188.65,
+          "market": "SZ"
+        },
+        {
+          "rank": 10,
+          "code": "601919",
+          "name": "中远海控",
+          "weight": 1.59,
+          "shares_wan": 680.78,
+          "market_value_wan": 11144.32,
+          "market": "SH"
+        }
+      ],
+      "report_label": "2026年3季度股票投资明细",
+      "report_date": "2026-09-30",
+      "top10_weight_pct": 18.03,
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）（经目标 ETF 159307 穿透）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=159307&topline=10",
+      "caliber": "target_etf_lookthrough",
+      "via_code": "159307",
+      "note": "021550.OF 为场外联接基金，直接股票明细仅含少量打新个股（合计约 0.0%），不具代表性；改用目标 ETF 159307 的前十大持仓穿透。联接基金主要持有目标 ETF，此处为近似口径（权重按目标 ETF 净值占比，未按联接基金持有 ETF 比例缩放）。"
+    },
+    "510880": {
+      "code": "510880",
+      "name": "红利ETF华泰柏瑞",
+      "status": "ok",
+      "holdings": [
+        {
+          "rank": 1,
+          "code": "601919",
+          "name": "中远海控",
+          "weight": 5.21,
+          "shares_wan": 6002.92,
+          "market_value_wan": 98267.76,
+          "market": "SH"
+        },
+        {
+          "rank": 2,
+          "code": "600256",
+          "name": "广汇能源",
+          "weight": 3.79,
+          "shares_wan": 10723.82,
+          "market_value_wan": 71527.89,
+          "market": "SH"
+        },
+        {
+          "rank": 3,
+          "code": "603565",
+          "name": "中谷物流",
+          "weight": 3.49,
+          "shares_wan": 5673.22,
+          "market_value_wan": 65752.57,
+          "market": "SH"
+        },
+        {
+          "rank": 4,
+          "code": "600188",
+          "name": "兖矿能源",
+          "weight": 3.14,
+          "shares_wan": 3048.32,
+          "market_value_wan": 59259.3,
+          "market": "SH"
+        },
+        {
+          "rank": 5,
+          "code": "600546",
+          "name": "山煤国际",
+          "weight": 3.09,
+          "shares_wan": 4444.29,
+          "market_value_wan": 58309.09,
+          "market": "SH"
+        },
+        {
+          "rank": 6,
+          "code": "601699",
+          "name": "潞安环能",
+          "weight": 3.04,
+          "shares_wan": 3803.57,
+          "market_value_wan": 57395.87,
+          "market": "SH"
+        },
+        {
+          "rank": 7,
+          "code": "601168",
+          "name": "西部矿业",
+          "weight": 2.73,
+          "shares_wan": 1455.03,
+          "market_value_wan": 51435.26,
+          "market": "SH"
+        },
+        {
+          "rank": 8,
+          "code": "601225",
+          "name": "陕西煤业",
+          "weight": 2.7,
+          "shares_wan": 1958.02,
+          "market_value_wan": 50967.35,
+          "market": "SH"
+        },
+        {
+          "rank": 9,
+          "code": "600985",
+          "name": "淮北矿业",
+          "weight": 2.68,
+          "shares_wan": 3179.36,
+          "market_value_wan": 50456.44,
+          "market": "SH"
+        },
+        {
+          "rank": 10,
+          "code": "601666",
+          "name": "平煤股份",
+          "weight": 2.67,
+          "shares_wan": 5705.45,
+          "market_value_wan": 50322.11,
+          "market": "SH"
+        }
+      ],
+      "report_label": "2026年3季度股票投资明细",
+      "report_date": "2026-09-30",
+      "top10_weight_pct": 32.54,
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=510880&topline=10",
+      "caliber": "fund_top10"
+    },
+    "512890": {
+      "code": "512890",
+      "name": "红利低波ETF华泰柏瑞",
+      "status": "ok",
+      "holdings": [
+        {
+          "rank": 1,
+          "code": "601009",
+          "name": "南京银行",
+          "weight": 2.97,
+          "shares_wan": 7748.65,
+          "market_value_wan": 92828.87,
+          "market": "SH"
+        },
+        {
+          "rank": 2,
+          "code": "601229",
+          "name": "上海银行",
+          "weight": 2.89,
+          "shares_wan": 9276.13,
+          "market_value_wan": 90442.3,
+          "market": "SH"
+        },
+        {
+          "rank": 3,
+          "code": "000001",
+          "name": "平安银行",
+          "weight": 2.78,
+          "shares_wan": 7523.49,
+          "market_value_wan": 87046.77,
+          "market": "SZ"
+        },
+        {
+          "rank": 4,
+          "code": "601857",
+          "name": "中国石油",
+          "weight": 2.68,
+          "shares_wan": 7472.37,
+          "market_value_wan": 83765.22,
+          "market": "SH"
+        },
+        {
+          "rank": 5,
+          "code": "601838",
+          "name": "成都银行",
+          "weight": 2.58,
+          "shares_wan": 4187.13,
+          "market_value_wan": 80853.54,
+          "market": "SH"
+        },
+        {
+          "rank": 6,
+          "code": "600919",
+          "name": "江苏银行",
+          "weight": 2.55,
+          "shares_wan": 6453.53,
+          "market_value_wan": 79894.69,
+          "market": "SH"
+        },
+        {
+          "rank": 7,
+          "code": "601825",
+          "name": "沪农商行",
+          "weight": 2.48,
+          "shares_wan": 9011.61,
+          "market_value_wan": 77590.0,
+          "market": "SH"
+        },
+        {
+          "rank": 8,
+          "code": "601998",
+          "name": "中信银行",
+          "weight": 2.35,
+          "shares_wan": 8091.52,
+          "market_value_wan": 73632.84,
+          "market": "SH"
+        },
+        {
+          "rank": 9,
+          "code": "000651",
+          "name": "格力电器",
+          "weight": 2.32,
+          "shares_wan": 1895.54,
+          "market_value_wan": 72561.26,
+          "market": "SZ"
+        },
+        {
+          "rank": 10,
+          "code": "601577",
+          "name": "长沙银行",
+          "weight": 2.28,
+          "shares_wan": 7349.57,
+          "market_value_wan": 71364.28,
+          "market": "SH"
+        }
+      ],
+      "report_label": "2026年3季度股票投资明细",
+      "report_date": "2026-09-30",
+      "top10_weight_pct": 25.88,
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=512890&topline=10",
+      "caliber": "fund_top10"
+    },
+    "515080": {
+      "code": "515080",
+      "name": "中证红利ETF招商",
+      "status": "ok",
+      "holdings": [
+        {
+          "rank": 1,
+          "code": "601919",
+          "name": "中远海控",
+          "weight": 3.2,
+          "shares_wan": 2199.5,
+          "market_value_wan": 36005.79,
+          "market": "SH"
+        },
+        {
+          "rank": 2,
+          "code": "600256",
+          "name": "广汇能源",
+          "weight": 2.33,
+          "shares_wan": 3931.81,
+          "market_value_wan": 26225.18,
+          "market": "SH"
+        },
+        {
+          "rank": 3,
+          "code": "603565",
+          "name": "中谷物流",
+          "weight": 2.14,
+          "shares_wan": 2082.42,
+          "market_value_wan": 24135.25,
+          "market": "SH"
+        },
+        {
+          "rank": 4,
+          "code": "600188",
+          "name": "兖矿能源",
+          "weight": 1.93,
+          "shares_wan": 1116.12,
+          "market_value_wan": 21697.38,
+          "market": "SH"
+        },
+        {
+          "rank": 5,
+          "code": "600546",
+          "name": "山煤国际",
+          "weight": 1.9,
+          "shares_wan": 1632.18,
+          "market_value_wan": 21414.24,
+          "market": "SH"
+        },
+        {
+          "rank": 6,
+          "code": "601699",
+          "name": "潞安环能",
+          "weight": 1.87,
+          "shares_wan": 1395.08,
+          "market_value_wan": 21051.81,
+          "market": "SH"
+        },
+        {
+          "rank": 7,
+          "code": "601168",
+          "name": "西部矿业",
+          "weight": 1.67,
+          "shares_wan": 532.65,
+          "market_value_wan": 18829.2,
+          "market": "SH"
+        },
+        {
+          "rank": 8,
+          "code": "601225",
+          "name": "陕西煤业",
+          "weight": 1.66,
+          "shares_wan": 717.26,
+          "market_value_wan": 18670.22,
+          "market": "SH"
+        },
+        {
+          "rank": 9,
+          "code": "601101",
+          "name": "昊华能源",
+          "weight": 1.66,
+          "shares_wan": 1465.37,
+          "market_value_wan": 18654.1,
+          "market": "SH"
+        },
+        {
+          "rank": 10,
+          "code": "600985",
+          "name": "淮北矿业",
+          "weight": 1.64,
+          "shares_wan": 1165.11,
+          "market_value_wan": 18490.25,
+          "market": "SH"
+        }
+      ],
+      "report_label": "2026年3季度股票投资明细",
+      "report_date": "2026-09-30",
+      "top10_weight_pct": 20.0,
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=515080&topline=10",
+      "caliber": "fund_top10"
+    },
+    "159915": {
+      "code": "159915",
+      "name": "创业板ETF易方达",
+      "status": "ok",
+      "holdings": [
+        {
+          "rank": 1,
+          "code": "300750",
+          "name": "宁德时代",
+          "weight": 13.85,
+          "shares_wan": 3095.29,
+          "market_value_wan": 901068.42,
+          "market": "SZ"
+        },
+        {
+          "rank": 2,
+          "code": "300308",
+          "name": "中际旭创",
+          "weight": 12.78,
+          "shares_wan": 1028.13,
+          "market_value_wan": 831184.41,
+          "market": "SZ"
+        },
+        {
+          "rank": 3,
+          "code": "300502",
+          "name": "新易盛",
+          "weight": 8.85,
+          "shares_wan": 1480.1,
+          "market_value_wan": 575759.17,
+          "market": "SZ"
+        },
+        {
+          "rank": 4,
+          "code": "300059",
+          "name": "东方财富",
+          "weight": 4.17,
+          "shares_wan": 15241.41,
+          "market_value_wan": 271144.66,
+          "market": "SZ"
+        },
+        {
+          "rank": 5,
+          "code": "300394",
+          "name": "天孚通信",
+          "weight": 2.96,
+          "shares_wan": 739.5,
+          "market_value_wan": 192838.55,
+          "market": "SZ"
+        },
+        {
+          "rank": 6,
+          "code": "300408",
+          "name": "三环集团",
+          "weight": 2.68,
+          "shares_wan": 1484.3,
+          "market_value_wan": 174152.67,
+          "market": "SZ"
+        },
+        {
+          "rank": 7,
+          "code": "300476",
+          "name": "胜宏科技",
+          "weight": 2.34,
+          "shares_wan": 722.88,
+          "market_value_wan": 152021.62,
+          "market": "SZ"
+        },
+        {
+          "rank": 8,
+          "code": "300274",
+          "name": "阳光电源",
+          "weight": 2.23,
+          "shares_wan": 1754.62,
+          "market_value_wan": 144738.82,
+          "market": "SZ"
+        },
+        {
+          "rank": 9,
+          "code": "300604",
+          "name": "长川科技",
+          "weight": 1.98,
+          "shares_wan": 538.11,
+          "market_value_wan": 129034.24,
+          "market": "SZ"
+        },
+        {
+          "rank": 10,
+          "code": "300124",
+          "name": "汇川技术",
+          "weight": 1.9,
+          "shares_wan": 2376.16,
+          "market_value_wan": 123322.45,
+          "market": "SZ"
+        }
+      ],
+      "report_label": "2026年3季度股票投资明细",
+      "report_date": "2026-09-30",
+      "top10_weight_pct": 53.74,
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=159915&topline=10",
+      "caliber": "fund_top10"
+    },
+    "588000": {
+      "code": "588000",
+      "name": "科创50ETF华夏",
+      "status": "ok",
+      "holdings": [
+        {
+          "rank": 1,
+          "code": "688256",
+          "name": "寒武纪",
+          "weight": 9.61,
+          "shares_wan": 896.22,
+          "market_value_wan": 904290.4,
+          "market": "SH"
+        },
+        {
+          "rank": 2,
+          "code": "688012",
+          "name": "中微公司",
+          "weight": 7.77,
+          "shares_wan": 2301.37,
+          "market_value_wan": 731005.72,
+          "market": "SH"
+        },
+        {
+          "rank": 3,
+          "code": "688008",
+          "name": "澜起科技",
+          "weight": 7.56,
+          "shares_wan": 3518.9,
+          "market_value_wan": 711323.62,
+          "market": "SH"
+        },
+        {
+          "rank": 4,
+          "code": "688981",
+          "name": "中芯国际",
+          "weight": 7.43,
+          "shares_wan": 6242.09,
+          "market_value_wan": 699051.18,
+          "market": "SH"
+        },
+        {
+          "rank": 5,
+          "code": "688041",
+          "name": "海光信息",
+          "weight": 6.87,
+          "shares_wan": 2851.09,
+          "market_value_wan": 646626.67,
+          "market": "SH"
+        },
+        {
+          "rank": 6,
+          "code": "688498",
+          "name": "源杰科技",
+          "weight": 5.81,
+          "shares_wan": 339.17,
+          "market_value_wan": 547085.08,
+          "market": "SH"
+        },
+        {
+          "rank": 7,
+          "code": "688072",
+          "name": "拓荆科技",
+          "weight": 4.57,
+          "shares_wan": 672.79,
+          "market_value_wan": 430585.6,
+          "market": "SH"
+        },
+        {
+          "rank": 8,
+          "code": "688347",
+          "name": "华虹宏力",
+          "weight": 3.12,
+          "shares_wan": 1412.64,
+          "market_value_wan": 293716.65,
+          "market": "SH"
+        },
+        {
+          "rank": 9,
+          "code": "688120",
+          "name": "华海清科",
+          "weight": 3.09,
+          "shares_wan": 1279.99,
+          "market_value_wan": 291107.88,
+          "market": "SH"
+        },
+        {
+          "rank": 10,
+          "code": "688361",
+          "name": "中科飞测",
+          "weight": 3.09,
+          "shares_wan": 831.94,
+          "market_value_wan": 290420.36,
+          "market": "SH"
+        }
+      ],
+      "report_label": "2026年3季度股票投资明细",
+      "report_date": "2026-09-30",
+      "top10_weight_pct": 58.92,
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=588000&topline=10",
+      "caliber": "fund_top10"
+    },
+    "588080": {
+      "code": "588080",
+      "name": "科创50ETF易方达",
+      "status": "ok",
+      "holdings": [
+        {
+          "rank": 1,
+          "code": "688256",
+          "name": "寒武纪",
+          "weight": 9.74,
+          "shares_wan": 410.22,
+          "market_value_wan": 413920.52,
+          "market": "SH"
+        },
+        {
+          "rank": 2,
+          "code": "688012",
+          "name": "中微公司",
+          "weight": 7.84,
+          "shares_wan": 1058.78,
+          "market_value_wan": 333298.34,
+          "market": "SH"
+        },
+        {
+          "rank": 3,
+          "code": "688008",
+          "name": "澜起科技",
+          "weight": 7.62,
+          "shares_wan": 1599.96,
+          "market_value_wan": 323688.58,
+          "market": "SH"
+        },
+        {
+          "rank": 4,
+          "code": "688981",
+          "name": "中芯国际",
+          "weight": 7.49,
+          "shares_wan": 2842.4,
+          "market_value_wan": 318319.83,
+          "market": "SH"
+        },
+        {
+          "rank": 5,
+          "code": "688041",
+          "name": "海光信息",
+          "weight": 6.92,
+          "shares_wan": 1297.5,
+          "market_value_wan": 294272.73,
+          "market": "SH"
+        },
+        {
+          "rank": 6,
+          "code": "688498",
+          "name": "源杰科技",
+          "weight": 5.82,
+          "shares_wan": 153.45,
+          "market_value_wan": 247521.95,
+          "market": "SH"
+        },
+        {
+          "rank": 7,
+          "code": "688072",
+          "name": "拓荆科技",
+          "weight": 4.6,
+          "shares_wan": 309.01,
+          "market_value_wan": 195461.5,
+          "market": "SH"
+        },
+        {
+          "rank": 8,
+          "code": "688347",
+          "name": "华虹宏力",
+          "weight": 3.17,
+          "shares_wan": 647.11,
+          "market_value_wan": 134547.84,
+          "market": "SH"
+        },
+        {
+          "rank": 9,
+          "code": "688361",
+          "name": "中科飞测",
+          "weight": 3.11,
+          "shares_wan": 378.67,
+          "market_value_wan": 132189.14,
+          "market": "SH"
+        },
+        {
+          "rank": 10,
+          "code": "688120",
+          "name": "华海清科",
+          "weight": 2.94,
+          "shares_wan": 550.19,
+          "market_value_wan": 125128.62,
+          "market": "SH"
+        }
+      ],
+      "report_label": "2026年3季度股票投资明细",
+      "report_date": "2026-09-30",
+      "top10_weight_pct": 59.25,
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=588080&topline=10",
+      "caliber": "fund_top10"
+    },
+    "588090": {
+      "code": "588090",
+      "name": "科创50ETF华泰柏瑞",
+      "status": "ok",
+      "holdings": [
+        {
+          "rank": 1,
+          "code": "688256",
+          "name": "寒武纪",
+          "weight": 9.66,
+          "shares_wan": 49.05,
+          "market_value_wan": 49487.9,
+          "market": "SH"
+        },
+        {
+          "rank": 2,
+          "code": "688012",
+          "name": "中微公司",
+          "weight": 7.82,
+          "shares_wan": 125.67,
+          "market_value_wan": 40031.76,
+          "market": "SH"
+        },
+        {
+          "rank": 3,
+          "code": "688008",
+          "name": "澜起科技",
+          "weight": 7.58,
+          "shares_wan": 192.08,
+          "market_value_wan": 38801.7,
+          "market": "SH"
+        },
+        {
+          "rank": 4,
+          "code": "688981",
+          "name": "中芯国际",
+          "weight": 7.46,
+          "shares_wan": 341.02,
+          "market_value_wan": 38190.66,
+          "market": "SH"
+        },
+        {
+          "rank": 5,
+          "code": "688041",
+          "name": "海光信息",
+          "weight": 6.89,
+          "shares_wan": 155.54,
+          "market_value_wan": 35275.79,
+          "market": "SH"
+        },
+        {
+          "rank": 6,
+          "code": "688498",
+          "name": "源杰科技",
+          "weight": 5.85,
+          "shares_wan": 18.58,
+          "market_value_wan": 29964.06,
+          "market": "SH"
+        },
+        {
+          "rank": 7,
+          "code": "688072",
+          "name": "拓荆科技",
+          "weight": 4.53,
+          "shares_wan": 36.47,
+          "market_value_wan": 23179.65,
+          "market": "SH"
+        },
+        {
+          "rank": 8,
+          "code": "688120",
+          "name": "华海清科",
+          "weight": 3.26,
+          "shares_wan": 73.47,
+          "market_value_wan": 16708.26,
+          "market": "SH"
+        },
+        {
+          "rank": 9,
+          "code": "688347",
+          "name": "华虹宏力",
+          "weight": 3.13,
+          "shares_wan": 76.99,
+          "market_value_wan": 16008.43,
+          "market": "SH"
+        },
+        {
+          "rank": 10,
+          "code": "688361",
+          "name": "中科飞测",
+          "weight": 3.09,
+          "shares_wan": 45.27,
+          "market_value_wan": 15803.03,
+          "market": "SH"
+        }
+      ],
+      "report_label": "2026年3季度股票投资明细",
+      "report_date": "2026-09-30",
+      "top10_weight_pct": 59.27,
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=588090&topline=10",
+      "caliber": "fund_top10"
+    },
+    "513100": {
+      "code": "513100",
+      "name": "纳指ETF国泰",
+      "status": "ok",
+      "holdings": [
+        {
+          "rank": 1,
+          "code": "NVDA",
+          "name": "英伟达",
+          "weight": 7.55,
+          "shares_wan": 96.98,
+          "market_value_wan": 149166.04,
+          "market": "US"
+        },
+        {
+          "rank": 2,
+          "code": "AAPL",
+          "name": "苹果",
+          "weight": 6.66,
+          "shares_wan": 58.73,
+          "market_value_wan": 131717.9,
+          "market": "US"
+        },
+        {
+          "rank": 3,
+          "code": "MSFT",
+          "name": "微软",
+          "weight": 5.22,
+          "shares_wan": 29.88,
+          "market_value_wan": 103218.11,
+          "market": "US"
+        },
+        {
+          "rank": 4,
+          "code": "MU",
+          "name": "美光科技",
+          "weight": 4.55,
+          "shares_wan": 12.55,
+          "market_value_wan": 90001.7,
+          "market": "US"
+        },
+        {
+          "rank": 5,
+          "code": "AMD",
+          "name": "超威半导体",
+          "weight": 3.78,
+          "shares_wan": 18.13,
+          "market_value_wan": 74720.18,
+          "market": "US"
+        },
+        {
+          "rank": 6,
+          "code": "AMZN",
+          "name": "亚马逊",
+          "weight": 3.68,
+          "shares_wan": 43.4,
+          "market_value_wan": 72833.08,
+          "market": "US"
+        },
+        {
+          "rank": 7,
+          "code": "META",
+          "name": "Meta Platforms Inc-A",
+          "weight": 2.96,
+          "shares_wan": 11.97,
+          "market_value_wan": 58440.93,
+          "market": "US"
+        },
+        {
+          "rank": 8,
+          "code": "GOOGL",
+          "name": "谷歌-A",
+          "weight": 2.77,
+          "shares_wan": 23.61,
+          "market_value_wan": 54719.69,
+          "market": "US"
+        },
+        {
+          "rank": 9,
+          "code": "GOOG",
+          "name": "谷歌-C",
+          "weight": 2.58,
+          "shares_wan": 22.24,
+          "market_value_wan": 51039.43,
+          "market": "US"
+        },
+        {
+          "rank": 10,
+          "code": "TSLA",
+          "name": "特斯拉",
+          "weight": 2.56,
+          "shares_wan": 21.14,
+          "market_value_wan": 50514.99,
+          "market": "US"
+        }
+      ],
+      "report_label": "2026年3季度股票投资明细",
+      "report_date": "2026-09-30",
+      "top10_weight_pct": 42.31,
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=513100&topline=10",
+      "caliber": "fund_top10"
+    },
+    "513300": {
+      "code": "513300",
+      "name": "纳斯达克ETF华夏",
+      "status": "ok",
+      "holdings": [
+        {
+          "rank": 1,
+          "code": "NVDA",
+          "name": "英伟达",
+          "weight": 8.14,
+          "shares_wan": 73.93,
+          "market_value_wan": 113196.91,
+          "market": "US"
+        },
+        {
+          "rank": 2,
+          "code": "AAPL",
+          "name": "苹果",
+          "weight": 7.18,
+          "shares_wan": 44.77,
+          "market_value_wan": 99956.16,
+          "market": "US"
+        },
+        {
+          "rank": 3,
+          "code": "MSFT",
+          "name": "微软",
+          "weight": 5.63,
+          "shares_wan": 22.78,
+          "market_value_wan": 78328.47,
+          "market": "US"
+        },
+        {
+          "rank": 4,
+          "code": "MU",
+          "name": "美光科技",
+          "weight": 4.91,
+          "shares_wan": 9.56,
+          "market_value_wan": 68299.36,
+          "market": "US"
+        },
+        {
+          "rank": 5,
+          "code": "AMD",
+          "name": "超威半导体",
+          "weight": 4.08,
+          "shares_wan": 13.82,
+          "market_value_wan": 56702.6,
+          "market": "US"
+        },
+        {
+          "rank": 6,
+          "code": "AMZN",
+          "name": "亚马逊",
+          "weight": 3.97,
+          "shares_wan": 33.09,
+          "market_value_wan": 55270.4,
+          "market": "US"
+        },
+        {
+          "rank": 7,
+          "code": "META",
+          "name": "Meta Platforms Inc-A",
+          "weight": 3.19,
+          "shares_wan": 9.12,
+          "market_value_wan": 44348.76,
+          "market": "US"
+        },
+        {
+          "rank": 8,
+          "code": "GOOGL",
+          "name": "谷歌-A",
+          "weight": 2.98,
+          "shares_wan": 18.0,
+          "market_value_wan": 41524.91,
+          "market": "US"
+        },
+        {
+          "rank": 9,
+          "code": "GOOG",
+          "name": "谷歌-C",
+          "weight": 2.78,
+          "shares_wan": 16.95,
+          "market_value_wan": 38732.06,
+          "market": "US"
+        },
+        {
+          "rank": 10,
+          "code": "TSLA",
+          "name": "特斯拉",
+          "weight": 2.76,
+          "shares_wan": 16.12,
+          "market_value_wan": 38334.17,
+          "market": "US"
+        }
+      ],
+      "report_label": "2026年3季度股票投资明细",
+      "report_date": "2026-09-30",
+      "top10_weight_pct": 45.62,
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=513300&topline=10",
+      "caliber": "fund_top10"
+    },
+    "159941": {
+      "code": "159941",
+      "name": "纳指ETF广发",
+      "status": "ok",
+      "holdings": [
+        {
+          "rank": 1,
+          "code": "NVDA",
+          "name": "英伟达",
+          "weight": 7.6,
+          "shares_wan": 173.28,
+          "market_value_wan": 266533.5,
+          "market": "US"
+        },
+        {
+          "rank": 2,
+          "code": "AAPL",
+          "name": "苹果",
+          "weight": 6.71,
+          "shares_wan": 104.93,
+          "market_value_wan": 235359.11,
+          "market": "US"
+        },
+        {
+          "rank": 3,
+          "code": "MSFT",
+          "name": "微软",
+          "weight": 5.26,
+          "shares_wan": 53.39,
+          "market_value_wan": 184433.55,
+          "market": "US"
+        },
+        {
+          "rank": 4,
+          "code": "MU",
+          "name": "美光科技",
+          "weight": 4.65,
+          "shares_wan": 22.7,
+          "market_value_wan": 162824.73,
+          "market": "US"
+        },
+        {
+          "rank": 5,
+          "code": "AMD",
+          "name": "超威半导体",
+          "weight": 3.85,
+          "shares_wan": 32.77,
+          "market_value_wan": 135001.71,
+          "market": "US"
+        },
+        {
+          "rank": 6,
+          "code": "AMZN",
+          "name": "亚马逊",
+          "weight": 3.71,
+          "shares_wan": 77.55,
+          "market_value_wan": 130138.83,
+          "market": "US"
+        },
+        {
+          "rank": 7,
+          "code": "META",
+          "name": "Meta Platforms Inc-A",
+          "weight": 3.02,
+          "shares_wan": 21.65,
+          "market_value_wan": 105719.59,
+          "market": "US"
+        },
+        {
+          "rank": 8,
+          "code": "GOOGL",
+          "name": "谷歌-A",
+          "weight": 2.79,
+          "shares_wan": 42.19,
+          "market_value_wan": 97776.07,
+          "market": "US"
+        },
+        {
+          "rank": 9,
+          "code": "GOOG",
+          "name": "谷歌-C",
+          "weight": 2.6,
+          "shares_wan": 39.74,
+          "market_value_wan": 91197.52,
+          "market": "US"
+        },
+        {
+          "rank": 10,
+          "code": "TSLA",
+          "name": "特斯拉",
+          "weight": 2.57,
+          "shares_wan": 37.77,
+          "market_value_wan": 90255.14,
+          "market": "US"
+        }
+      ],
+      "report_label": "2026年3季度股票投资明细",
+      "report_date": "2026-09-30",
+      "top10_weight_pct": 42.76,
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=159941&topline=10",
+      "caliber": "fund_top10"
+    },
+    "513500": {
+      "code": "513500",
+      "name": "标普500ETF博时",
+      "status": "ok",
+      "holdings": [
+        {
+          "rank": 1,
+          "code": "NVDA",
+          "name": "英伟达",
+          "weight": 8.12,
+          "shares_wan": 132.87,
+          "market_value_wan": 204376.22,
+          "market": "US"
+        },
+        {
+          "rank": 2,
+          "code": "AAPL",
+          "name": "苹果",
+          "weight": 7.14,
+          "shares_wan": 80.13,
+          "market_value_wan": 179724.3,
+          "market": "US"
+        },
+        {
+          "rank": 3,
+          "code": "MSFT",
+          "name": "微软",
+          "weight": 5.59,
+          "shares_wan": 40.77,
+          "market_value_wan": 140837.22,
+          "market": "US"
+        },
+        {
+          "rank": 4,
+          "code": "AMZN",
+          "name": "亚马逊",
+          "weight": 3.59,
+          "shares_wan": 53.89,
+          "market_value_wan": 90433.98,
+          "market": "US"
+        },
+        {
+          "rank": 5,
+          "code": "GOOGL",
+          "name": "谷歌-A",
+          "weight": 2.97,
+          "shares_wan": 32.22,
+          "market_value_wan": 74663.11,
+          "market": "US"
+        },
+        {
+          "rank": 6,
+          "code": "AVGO",
+          "name": "博通",
+          "weight": 2.45,
+          "shares_wan": 26.12,
+          "market_value_wan": 61785.18,
+          "market": "US"
+        },
+        {
+          "rank": 7,
+          "code": "GOOG",
+          "name": "谷歌-C",
+          "weight": 2.38,
+          "shares_wan": 26.1,
+          "market_value_wan": 59891.85,
+          "market": "US"
+        },
+        {
+          "rank": 8,
+          "code": "META",
+          "name": "Meta Platforms Inc-A",
+          "weight": 2.35,
+          "shares_wan": 12.11,
+          "market_value_wan": 59133.5,
+          "market": "US"
+        },
+        {
+          "rank": 9,
+          "code": "MU",
+          "name": "美光科技",
+          "weight": 1.77,
+          "shares_wan": 6.2,
+          "market_value_wan": 44482.91,
+          "market": "US"
+        },
+        {
+          "rank": 10,
+          "code": "TSLA",
+          "name": "特斯拉",
+          "weight": 1.47,
+          "shares_wan": 15.47,
+          "market_value_wan": 36976.97,
+          "market": "US"
+        }
+      ],
+      "report_label": "2026年3季度股票投资明细",
+      "report_date": "2026-09-30",
+      "top10_weight_pct": 37.83,
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=513500&topline=10",
+      "caliber": "fund_top10"
+    },
+    "511010": {
+      "code": "511010",
+      "name": "国债ETF国泰",
+      "status": "unavailable",
+      "holdings": [],
+      "reason": "债券指数基金不披露股票前十大持仓（天天基金 F10 股票投资明细为空），重叠度按 N/A 处理",
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=511010&topline=10",
+      "fetch_note": "接口未返回股票投资明细表格"
+    },
+    "511260": {
+      "code": "511260",
+      "name": "十年国债ETF国泰",
+      "status": "unavailable",
+      "holdings": [],
+      "reason": "债券指数基金不披露股票前十大持仓（天天基金 F10 股票投资明细为空），重叠度按 N/A 处理",
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=511260&topline=10",
+      "fetch_note": "接口未返回股票投资明细表格"
+    },
+    "511360": {
+      "code": "511360",
+      "name": "短融ETF海富通",
+      "status": "unavailable",
+      "holdings": [],
+      "reason": "债券指数基金不披露股票前十大持仓（天天基金 F10 股票投资明细为空），重叠度按 N/A 处理",
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=511360&topline=10",
+      "fetch_note": "接口未返回股票投资明细表格"
+    },
+    "511220": {
+      "code": "511220",
+      "name": "城投债ETF海富通",
+      "status": "unavailable",
+      "holdings": [],
+      "reason": "债券指数基金不披露股票前十大持仓（天天基金 F10 股票投资明细为空），重叠度按 N/A 处理",
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=511220&topline=10",
+      "fetch_note": "接口未返回股票投资明细表格"
+    },
+    "511880": {
+      "code": "511880",
+      "name": "银华日利ETF",
+      "status": "unavailable",
+      "holdings": [],
+      "reason": "货币基金无股票前十大持仓，重叠度按 N/A 处理",
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=511880&topline=10",
+      "fetch_note": "接口未返回股票投资明细表格"
+    },
+    "511990": {
+      "code": "511990",
+      "name": "华宝添益ETF",
+      "status": "unavailable",
+      "holdings": [],
+      "reason": "货币基金无股票前十大持仓，重叠度按 N/A 处理",
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=511990&topline=10",
+      "fetch_note": "接口未返回股票投资明细表格"
+    },
+    "511660": {
+      "code": "511660",
+      "name": "货币ETF建信",
+      "status": "unavailable",
+      "holdings": [],
+      "reason": "货币基金无股票前十大持仓，重叠度按 N/A 处理",
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=511660&topline=10",
+      "fetch_note": "接口未返回股票投资明细表格"
+    },
+    "518880": {
+      "code": "518880",
+      "name": "黄金ETF华安",
+      "status": "unavailable",
+      "holdings": [],
+      "reason": "黄金 ETF 主要持有黄金现货/合约，无股票前十大持仓，重叠度按 N/A 处理",
+      "source": "天天基金 F10 基金持仓接口（fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc）",
+      "source_url": "https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=518880&topline=10",
+      "fetch_note": "接口未返回股票投资明细表格"
+    }
+  }
+}
