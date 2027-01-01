@@ -57,6 +57,18 @@ from fund_portfolio.preference import (
     REAL_DATA_NOTE,
     REAL_DATA_ROWS,
 )
+from fund_portfolio.site_ui import (
+    DESIGN_TOKENS_CSS,
+    FAVICON_LINK,
+    SITE_BASE_CSS,
+    THEME_EARLY_SCRIPT,
+    prob_bars_html,
+    range_chart_html,
+    THEME_TOGGLE_SCRIPT,
+    page_toc,
+    site_footer,
+    site_nav as shared_site_nav,
+)
 from fund_portfolio.templates import render_dashboard_html
 from fund_portfolio.valuation import evaluate_valuation
 from fund_portfolio.web import build_dashboard_data
@@ -70,132 +82,53 @@ DATA_AS_OF_NOTE = (
     "021550.OF 成立 2024-07-19 历史仅约 2.45 年，仅短历史验证，不伪造 10 年历史；仅研究演示，不构成投资建议；历史业绩不代表未来。"
 )
 
-SITE_CSS = """
-:root {
-  --bg: #f4f6fb; --surface: #ffffff; --surface-2: #f8fafc; --border: #e2e8f0;
-  --text: #0f172a; --muted: #64748b; --accent: #4f46e5; --accent-2: #0d9488;
-  --warn-bg: rgba(217,119,6,.12); --warn: #b45309;
-  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 10px 28px rgba(15,23,42,.06);
+SITE_PAGE_CSS = """
+/* 首页与文档页专用微调 */
+.section-block { margin-top: 28px; }
+.section-block > .section-title:first-child { margin-top: 0; }
+.index-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.hero-meta {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px;
+  color: var(--muted); font-size: 12px;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #080e1a; --surface: #101a2e; --surface-2: #0d1627; --border: #1f2d47;
-    --text: #e6edf7; --muted: #94a3b8; --accent: #818cf8; --accent-2: #2dd4bf;
-    --warn-bg: rgba(251,191,36,.12); --warn: #fbbf24;
-    --shadow: 0 1px 2px rgba(0,0,0,.25), 0 12px 30px rgba(0,0,0,.28);
-  }
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0; color: var(--text);
-  background: radial-gradient(1100px 500px at 8% -10%, rgba(99,102,241,.10), transparent 60%), var(--bg);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  line-height: 1.7; font-size: 15px;
-}
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-.site-nav {
-  max-width: 1180px; margin: 0 auto; padding: 14px 20px 0;
-  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
-  font-size: 13px;
-}
-.site-nav .brand { font-weight: 700; color: var(--text); margin-right: 8px; }
-.site-nav a { padding: 5px 10px; border-radius: 999px; color: var(--muted); }
-.site-nav a.active, .site-nav a:hover { background: var(--surface); color: var(--text); text-decoration: none; box-shadow: var(--shadow); }
-.site-wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 56px; }
-.site-hero { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 28px; box-shadow: var(--shadow); }
-.site-hero h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -.02em; }
-.site-hero p { margin: 6px 0; color: var(--muted); }
-.badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-.badge { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--muted); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 18px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); }
-.card h2, .card h3 { margin-top: 0; }
-.card p { color: var(--muted); font-size: 13px; margin: 6px 0 12px; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 18px 0; }
-.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
-.stat span { color: var(--muted); font-size: 12px; display: block; }
-.stat strong { font-size: 20px; font-variant-numeric: tabular-nums; }
-.btn { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #fff; border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600; }
-.btn:hover { text-decoration: none; filter: brightness(1.05); }
-.btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 4px; }
-.hero-actions .btn { padding: 10px 16px; font-size: 14px; }
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; background: var(--surface); }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
-th { background: var(--surface-2); color: var(--muted); font-weight: 600; white-space: nowrap; }
-tr:last-child td { border-bottom: none; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.section-title { margin: 26px 0 8px; font-size: 18px; }
-.note { border-radius: 12px; padding: 12px 16px; background: var(--warn-bg); color: var(--warn); font-size: 13px; margin: 16px 0; }
-.doc {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-  padding: 28px 34px; box-shadow: var(--shadow);
-}
-.doc h1 { font-size: 28px; margin: 0 0 14px; }
-.doc h2 { font-size: 22px; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
-.doc h3 { font-size: 17px; margin: 22px 0 8px; }
-.doc p { margin: 9px 0; }
-.doc ul, .doc ol { padding-left: 22px; }
-.doc li { margin: 5px 0; }
-.doc code { background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; font-size: 13px; }
-.doc pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
-.doc pre code { border: none; padding: 0; background: transparent; }
-.doc blockquote { margin: 12px 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--surface-2); color: var(--muted); border-radius: 0 8px 8px 0; }
-.doc table { margin: 12px 0; border: 1px solid var(--border); border-radius: 10px; }
-.doc a { word-break: break-word; }
-.doc-footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
-.hithink-section .hithink-table { min-width: 760px; }
-.hithink-section .sina-link { font-weight: 600; white-space: nowrap; }
-.hithink-section .hithink-table td.wrap { white-space: normal; min-width: 170px; font-size: 11.5px; color: var(--muted); }
-.hithink-note { line-height: 1.65; }
-.hithink-details { margin-top: 12px; }
-.hithink-details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
-.hithink-disclaimer { white-space: normal; line-height: 1.6; }
-.dividend-fund-section .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
-.dividend-fund-section .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
-.dividend-fund-section .stat span { display: block; color: var(--muted); font-size: 11.5px; }
-.dividend-fund-section .stat strong { font-size: 16px; font-variant-numeric: tabular-nums; }
-.dividend-fund-section .grid-two { display: grid; grid-template-columns: 1fr 1.18fr; gap: 16px; }
-.dividend-fund-section .subsection-title { margin: 16px 0 8px; font-size: 15px; }
-@media (max-width: 640px) {
-  .site-hero { padding: 20px; }
-  .site-hero h1 { font-size: 22px; }
-  .doc { padding: 20px 16px; }
-  .site-wrap { padding: 16px 12px 40px; }
+.hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.hero-meta i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+.rsi-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 14px 0; }
+.rsi-tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.rsi-tile span { display: block; color: var(--muted); font-size: 11.5px; }
+.rsi-tile strong { display: block; font-size: 18px; font-variant-numeric: tabular-nums; margin: 2px 0; }
+.rsi-tile small { color: var(--muted); font-size: 11px; line-height: 1.5; display: block; }
+.doc-lead { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+.note code { background: color-mix(in srgb, var(--warn) 12%, var(--surface)); color: inherit; }
+.doc .table-wrap + .table-wrap { margin-top: 12px; }
+.overview-model-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0 14px; }
+.overview-model { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; min-width: 0; }
+.overview-model h4 { font-size: 13.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+.overview-model-meta { color: var(--muted); font-size: 11.5px; margin-bottom: 8px; }
+.overview-stack { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--surface-3); margin: 8px 0 6px; }
+.overview-stack i { display: block; height: 100%; min-width: 0; }
+.overview-cats { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); font-size: 10.5px; margin-bottom: 8px; }
+.overview-cats span { display: inline-flex; align-items: center; gap: 4px; }
+.overview-cats b { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+.overview-model .range-row { grid-template-columns: 58px minmax(0, 1fr) 54px; gap: 6px; }
+.overview-model .range-axis { grid-template-columns: 58px minmax(0, 1fr) 54px; gap: 6px; }
+.overview-model .range-label, .overview-model .prob-label { font-size: 10.5px; }
+.overview-model .prob-row { grid-template-columns: 72px minmax(0, 1fr) 42px; gap: 6px; }
+.overview-model .range-value, .overview-model .prob-value { font-size: 11px; }
+.overview-model .chart-legend { display: none; }
+.pref-short { margin: 0 0 10px; color: var(--text-2); font-size: 13px; }
+@media (max-width: 720px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+  .site-hero .hero-actions .btn { width: 100%; }
+  .feature-grid { grid-template-columns: 1fr; }
 }
 """
-
-SITE_NAV_CSS = """
-.site-nav {
-  max-width: 1320px; margin: 0 auto; padding: 12px 20px 0;
-  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
-  font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-}
-.site-nav .brand { font-weight: 700; color: var(--text); margin-right: 8px; }
-.site-nav a { padding: 5px 10px; border-radius: 999px; color: var(--muted); text-decoration: none; }
-.site-nav a.active, .site-nav a:hover { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
-@media (max-width: 680px) { .site-nav { padding: 10px 12px 0; } }
-"""
+SITE_CSS = DESIGN_TOKENS_CSS + SITE_BASE_CSS + SITE_PAGE_CSS
+SITE_NAV_CSS = ""
 
 
 def site_nav(active: str) -> str:
-    links = [
-        ("index.html", "首页"),
-        ("dashboard.html", "仪表盘"),
-        ("forecast.html", "前瞻预测"),
-        ("research.html", "调研报告"),
-        ("rsi-research.html", "RSI 调研"),
-    ]
-    items = ['<a class="brand" href="index.html">基金投资研究</a>']
-    for href, label in links:
-        cls = ' class="active"' if href == active else ""
-        items.append(f'<a{cls} href="{href}">{label}</a>')
-    items.append(
-        '<a href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">GitHub ↗</a>'
-    )
-    return '<nav class="site-nav" aria-label="站点导航">' + "".join(items) + "</nav>"
+    return shared_site_nav(active)
 
 
 def _html_page(title: str, body: str, active: str, *, extra_css: str = "") -> str:
@@ -203,13 +136,22 @@ def _html_page(title: str, body: str, active: str, *, extra_css: str = "") -> st
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d6e68">
+<meta name="color-scheme" content="light dark">
 <title>{html.escape(title)}</title>
+{FAVICON_LINK}
+{THEME_EARLY_SCRIPT}
 <style>{SITE_CSS}{extra_css}</style>
 </head>
-<body>
+<body class="site-body">
+<a class="skip-link" href="#main-content">跳到主要内容</a>
 {site_nav(active)}
+<div id="main-content">
 {body}
+</div>
+{site_footer("基金投资研究 · GitHub Pages 静态站点 · 纯 Python 标准库离线构建")}
+{THEME_TOGGLE_SCRIPT}
 </body>
 </html>
 """
@@ -253,6 +195,12 @@ def _split_table_row(line: str) -> list[str]:
     return [cell.strip() for cell in stripped.split("|")]
 
 
+def _heading_slug(text: str) -> str:
+    plain = re.sub(r"[`*_\[\]()#]", "", text).strip()
+    slug = re.sub(r"[^0-9A-Za-z\u4e00-\u9fff]+", "-", plain).strip("-").lower()
+    return slug[:80]
+
+
 def markdown_to_html(markdown_text: str) -> str:
     """把项目 docs Markdown 转为语义化 HTML（标准库实现，支持标题/表格/列表/链接/代码）。"""
     lines = markdown_text.splitlines()
@@ -290,7 +238,15 @@ def markdown_to_html(markdown_text: str) -> str:
         heading = re.match(r"^(#{1,6})\s+(.*)$", stripped)
         if heading:
             level = len(heading.group(1))
-            out.append(f"<h{level}>{_inline_markdown(heading.group(2).strip())}</h{level}>")
+            raw_heading = heading.group(2).strip()
+            heading_id = _heading_slug(raw_heading)
+            if level in (2, 3) and heading_id:
+                out.append(
+                    f'<h{level} id="{html.escape(heading_id)}">'
+                    f"{_inline_markdown(raw_heading)}</h{level}>"
+                )
+            else:
+                out.append(f"<h{level}>{_inline_markdown(raw_heading)}</h{level}>")
             i += 1
             continue
 
@@ -490,6 +446,91 @@ def _format_pct(value: Any) -> str:
         return "-"
 
 
+_MODEL_CAT_COLORS = ["#b45309", "#be185d", "#7c3aed", "#0369a1", "#0d6e68", "#64748b"]
+
+
+def _render_models_overview_html(models: list[dict[str, Any]]) -> str:
+    cards: list[str] = []
+    for model in models:
+        weights = model.get("effective_index_category_weights") or model.get("index_category_weights", {}) or {}
+        segments = []
+        cat_items = []
+        for idx, cat in enumerate(INDEX_CATEGORIES):
+            try:
+                weight = max(0.0, min(1.0, float(weights.get(cat, 0) or 0)))
+            except (TypeError, ValueError):
+                weight = 0.0
+            if weight <= 1e-12:
+                continue
+            color = _MODEL_CAT_COLORS[idx % len(_MODEL_CAT_COLORS)]
+            segments.append(
+                f'<i style="width:{weight * 100:.2f}%;background:{color}" title="{html.escape(cat)} {_format_pct(weight)}"></i>'
+            )
+            cat_items.append(
+                f'<span><b style="background:{color}"></b>{html.escape(cat)} {_format_pct(weight)}</span>'
+            )
+        cf = model.get("current_forecast") or {}
+        target = model.get("target_annual_return")
+        try:
+            target_num = float(target)
+            if abs(target_num) > 1:
+                target_num = target_num / 100.0
+        except (TypeError, ValueError):
+            target_num = None
+        viz = ""
+        try:
+            p5 = float(cf.get("annualized_p5"))
+            p50 = float(cf.get("annualized_p50"))
+            p95 = float(cf.get("annualized_p95"))
+            refs = [p5, p50, p95, 0.0]
+            if target_num is not None:
+                refs.append(target_num)
+            span = max(refs) - min(refs) or 0.05
+            lo = min(refs) - span * 0.08
+            hi = max(refs) + span * 0.08
+            ticks = [f"{v * 100:.1f}%" for v in (lo, lo + (hi - lo) / 2, hi)]
+            viz += range_chart_html(
+                [{
+                    "label": "10年区间",
+                    "p5": p5,
+                    "p50": p50,
+                    "p95": p95,
+                    "target": target_num,
+                    "value_text": _format_pct(p50),
+                }],
+                lo=lo,
+                hi=hi,
+                aria_label=f"{model.get('id')} 10 年年化区间",
+                ticks=ticks,
+                legend=False,
+            )
+            prob = float(cf.get("prob_target"))
+            viz += prob_bars_html(
+                [{
+                    "label": "P(≥目标)",
+                    "value": prob,
+                    "text": f"{prob * 100:.1f}%" if prob is not None else "-",
+                    "tone": "positive" if prob >= 0.5 else "",
+                }],
+                aria_label=f"{model.get('id')} 达标概率",
+                legend=False,
+            )
+            viz += '<div class="chart-legend" style="display:flex"><span><i class="legend-swatch band"></i>p5~p95</span><span><i class="legend-swatch median"></i>中位</span><span><i class="legend-swatch target"></i>目标档位</span></div>'
+        except (TypeError, ValueError):
+            viz = f'<p class="overview-model-meta">当前估值 10 年预期：{html.escape(str(model.get("expected_annual_return", "-")))}</p>'
+        cards.append(
+            '<article class="overview-model">'
+            f'<h4>{html.escape(str(model.get("id", "")))} {html.escape(str(model.get("name", "")))}'
+            f'<span class="badge">{html.escape(str(model.get("risk_level", "")))}</span></h4>'
+            f'<div class="overview-model-meta">目标档位 {html.escape(str(target))}%（命名/非承诺） · 建议持有 {html.escape(str(model.get("horizon", "-")))}</div>'
+            f'<div class="overview-stack" role="img" aria-label="{html.escape(str(model.get("id", "")))} 类别权重堆叠图">{"".join(segments)}</div>'
+            f'<div class="overview-cats">{"".join(cat_items)}</div>'
+            f'{viz}'
+            '</article>'
+        )
+    return '<div class="overview-model-grid">' + "".join(cards) + "</div>"
+
+
 def build_index_html(bundle: dict[str, Any]) -> str:
     library = bundle["library"]
     screen_result = bundle["screen_result"]
@@ -498,6 +539,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     meta = base["portfolio"]
     total_value = base["allocation"]["total_value"]
     models = library.get("models", [])
+    models_overview = _render_models_overview_html(models)
     pass_funds = screen_result.get("pass", [])
     rejected = screen_result.get("rejected", [])
     # RSI 摘要（来自 evolution_demo 真实产物的结构化汇总）
@@ -615,53 +657,63 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         nav_snapshot=(bundle.get("static_data") or {}).get("hithink_nav"),
     )
     body = f"""
-<main class="site-wrap">
+<main class="site-wrap" id="index-main">
   <section class="site-hero">
+    <div class="eyebrow">Index Fund Research Terminal</div>
     <h1>纯指数基金组合研究 · 自我进化（RSI）</h1>
     <p>本地优先、纯 Python 3.10 标准库、离线可复现的指数基金资产配置、指数基金池筛选与可审计自我进化研究工具。</p>
     <div class="badge-row">
       <span class="badge">数据截至 2026-12-31（2027 视角）</span>
       <span class="badge">仅被动指数基金 / ETF / 指数联接 / QDII 指数 / 债券指数 / 货币指数</span>
       <span class="badge">真实指数基金数据 · 天天基金/东方财富</span>
+      <span class="badge">离线可渲染 · 无外网 CDN 依赖</span>
+    </div>
+    <div class="hero-meta">
+      <span><i></i>5 套纯指数模型组合</span>
+      <span><i></i>1/3/5/10 年前瞻预测与三情景</span>
+      <span><i></i>自我进化（RSI）证据门控</span>
     </div>
     <div class="hero-actions">
       <a class="btn" href="dashboard.html">进入仪表盘 →</a>
       <a class="btn ghost" href="dashboard.html#evolution-section">查看自我进化面板 →</a>
       <a class="btn ghost" href="forecast.html">打开前瞻预测 →</a>
     </div>
-    <div class="cards">
-      <div class="card">
-        <h3>📊 纯指数基金仪表盘</h3>
-        <p>内联真实指数基金数据的静态交互页：底部 Tab 切换总览、趋势、持仓、相关性、再平衡与更多研究（预测/筛选/进化）；包含组合配置、5 套指数模型与净值走势。</p>
-        <a class="btn" href="dashboard.html">打开静态仪表盘 →</a>
-      </div>
-      <div class="card">
-        <h3>🔮 前瞻预测 / 情景与概率（1/3/5/10 年）</h3>
-        <p>2027-01-01 前瞻视角：透明收益 building blocks + 真实估值分位均值回归（仅红利/创业板/科创50；美股不纳入）、10 年真实 NAV 协方差、Student-t 肥尾蒙特卡洛与 bull/base/bear 三情景、6%/8%/10% 达标概率、10 年终值分布与估值三情景敏感性。</p>
-        <a class="btn" href="forecast.html">打开前瞻预测 →</a>
-      </div>
-      <div class="card">
-        <h3>🧬 自我进化（RSI）面板</h3>
-        <p>直接查看 evolution_demo/ 的真实产物：适应度曲线、版本演进、被拒候选、Meta-evolution 与 lessons 证据门控。</p>
-        <a class="btn" href="dashboard.html#evolution-section">查看自我进化面板 →</a>
-      </div>
-      <div class="card">
-        <h3>📚 RSI 自我进化调研</h3>
-        <p>Recursive Self-Improvement 文献与项目调研：EvoStock、ATLAS、Evolver、ARSI 等，以及基金组合场景的升级方案。</p>
-        <a class="btn ghost" href="rsi-research.html">阅读 RSI 调研 →</a>
-      </div>
-      <div class="card">
-        <h3>📚 竞品与项目调研</h3>
-        <p>GitHub 上基金组合、基金筛选、资产配置与再平衡相关项目的调研与差异化分析。</p>
-        <a class="btn ghost" href="research.html">阅读调研报告 →</a>
-      </div>
-      <div class="card">
-        <h3>💻 GitHub 仓库</h3>
-        <p>源码、CLI、单元测试、设计文档与演示账本；全部使用 Python 标准库，无需安装第三方依赖。</p>
-        <a class="btn ghost" href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">访问 GitHub ↗</a>
-      </div>
-    </div>
   </section>
+
+  <div class="feature-grid">
+    <article class="feature-card">
+      <h3><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>纯指数基金仪表盘</h3>
+      <p>内联真实指数基金数据的静态交互页：底部 Tab 切换总览、趋势、持仓、相关性、再平衡与更多研究（预测/筛选/进化）；包含组合配置、5 套指数模型与净值走势。</p>
+      <a class="btn" href="dashboard.html">打开静态仪表盘 →</a>
+    </article>
+    <article class="feature-card">
+      <h3><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 17l5-6 4 3 6-8 3 3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 21h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".5"/></svg></span>前瞻预测 / 情景与概率（1/3/5/10 年）</h3>
+      <p>2027-01-01 前瞻视角：透明收益 building blocks + 真实估值分位均值回归（仅红利/创业板/科创50；美股不纳入）、10 年真实 NAV 协方差、Student-t 肥尾蒙特卡洛与 bull/base/bear 三情景、6%/8%/10% 达标概率、10 年终值分布与估值三情景敏感性。</p>
+      <a class="btn" href="forecast.html">打开前瞻预测 →</a>
+    </article>
+    <article class="feature-card">
+      <h3><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 3h10a2 2 0 0 1 2 2v14l-7-4-7 4V5a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></span>自我进化（RSI）面板</h3>
+      <p>直接查看 evolution_demo/ 的真实产物：适应度曲线、版本演进、被拒候选、Meta-evolution 与 lessons 证据门控。</p>
+      <a class="btn" href="dashboard.html#evolution-section">查看自我进化面板 →</a>
+    </article>
+    <article class="feature-card">
+      <h3><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 7h8M8 11h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>RSI 自我进化调研</h3>
+      <p>Recursive Self-Improvement 文献与项目调研：EvoStock、ATLAS、Evolver、ARSI 等，以及基金组合场景的升级方案。</p>
+      <a class="btn ghost" href="rsi-research.html">阅读 RSI 调研 →</a>
+    </article>
+    <article class="feature-card">
+      <h3><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4h11l3 3v13H5z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 11h8M8 15h6M8 7h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>竞品与项目调研</h3>
+      <p>GitHub 上基金组合、基金筛选、资产配置与再平衡相关项目的调研与差异化分析。</p>
+      <a class="btn ghost" href="research.html">阅读调研报告 →</a>
+    </article>
+    <article class="feature-card">
+      <h3><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M9 19c-4 1.5-4-2.5-6-3m12 6v-3.5a3 3 0 0 0-.9-2.3c3-.3 6.1-1.5 6.1-6.5a4.8 4.8 0 0 0-1.3-3.3 4.4 4.4 0 0 0-.1-3.3s-1.1-.3-3.5 1.3a12 12 0 0 0-6.4 0C6.5 2.6 5.4 2.9 5.4 2.9a4.4 4.4 0 0 0-.1 3.3A4.8 4.8 0 0 0 4 9.5c0 5 3.1 6.2 6.1 6.5a3 3 0 0 0-.9 2.3V22" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>GitHub 仓库</h3>
+      <p>源码、CLI、单元测试、设计文档与演示账本；全部使用 Python 标准库，无需安装第三方依赖。</p>
+      <a class="btn ghost" href="https://github.com/DaPenggg/fund-investment" target="_blank" rel="noopener">访问 GitHub ↗</a>
+    </article>
+  </div>
+  {page_toc([("models-section", "模型组合"), ("preference-section", "偏好与估值"), ("dividend-fund-section", "红利默认标的"), ("hithink-market-section", "指数估值与分红"), ("cycle-section", "10 年周期"), ("pool-section", "指数基金池"), ("evolution-summary", "RSI 摘要"), ("local-run", "本地运行")])}
+
 
   <div class="stats">
     <div class="stat"><span>示例组合</span><strong>{html.escape(str(meta.get("name", "-")))}</strong><span>截至 {html.escape(str(meta.get("as_of", "-")))}</span></div>
@@ -671,38 +723,56 @@ def build_index_html(bundle: dict[str, Any]) -> str:
     <div class="stat"><span>RSI 当前生产版本</span><strong>{html.escape(str(rsi_version))}</strong><span>{html.escape(str(rsi_events_count))} 条审计事件 · {html.escape(str(evo_run.get("generations", "-")))} 代进化</span></div>
   </div>
 
-  <div class="note">数据说明与免责声明：{html.escape(DATA_AS_OF_NOTE)} 页面为静态演示，实时交互（再平衡刷新、筛选切换、报告下载）请在本地运行 <code>python3 -m fund_portfolio serve</code>。</div>
+  <div class="note"><strong>数据说明：</strong>真实数据来自天天基金/东方财富、蛋卷基金指数估值 API 与同花顺 MCP，截至 2026-12-31（2027 视角）；仅研究演示，不构成投资建议。完整来源与免责声明见下方折叠说明。</div>
+  <details class="more-details"><summary>查看完整数据来源与免责声明</summary><div class="note">数据说明与免责声明：{html.escape(DATA_AS_OF_NOTE)} 页面为静态演示，实时交互（再平衡刷新、筛选切换、报告下载）请在本地运行 <code>python3 -m fund_portfolio serve</code>。</div></details>
 
-  <h2 class="section-title">纯指数基金模型组合（6% / 8% / 10%）</h2>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>ID</th><th>名称</th><th>风险</th><th>目标档位（命名/非承诺）</th><th>当前估值下 10 年预期（中位，p5~p95）</th><th>P(≥目标档位) / 10 年末低于本金</th><th>10 年真实回测（年化 / 波动 / 最大回撤）</th><th>目标档位说明</th><th>建议持有</th><th>有效类别权重</th><th>有效子类参考</th><th>条件仓位状态</th></tr></thead>
-      <tbody>{''.join(models_rows)}</tbody>
-    </table>
-  </div>
-  <p class="doc-footer">全部模型只使用被动指数基金/ETF/指数联接/QDII 指数/债券指数/货币或同业存单指数，不配置主动管理型基金。模型名中的 6%/8%/10% 只是<b>目标档位/命名而非承诺</b>；当前估值下 10 年预期由 10 年前瞻预测（4000 次，seed=42；仅红利/创业板/科创50 纳入估值均值回归，美股不纳入）与 10 年真实回测自动生成/校验，历史回测不代表未来，不构成投资建议。</p>
+  <h2 class="section-title" id="models-section">纯指数基金模型组合（6% / 8% / 10%）</h2>
+  {models_overview}
+  <details class="more-details">
+    <summary>查看 5 套模型完整数据表（目标档位 / 10 年预期 / 回测 / 权重 / 条件仓位）</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>名称</th><th>风险</th><th>目标档位（命名/非承诺）</th><th>当前估值下 10 年预期（中位，p5~p95）</th><th>P(≥目标档位) / 10 年末低于本金</th><th>10 年真实回测（年化 / 波动 / 最大回撤）</th><th>目标档位说明</th><th>建议持有</th><th>有效类别权重</th><th>有效子类参考</th><th>条件仓位状态</th></tr></thead>
+        <tbody>{''.join(models_rows)}</tbody>
+      </table>
+    </div>
+  </details>
+  <details class="more-details">
+    <summary>查看模型口径与免责声明</summary>
+    <p class="doc-footer">全部模型只使用被动指数基金/ETF/指数联接/QDII 指数/债券指数/货币或同业存单指数，不配置主动管理型基金。模型名中的 6%/8%/10% 只是<b>目标档位/命名而非承诺</b>；当前估值下 10 年预期由 10 年前瞻预测（4000 次，seed=42；仅红利/创业板/科创50 纳入估值均值回归，美股不纳入）与 10 年真实回测自动生成/校验，历史回测不代表未来，不构成投资建议。</p>
+  </details>
 
-  <h2 class="section-title">用户偏好、条件卫星、真实估值与黄金 5% 避险卫星</h2>
+  <h2 class="section-title" id="preference-section">用户偏好、条件卫星、真实估值与黄金 5% 避险卫星</h2>
   <div class="card">
-    <p>{html.escape(PREFERENCE_NOTE)}</p>
-    <p>{html.escape(CONDITIONAL_NOTE)}</p>
-    <p class="doc-footer">当前指数估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(str(valuation_meta.get("source") or "-"))}<br>{html.escape(str(valuation_meta.get("percentile_convention") or ""))}<br>数据源状态：同花顺 MCP（hithink-finance-fund ETF 行情/净值 + hithink-finance-a-share 个股估值样例 + hithink-finance-meta 代码消歧）+ 蛋卷 API（指数估值分位）+ 天天基金（历史净值）；指数估值来自蛋卷API，同花顺 a-share 端点仅个股估值样例，不用于指数分位。</p>
-    <div class="note">真实估值数据核实：上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，均处于高估区间（≥70%）；10 年预测已计入估值均值回归拖累，新增资金可分批/降低红利追高比例，等待回归（不擅自改 5 套模型目标权重）。红利默认标的 021550.OF 跟踪的 <strong>930955.CSI 红利低波100</strong> 与 H30269 不是同一指数：其 PE 9.36 / PB 0.79 / 股息率 4.90%（中证指数官方 factsheet，as_of 2026-11-30），历史分位 pending_data（蛋卷无覆盖、不编造），<strong>不把 H30269 的 72.7% 分位当成 930955 的</strong>。创业板指 399006 综合分位 9.1% 低估→条件卫星已触发 10%；科创50 000688 综合分位 43.6% 中性→未触发 5% 转入货币。美股 NDX 46.7%、SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），base/mean_reversion/undervalued 三情景下美股预期收益一致。黄金 518880 无 PE/PB，仅作 10a/10c 各 5% 小仓位避险卫星，不编造估值。</div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>指数</th><th>状态</th><th class="num">PE</th><th class="num">PB</th><th class="num">综合分位</th><th class="num">阈值</th><th>fallback/说明</th><th>as_of</th></tr></thead>
-        <tbody>{valuation_rows}</tbody>
-      </table>
-    </div>
+    <p class="pref-short"><strong>核心结论：</strong>红利当前整体高估（上证红利 84.3% / 中证红利 76.2% / 红利低波 H30269 72.7% 分位）；创业板指 9.1% 低估已触发条件卫星 10%，科创50 43.6% 中性未触发（5% 转入货币）。红利默认标的 <strong>021550.OF 博时红利低波100 A</strong> 跟踪 930955.CSI，与 512890 跟踪的 H30269 不是同一指数；黄金 518880 仅 10a/10c 各 5% 避险卫星。</p>
+    <details class="more-details">
+      <summary>查看用户偏好范围、条件卫星规则与数据源状态</summary>
+      <p>{html.escape(PREFERENCE_NOTE)}</p>
+      <p>{html.escape(CONDITIONAL_NOTE)}</p>
+      <p class="doc-footer">当前指数估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(str(valuation_meta.get("source") or "-"))}<br>{html.escape(str(valuation_meta.get("percentile_convention") or ""))}<br>数据源状态：同花顺 MCP（hithink-finance-fund ETF 行情/净值 + hithink-finance-a-share 个股估值样例 + hithink-finance-meta 代码消歧）+ 蛋卷 API（指数估值分位）+ 天天基金（历史净值）；指数估值来自蛋卷API，同花顺 a-share 端点仅个股估值样例，不用于指数分位。</p>
+      <div class="note">真实估值数据核实：上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，均处于高估区间（≥70%）；10 年预测已计入估值均值回归拖累，新增资金可分批/降低红利追高比例，等待回归（不擅自改 5 套模型目标权重）。红利默认标的 021550.OF 跟踪的 <strong>930955.CSI 红利低波100</strong> 与 H30269 不是同一指数：其 PE 9.36 / PB 0.79 / 股息率 4.90%（中证指数官方 factsheet，as_of 2026-11-30），历史分位 pending_data（蛋卷无覆盖、不编造），<strong>不把 H30269 的 72.7% 分位当成 930955 的</strong>。创业板指 399006 综合分位 9.1% 低估→条件卫星已触发 10%；科创50 000688 综合分位 43.6% 中性→未触发 5% 转入货币。美股 NDX 46.7%、SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），base/mean_reversion/undervalued 三情景下美股预期收益一致。黄金 518880 无 PE/PB，仅作 10a/10c 各 5% 小仓位避险卫星，不编造估值。</div>
+    </details>
+    <details class="more-details">
+      <summary>查看指数估值快照明细表（PE/PB/分位/阈值）</summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>指数</th><th>状态</th><th class="num">PE</th><th class="num">PB</th><th class="num">综合分位</th><th class="num">阈值</th><th>fallback/说明</th><th>as_of</th></tr></thead>
+          <tbody>{valuation_rows}</tbody>
+        </table>
+      </div>
+    </details>
     <h3 style="margin-top:18px">真实数据回测结论（历史不代表未来）</h3>
-    <p>{html.escape(REAL_DATA_CONCLUSION)}</p>
-    <p class="doc-footer">{html.escape(REAL_DATA_NOTE)}</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>标的</th><th class="num">年化收益</th><th class="num">年化波动</th><th class="num">最大回撤</th><th class="num">2026 年</th><th class="num">夏普</th></tr></thead>
-        <tbody>{real_rows}</tbody>
-      </table>
-    </div>
+    <details class="more-details">
+      <summary>查看真实数据回测结论与指标表（历史不代表未来）</summary>
+      <p>{html.escape(REAL_DATA_CONCLUSION)}</p>
+      <p class="doc-footer">{html.escape(REAL_DATA_NOTE)}</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>标的</th><th class="num">年化收益</th><th class="num">年化波动</th><th class="num">最大回撤</th><th class="num">2026 年</th><th class="num">夏普</th></tr></thead>
+          <tbody>{real_rows}</tbody>
+        </table>
+      </div>
+    </details>
   </div>
 
   {hithink_section}
@@ -711,16 +781,19 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   <h2 class="section-title">10 年周期视角（2016-01 ~ 2026-12 真实复权净值）</h2>
   {cycle_section}
 
-  <h2 class="section-title">指数基金池（{html.escape(str(bundle["fund_pool"].get("rule", "index_strict")))}，截至 {html.escape(str(bundle["fund_pool"].get("as_of", "-")))}）</h2>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>指数类别</th><th>通过基金（真实数据）</th><th class="num">通过数</th><th class="num">被拒数</th></tr></thead>
-      <tbody>{''.join(pool_rows)}</tbody>
-    </table>
-  </div>
+  <h2 class="section-title" id="pool-section">指数基金池（{html.escape(str(bundle["fund_pool"].get("rule", "index_strict")))}，截至 {html.escape(str(bundle["fund_pool"].get("as_of", "-")))}）</h2>
+  <details class="more-details">
+    <summary>查看指数基金池明细表（{len(screen_result.get("pass", []))} 通过 / {len(rejected)} 被拒）</summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>指数类别</th><th>通过基金（真实数据）</th><th class="num">通过数</th><th class="num">被拒数</th></tr></thead>
+        <tbody>{''.join(pool_rows)}</tbody>
+      </table>
+    </div>
+  </details>
   <p class="doc-footer">指数基金池只筛选被动指数基金；被拒原因（成立不足、规模、费率、跟踪误差、折溢价等）可在静态仪表盘的「选基 / 指数基金池」区块查看。真实数据来源：天天基金/东方财富 · 截至 2026-12-31 · 仅研究演示，不构成投资建议；历史业绩不代表未来。</p>
 
-  <h2 class="section-title">自我进化（RSI）真实产物摘要</h2>
+  <h2 class="section-title" id="evolution-summary">自我进化（RSI）真实产物摘要</h2>
   <div class="card">
     <p>以下数据来自仓库 <code>evolution_demo/</code>（真实数据 2022-01-04 ~ 2026-12-31，天天基金/东方财富；回测/模拟推演，不代表未来收益，不构成投资建议）：</p>
     <div class="stats">
@@ -730,11 +803,14 @@ def build_index_html(bundle: dict[str, Any]) -> str:
       <div class="stat"><span>经验门控</span><strong>approved {html.escape(str(evo_lessons.get("approved_count", 0)))} / quarantined {html.escape(str(evo_lessons.get("quarantined_count", 0)))}</strong><span>共 {html.escape(str(evo_lessons.get("total", 0)))} 条 lesson 候选</span></div>
       <div class="stat"><span>留出集夏普</span><strong>{html.escape(str(current_holdout.get("sharpe", "-")))}</strong><span>验证集夏普 {html.escape(str(current_validation.get("sharpe", "-")))} · 被拒候选 {html.escape(str(rsi_rejected))} 条</span></div>
     </div>
-    <p>变更摘要：<code>{html.escape(str(evo_overview.get("change_summary", "-")))}</code>。如实说明：本次真实数据运行生产版本为 {html.escape(str(rsi_version))}，gates 对被拒候选保持拒绝；当前验证集夏普 {html.escape(str(current_validation.get("sharpe", "-")))}、留出集夏普 {html.escape(str(current_holdout.get("sharpe", "-")))}。回测/模拟推演不代表未来收益，不构成投资建议，这也正是证据门控与不夸大预测的体现。</p>
+    <details class="more-details">
+      <summary>查看变更摘要与如实说明（证据门控）</summary>
+      <p>变更摘要：<code>{html.escape(str(evo_overview.get("change_summary", "-")))}</code>。如实说明：本次真实数据运行生产版本为 {html.escape(str(rsi_version))}，gates 对被拒候选保持拒绝；当前验证集夏普 {html.escape(str(current_validation.get("sharpe", "-")))}、留出集夏普 {html.escape(str(current_holdout.get("sharpe", "-")))}。回测/模拟推演不代表未来收益，不构成投资建议，这也正是证据门控与不夸大预测的体现。</p>
+    </details>
     <p><a class="btn" href="dashboard.html#evolution-section">打开仪表盘自我进化面板 →</a> <a class="btn ghost" href="https://github.com/DaPenggg/fund-investment/blob/main/evolution_demo/evolution_report.md" target="_blank" rel="noopener">查看完整进化报告 ↗</a></p>
   </div>
 
-  <h2 class="section-title">本地运行</h2>
+  <h2 class="section-title" id="local-run">本地运行</h2>
   <div class="card">
     <p>本地交互服务与静态站点构建：</p>
     <pre><code>python3 -m fund_portfolio serve --portfolio data/sample_portfolio.json --nav data/sample_nav.csv --host 127.0.0.1 --port 8765
@@ -773,10 +849,20 @@ def build_doc_page(markdown_path: Path, title: str, active: str, extra_note: str
         "</tr>"
         for row in REAL_DATA_ROWS
     )
+    toc_items: list[tuple[str, str]] = []
+    for line in markdown_text.splitlines():
+        m = re.match(r"^##\s+(.*)$", line.strip())
+        if m:
+            label = re.sub(r"[`*_]", "", m.group(1)).strip()
+            anchor = _heading_slug(m.group(1))
+            if anchor:
+                toc_items.append((anchor, label))
+    toc_html = page_toc(toc_items[:10])
     body = f"""
-<main class="site-wrap">
+<main class="site-wrap" id="doc-main">
   <div class="note">数据说明与免责声明：{html.escape(DATA_AS_OF_NOTE)}</div>
   {note_html}
+  {toc_html}
   <article class="doc">{body_html}</article>
   {extra_html}
   <p class="doc-footer">来源：{html.escape(str(markdown_path.relative_to(ROOT)))} · 静态站点由 scripts/build_pages.py 从仓库文档生成；仅用于研究学习，不构成投资建议。</p>
@@ -804,12 +890,11 @@ def build_static_site(out_dir: Path) -> dict[str, Any]:
         static_mode=True,
         model_dashboards=bundle["model_dashboards"],
     )
-    # 为静态仪表盘注入统一站点导航
+    # 为静态仪表盘注入统一站点导航（样式已在仪表盘内联设计系统）
     dashboard_html = dashboard_html.replace(
-        "</head>", f"<style>{SITE_NAV_CSS}</style>\n</head>", 1
-    )
-    dashboard_html = dashboard_html.replace(
-        '<div class="page">', site_nav("dashboard.html") + '\n<div class="page">', 1
+        '<div class="page" id="main-content">',
+        site_nav("dashboard.html") + '\n<div class="page" id="main-content">',
+        1,
     )
     if cycle_section:
         dashboard_html = dashboard_html.replace(

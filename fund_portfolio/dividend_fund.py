@@ -197,6 +197,56 @@ def render_dividend_fund_section_html(section_id: str = "dividend-fund-section")
     tr_overlap = ((official.get("total_return_index") or {}).get("metrics_overlap_2024_07_19") or {})
     tr_vs_fund = ((official.get("total_return_index") or {}).get("overlap_vs_021550") or {})
 
+    # 图表优先：年化收益 / 综合费率对比（数据与下方表格一致）
+    ret_bars = [("021550.OF 博时红利低波100 A", m021.get("annualized_return"), True)]
+    fee_bars = [("021550.OF 博时红利低波100 A", float(ongoing.get("ongoing_total_pct") or 0) / 100.0, True)]
+    for row in overlap:
+        code = str(row.get("code") or "")
+        peer = row.get("peer") or {}
+        ret_bars.append((f"{code} {row.get('name') or ''}", peer.get("annualized_return"), False))
+        fee_bars.append((f"{code} {row.get('name') or ''}", float(row.get("fee_rate_pct") or 0) / 100.0, False))
+
+    def _bar_chart(rows: list[tuple[str, Any, bool]], digits: int, title: str) -> str:
+        values = []
+        for _label, value, _primary in rows:
+            try:
+                values.append(float(value))
+            except (TypeError, ValueError):
+                values.append(0.0)
+        max_value = max(values) if values else 0.0
+        if max_value <= 0:
+            max_value = 1.0
+        rows_html = []
+        for (label, value, primary), numeric in zip(rows, values):
+            width = max(2.0, min(100.0, numeric / (max_value * 1.08) * 100.0))
+            rows_html.append(
+                '<div class="divbar-row">'
+                f'<span class="muted" title="{_esc(label)}">{_esc(label)}</span>'
+                f'<span class="divbar-track"><span class="divbar-fill{"" if primary else " alt"}" style="display:block;width:{width:.1f}%"></span></span>'
+                f'<strong class="num">{_fmt_pct(value, digits, signed=True)}</strong>'
+                "</div>"
+            )
+        return (
+            '<div class="chart-card">'
+            f'<div class="chart-head"><h4>{_esc(title)}</h4><span>真实数据，与明细表一致</span></div>'
+            f'<div class="divbar-list">{"".join(rows_html)}</div>'
+            "</div>"
+        )
+
+    dividends_chart = (
+        '<div class="chart-card dividend-viz">'
+        '<div class="chart-head"><h4>021550.OF vs 同类红利 ETF：收益与费率对比</h4>'
+        '<span>021550 为场外联接（跟踪 930955.CSI）；对比标的为原场内备选/参考</span></div>'
+        '<div class="horizon-chart-grid">'
+        + _bar_chart(ret_bars, 2, "成立以来 / 重叠区间年化收益")
+        + _bar_chart(fee_bars, 2, "综合费率（年）")
+        + "</div>"
+        '<div class="chart-legend"><span><i class="legend-swatch" style="background:var(--accent)"></i>021550.OF 默认红利标的</span>'
+        '<span><i class="legend-swatch" style="background:color-mix(in srgb, var(--muted) 55%, var(--surface-3))"></i>对比标的</span>'
+        '<span>费率越低越好 · 历史收益不代表未来</span></div>'
+        "</div>"
+    )
+
     return f"""
 <section class="card dividend-fund-section" id="{_esc(section_id)}" aria-labelledby="dividend-fund-title">
   <div class="section-head">
@@ -205,7 +255,11 @@ def render_dividend_fund_section_html(section_id: str = "dividend-fund-section")
       <p>跟踪 {_esc(TRACKING_INDEX)} {_esc(TRACKING_INDEX_NAME)}（红利低波100）；成立 {_esc(profile.get('inception_date'))}，真实净值 {_esc(history.get('start'))} ~ {_esc(history.get('end'))}（{_esc(history.get('nav_count'))} 个净值日，约 {_esc(history.get('years'))} 年，短历史验证）。数据来源：同花顺 fund MCP + 天天基金 F10 + 中证指数官方 factsheet；截至 2026-12-31。</p>
     </div>
   </div>
-  <div class="note"><strong>关键结论：</strong>021550.OF 为场外 ETF 联接基金（持有底层 159307 博时中证红利低波动100ETF 约 {_esc(underlying.get('holding_ratio_pct'))}%），跟踪 <strong>930955.CSI 中证红利低波动100</strong>；与 512890 跟踪的 H30269 中证红利低波动（50 只样本）<strong>不是同一指数</strong>。规模 {_esc(scale.get('value_billion'))} 亿元（as_of {_esc(scale.get('as_of'))}，与截图 29.78 亿一致）；年运营费 {float(ongoing.get('ongoing_total_pct') or 0):.2f}%（管理 {_esc(ongoing.get('management_pct'))}% + 托管 {_esc(ongoing.get('custody_pct'))}% + 销售服务 {_esc(ongoing.get('sales_service_pct'))}%），低于 512890/510880 的 0.60%、515080 的 0.30%；申购 1.00% / 天天基金常见 1 折 0.10%；分红 {_esc(dividends.get('count'))} 次累计 {float(dividends.get('total_per_unit') or 0):.4f} 元/份（{_esc(dividends.get('frequency'))}）；近 1 年收益 {_esc(returns.get('1y'))}%、近 1 年最大回撤 {_esc(drawdowns.get('1y'))}%（与截图 6.69% / 11.83% 一致）。</div>
+  {dividends_chart}
+  <div class="note"><strong>关键结论：</strong>021550.OF 为场外 ETF 联接基金，跟踪 <strong>930955.CSI 中证红利低波动100</strong>（与 512890 跟踪的 H30269 不是同一指数）；年运营费 {float(ongoing.get('ongoing_total_pct') or 0):.2f}%、规模 {_esc(scale.get('value_billion'))} 亿元。完整说明见下方「查看说明」。</div>
+  <details class="more-details"><summary>查看关键结论与来源说明</summary>
+    <div class="note"><strong>关键结论：</strong>021550.OF 为场外 ETF 联接基金（持有底层 159307 博时中证红利低波动100ETF 约 {_esc(underlying.get('holding_ratio_pct'))}%），跟踪 <strong>930955.CSI 中证红利低波动100</strong>；与 512890 跟踪的 H30269 中证红利低波动（50 只样本）<strong>不是同一指数</strong>。规模 {_esc(scale.get('value_billion'))} 亿元（as_of {_esc(scale.get('as_of'))}，与截图 29.78 亿一致）；年运营费 {float(ongoing.get('ongoing_total_pct') or 0):.2f}%（管理 {_esc(ongoing.get('management_pct'))}% + 托管 {_esc(ongoing.get('custody_pct'))}% + 销售服务 {_esc(ongoing.get('sales_service_pct'))}%），低于 512890/510880 的 0.60%、515080 的 0.30%；申购 1.00% / 天天基金常见 1 折 0.10%；分红 {_esc(dividends.get('count'))} 次累计 {float(dividends.get('total_per_unit') or 0):.4f} 元/份（{_esc(dividends.get('frequency'))}）；近 1 年收益 {_esc(returns.get('1y'))}%、近 1 年最大回撤 {_esc(drawdowns.get('1y'))}%（与截图 6.69% / 11.83% 一致）。</div>
+  </details>
   <div class="stats">
     <div class="stat"><span>最新单位净值 / 累计净值</span><strong>{_esc(latest.get('unit_nav'))} / {_esc(latest.get('cumulative_nav_with_dividends'))}</strong><span>{_esc(latest.get('date'))}</span></div>
     <div class="stat"><span>规模（2026-09-30）</span><strong>{_esc(scale.get('value_billion'))} 亿元</strong><span>同花顺 MCP / 天天基金 F10</span></div>
@@ -254,7 +308,9 @@ def render_dividend_fund_section_html(section_id: str = "dividend-fund-section")
           </tr>
         </tbody>
       </table></div>
-      <p class="small muted">930955 官方价格指数区间（不含分红，factsheet 2026-11-30）：近 1 年 {_esc(facts_perf.get('1y'))}%、3 年年化 {_esc(facts_perf.get('3y_annualized'))}%、5 年年化 {_esc(facts_perf.get('5y_annualized'))}%、2024 年 {_esc(facts_perf.get('2024'))}%、2025 年 {_esc(facts_perf.get('2025'))}%；全收益指数代码 H20955。官方历史行情 API 真实 10 年（2016-01-04~2026-12-31，2673 交易日）：价格指数 930955 年化 {_fmt_pct(price_10y.get('annualized_return'), 2, signed=True)}、波动 {_fmt_pct(price_10y.get('annualized_volatility'), 2)}、最大回撤 {_fmt_pct(price_10y.get('max_drawdown'), 2)}（不含分红）；全收益 H20955 年化 {_fmt_pct(tr_10y.get('annualized_return'), 2, signed=True)}、波动 {_fmt_pct(tr_10y.get('annualized_volatility'), 2)}、最大回撤 {_fmt_pct(tr_10y.get('max_drawdown'), 2)}（含分红再投）。重叠区间 H20955 年化 {_fmt_pct(tr_overlap.get('annualized_return'), 2, signed=True)}、最大回撤 {_fmt_pct(tr_overlap.get('max_drawdown'), 2)}；021550 相对 H20955 年化跟踪误差 {_fmt_pct(tr_vs_fund.get('tracking_error_annualized'), 2)}、累计差 {_fmt_pct(tr_vs_fund.get('cumulative_return_diff'), 2, signed=True)}。历史不代表未来；930955 历史分位未获取，按 pending_data 处理；模型 10 年回测仍采用原长历史代表基金与 H30269 近似并明确标注，不把 512890 数据冒充 021550。</p>
+      <details class="more-details"><summary>查看 930955 官方区间、跟踪误差与口径</summary>
+            <p class="small muted">930955 官方价格指数区间（不含分红，factsheet 2026-11-30）：近 1 年 {_esc(facts_perf.get('1y'))}%、3 年年化 {_esc(facts_perf.get('3y_annualized'))}%、5 年年化 {_esc(facts_perf.get('5y_annualized'))}%、2024 年 {_esc(facts_perf.get('2024'))}%、2025 年 {_esc(facts_perf.get('2025'))}%；全收益指数代码 H20955。官方历史行情 API 真实 10 年（2016-01-04~2026-12-31，2673 交易日）：价格指数 930955 年化 {_fmt_pct(price_10y.get('annualized_return'), 2, signed=True)}、波动 {_fmt_pct(price_10y.get('annualized_volatility'), 2)}、最大回撤 {_fmt_pct(price_10y.get('max_drawdown'), 2)}（不含分红）；全收益 H20955 年化 {_fmt_pct(tr_10y.get('annualized_return'), 2, signed=True)}、波动 {_fmt_pct(tr_10y.get('annualized_volatility'), 2)}、最大回撤 {_fmt_pct(tr_10y.get('max_drawdown'), 2)}（含分红再投）。重叠区间 H20955 年化 {_fmt_pct(tr_overlap.get('annualized_return'), 2, signed=True)}、最大回撤 {_fmt_pct(tr_overlap.get('max_drawdown'), 2)}；021550 相对 H20955 年化跟踪误差 {_fmt_pct(tr_vs_fund.get('tracking_error_annualized'), 2)}、累计差 {_fmt_pct(tr_vs_fund.get('cumulative_return_diff'), 2, signed=True)}。历史不代表未来；930955 历史分位未获取，按 pending_data 处理；模型 10 年回测仍采用原长历史代表基金与 H30269 近似并明确标注，不把 512890 数据冒充 021550。</p>
+      </details>
     </div>
   </div>
   <h3 class="subsection-title">021550.OF 与 512890/510880/515080 真实重叠区间对比（2024-07-19 ~ 2026-12-31，590 个共同净值日）</h3>
@@ -268,6 +324,8 @@ def render_dividend_fund_section_html(section_id: str = "dividend-fund-section")
     <thead><tr><th>除息日</th><th class="num">每 10 份分红（元）</th><th class="num">每份分红（元）</th></tr></thead>
     <tbody>{dividend_rows}</tbody>
   </table></div>
-  <div class="note"><strong>风险提示：</strong>① 021550.OF 成立于 2024-07-19，至 2026-12-31 真实净值仅约 2.45 年，不能用于 10 年长期回测；5 套模型 10 年回测/前瞻仍沿用原长历史红利/红利低波代表基金与 H30269/原红利指数假设近似（明确标注，不把 512890/H30269 数据冒充 021550/930955）。② 场外基金申购 T+1 确认、赎回 T+1 确认、赎回到账通常 T+1~T+3 或更长（以销售机构为准），无场内折溢价但存在跟踪误差与申赎/费率风险。③ 021550 跟踪 930955.CSI（红利低波100，100 只样本），与 512890 跟踪的 H30269（红利低波，50 只样本）不是同一指数；930955 估值单列（PE 9.36/PB 0.79/股息率 4.90%，as_of 2026-11-30；历史分位 pending_data），不把 H30269 分位当成 930955 分位。④ 历史业绩不代表未来，不构成投资建议。</div>
+  <details class="more-details"><summary>查看风险提示与口径说明</summary>
+    <div class="note"><strong>风险提示：</strong>① 021550.OF 成立于 2024-07-19，至 2026-12-31 真实净值仅约 2.45 年，不能用于 10 年长期回测；5 套模型 10 年回测/前瞻仍沿用原长历史红利/红利低波代表基金与 H30269/原红利指数假设近似（明确标注，不把 512890/H30269 数据冒充 021550/930955）。② 场外基金申购 T+1 确认、赎回 T+1 确认、赎回到账通常 T+1~T+3 或更长（以销售机构为准），无场内折溢价但存在跟踪误差与申赎/费率风险。③ 021550 跟踪 930955.CSI（红利低波100，100 只样本），与 512890 跟踪的 H30269（红利低波，50 只样本）不是同一指数；930955 估值单列（PE 9.36/PB 0.79/股息率 4.90%，as_of 2026-11-30；历史分位 pending_data），不把 H30269 分位当成 930955 分位。④ 历史业绩不代表未来，不构成投资建议。</div>
+  </details>
 </section>
 """

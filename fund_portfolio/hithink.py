@@ -1346,6 +1346,20 @@ def render_hithink_section_html(
     ] + [code for code in indices if code not in VALUATION_ASSET_ORDER]
 
     rows: list[str] = []
+    viz_rows: list[str] = []
+    max_yield = 0.0
+    for code in ordered_codes:
+        item = indices.get(code)
+        if not isinstance(item, Mapping):
+            continue
+        try:
+            y = float(item.get("dividend_yield"))
+            if y > max_yield:
+                max_yield = y
+        except (TypeError, ValueError):
+            pass
+    if max_yield <= 0:
+        max_yield = 0.05
     for code in ordered_codes:
         item = indices.get(code)
         if not isinstance(item, Mapping):
@@ -1354,11 +1368,12 @@ def render_hithink_section_html(
         status = str(item.get("status") or "")
         name = str(item.get("name") or code)
         state = str(item.get("state") or "待数据")
+        percentile = item.get("percentile")
         if kind == "gold" or status == "not_applicable":
             valuation_text = "不适用 PE/PB（商品无盈利）"
             state_attr = "not_applicable"
         else:
-            percentile_text = _fmt_valuation_percentile(item.get("percentile"))
+            percentile_text = _fmt_valuation_percentile(percentile)
             valuation_text = (
                 f"{state} · {percentile_text}" if percentile_text else state
             )
@@ -1384,6 +1399,45 @@ def render_hithink_section_html(
             f'<td>{link_html}</td>'
             "</tr>"
         )
+        # 估值分位刻度 + 股息率柱状（图表优先；数值与表格完全一致）
+        if percentile is not None and kind != "gold" and status != "not_applicable":
+            try:
+                pct_value = max(0.0, min(1.0, float(percentile)))
+                gauge_html = (
+                    '<div class="gauge-track" role="img" aria-label="'
+                    f'{html.escape(name)} 历史估值分位 {pct_value * 100:.1f}%">'
+                    '<span class="gauge-marker" style="left:30%"></span>'
+                    '<span class="gauge-marker" style="left:70%"></span>'
+                    f'<span class="gauge-pointer" style="left:{pct_value * 100:.2f}%"></span>'
+                    '</div>'
+                    '<div class="gauge-scale"><span>低估 ≤30%</span><span>中性</span><span>高估 ≥70%</span></div>'
+                )
+            except (TypeError, ValueError):
+                gauge_html = '<div class="gauge-na">分位数据待补充</div>'
+        elif status == "pending_data":
+            gauge_html = '<div class="gauge-na">历史分位 pending_data（不编造）</div>'
+        else:
+            gauge_html = '<div class="gauge-na">不适用 PE/PB（商品 / 非权益资产）</div>'
+        try:
+            yv = float(item.get("dividend_yield")) if item.get("dividend_yield") is not None else None
+        except (TypeError, ValueError):
+            yv = None
+        if yv is not None and yv > 0:
+            div_width = max(3.0, min(100.0, yv / max_yield * 100.0))
+            div_html = (
+                '<div class="gauge-dividend"><span class="gauge-divbar">'
+                f'<i style="width:{div_width:.1f}%"></i></span>股息率 {yv * 100:.2f}%</div>'
+            )
+        else:
+            div_html = f'<div class="gauge-dividend">{html.escape(_fmt_dividend_yield_text(item))}</div>'
+        viz_rows.append(
+            '<div class="gauge-row">'
+            f'<div class="gauge-name">{html.escape(name)}<small>{html.escape(code)} · {html.escape(kind_label)}</small></div>'
+            f'<div>{gauge_html}</div>'
+            f'<div class="gauge-tags"><span class="valuation-state" data-state="{html.escape(state_attr)}">'
+            f'{html.escape(valuation_text)}</span>{div_html}</div>'
+            "</div>"
+        )
     if not rows:
         rows.append(
             '<tr><td colspan="5" class="muted">暂无指数估值快照；页面不编造数据。</td></tr>'
@@ -1398,24 +1452,37 @@ def render_hithink_section_html(
   <div class="section-head">
     <div>
       <h2 id="hithink-title">指数估值与分红</h2>
-      <p>按资产展示估值状态（高估/低估/中性 + 历史分位）、是否分红与股息率，并提供新浪财经行情页链接；估值快照 as_of {html.escape(as_of)}（指数估值/股息率来自蛋卷基金指数估值 API）。</p>
+      <p>估值分位刻度（低估 ≤30% / 中性 / 高估 ≥70%）与股息率柱状速览；快照 as_of {html.escape(as_of)}。历史分位不代表未来，不构成投资建议。</p>
     </div>
   </div>
-  <div class="table-wrap">
-    <table class="hithink-table valuation-dividend-table">
-      <thead><tr>
-        <th>资产 / 指数</th><th>估值状态（历史分位）</th><th class="num">PE / PB</th><th>分红与股息率</th><th>新浪财经</th>
-      </tr></thead>
-      <tbody>{''.join(rows)}</tbody>
-    </table>
+  <div class="chart-card valuation-viz">
+    <div class="chart-head">
+      <h4>估值分位与股息率速览</h4>
+      <span>指针 = 当前历史分位 · 绿色区低估 / 蓝色区中性 / 红色区高估 · 柱长 = 股息率相对值</span>
+    </div>
+    <div class="gauge-list">{''.join(viz_rows)}</div>
   </div>
-  <p class="small muted hithink-disclaimer">
-    债券类（如 511010/511260/511360/511220）与货币类（如 511880/511990/511660）属非权益资产，不适用 PE/PB 权益指数估值、不按股息率口径展示（债券收益来自票息与资本利得，货币基金收益来自利息/短久期资产，均非股息）；黄金为商品，无分红/无股息，不适用 PE/PB 估值。
-  </p>
-  <p class="small muted hithink-disclaimer">
-    数据来源：指数估值/股息率来自蛋卷基金 API（as_of {html.escape(danjuan_as_of)}；美股 2026-12-30，A 股 2026-12-31）；口径：指数估值来自蛋卷API；同花顺 fund MCP（hithink-finance-fund 行情/净值、hithink-finance-a-share 个股估值样例、hithink-finance-meta 代码消歧）仅作交叉校验/后台数据（主页面不再罗列 19 只 ETF 净值涨跌列表）。
-    免责声明：历史分位不代表未来，不构成投资建议。
-  </p>
+  <details class="more-details">
+    <summary>查看估值与分红明细表（PE/PB、股息率与新浪财经链接）</summary>
+    <div class="table-wrap">
+      <table class="hithink-table valuation-dividend-table">
+        <thead><tr>
+          <th>资产 / 指数</th><th>估值状态（历史分位）</th><th class="num">PE / PB</th><th>分红与股息率</th><th>新浪财经</th>
+        </tr></thead>
+        <tbody>{''.join(rows)}</tbody>
+      </table>
+    </div>
+  </details>
+  <details class="more-details">
+    <summary>查看数据来源与免责声明</summary>
+    <p class="small muted hithink-disclaimer">
+      债券类（如 511010/511260/511360/511220）与货币类（如 511880/511990/511660）属非权益资产，不适用 PE/PB 权益指数估值、不按股息率口径展示（债券收益来自票息与资本利得，货币基金收益来自利息/短久期资产，均非股息）；黄金为商品，无分红/无股息，不适用 PE/PB 估值。
+    </p>
+    <p class="small muted hithink-disclaimer">
+      数据来源：指数估值/股息率来自蛋卷基金 API（as_of {html.escape(danjuan_as_of)}；美股 2026-12-30，A 股 2026-12-31）；口径：指数估值来自蛋卷API；同花顺 fund MCP（hithink-finance-fund 行情/净值、hithink-finance-a-share 个股估值样例、hithink-finance-meta 代码消歧）仅作交叉校验/后台数据（主页面不再罗列 19 只 ETF 净值涨跌列表）。
+      免责声明：历史分位不代表未来，不构成投资建议。
+    </p>
+  </details>
 </section>
 """
 
