@@ -39,6 +39,13 @@ tr:last-child td { border-bottom:none; }
 .muted { color:var(--muted); }
 .small { font-size:11.5px; }
 .disclaimer { color:var(--muted); font-size:11.5px; margin-top:16px; border-top:1px dashed var(--border); padding-top:10px; }
+.inline-note { border-radius:12px; padding:10px 14px; margin:12px 0 14px; background:var(--warn-bg); color:var(--warn); font-size:12.5px; line-height:1.65; }
+.hithink-section { margin-top:16px; }
+.hithink-section .hithink-table { min-width:1080px; }
+.hithink-section .hithink-table td.wrap { white-space:normal; min-width:170px; font-size:11.5px; color:var(--muted); }
+.hithink-details { margin-top:12px; }
+.hithink-details summary { cursor:pointer; color:var(--muted); font-size:12px; }
+.hithink-disclaimer { white-space:normal; line-height:1.6; }
 </style>
 </head>
 <body>
@@ -238,6 +245,49 @@ tr:last-child td { border-bottom:none; }
 </tbody></table></div>
 <p class="disclaimer">本前瞻假设为基于公开长期规律的透明情景推演，仅用于研究与资产配置参考，不是对未来收益的预测或承诺，也不构成任何投资建议。所有数值均可能因估值、利率、盈利、汇率、政策与地缘变化而大幅偏离；实际收益可能为负。 以上为基于前瞻假设与历史/假设波动率的概率推演，不是对未来收益的预测或承诺，不构成投资建议；实际收益可能显著偏离，甚至为负。</p>
 </section>
+  
+<section class="card hithink-section" id="hithink-market-section" aria-labelledby="hithink-title">
+  <div class="section-head">
+    <div>
+      <h2 id="hithink-title">同花顺实时行情 / 数据源</h2>
+      <p>同花顺 MCP（行情/个股估值）+ 蛋卷 API（指数估值分位）+ 天天基金（历史净值）；行情快照 2027-01-01 · 抓取 2027-01-01T14:12:08+08:00 · 可用 0/19</p>
+    </div>
+  </div>
+  <div class="inline-note hithink-note" role="note">
+    <strong>数据源状态：</strong>
+    同花顺 MCP <code>hithink-finance-a-share</code>：实时/最新行情 + A股个股估值样例；不支持 ETF/指数行情与指数估值分位；
+    蛋卷基金 API：指数 PE/PB/历史分位（as_of 2026-12-31，蛋卷基金指数估值公开 API）；
+    天天基金/东方财富：10 年复权净值（截至 2026-12-31）。
+    <br>口径说明：指数估值来自蛋卷API，同花顺MCP仅用于行情/个股估值；同花顺 MCP 指数估值不支持（指数代码真实探测返回 Target not found），不使用其替代指数分位。
+  </div>
+  <div class="table-wrap">
+    <table class="hithink-table">
+      <thead><tr>
+        <th>代码</th><th>基金</th><th>类别</th><th>thscode</th>
+        <th class="right">现价</th><th class="right">昨收</th><th class="right">涨跌幅</th>
+        <th class="right">成交量</th><th class="right">成交额</th><th>行情时间</th><th>状态/来源</th>
+      </tr></thead>
+      <tbody><tr><td>510880</td><td>红利ETF华泰柏瑞</td><td>红利指数</td><td>510880.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>512890</td><td>红利低波ETF华泰柏瑞</td><td>红利指数</td><td>512890.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>515080</td><td>中证红利ETF招商</td><td>红利指数</td><td>515080.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>159915</td><td>创业板ETF易方达</td><td>创业板指数</td><td>159915.SZ</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>588000</td><td>科创50ETF华夏</td><td>科创板指数</td><td>588000.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>588080</td><td>科创50ETF易方达</td><td>科创板指数</td><td>588080.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>588090</td><td>科创50ETF华泰柏瑞</td><td>科创板指数</td><td>588090.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>513100</td><td>纳指ETF国泰</td><td>海外指数</td><td>513100.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>513300</td><td>纳斯达克ETF华夏</td><td>海外指数</td><td>513300.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>159941</td><td>纳指ETF广发</td><td>海外指数</td><td>159941.SZ</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>513500</td><td>标普500ETF博时</td><td>海外指数</td><td>513500.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>511010</td><td>国债ETF国泰</td><td>债券指数</td><td>511010.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>511260</td><td>十年国债ETF国泰</td><td>债券指数</td><td>511260.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>511360</td><td>短融ETF海富通</td><td>债券指数</td><td>511360.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>511220</td><td>城投债ETF海富通</td><td>债券指数</td><td>511220.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>511880</td><td>银华日利ETF</td><td>货币指数</td><td>511880.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>511990</td><td>华宝添益ETF</td><td>货币指数</td><td>511990.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>511660</td><td>货币ETF建信</td><td>货币指数</td><td>511660.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr><tr><td>518880</td><td>黄金ETF华安</td><td>黄金指数</td><td>518880.SH</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td class="num">N/A</td><td>N/A</td><td class="wrap">N/A · Target not found</td></tr></tbody>
+    </table>
+  </div>
+  <p class="small muted hithink-disclaimer">
+    来源：同花顺 MCP（fuyao.aicubes.cn/mcp/a-share）get_a_share_prices_snapshot（endpoint https://fuyao.aicubes.cn/mcp/a-share，key 仅本机环境变量配置，不写入仓库/快照）。
+    同花顺 MCP 行情为请求时点最新快照，盘前/休市/延迟可能有滞后；当前 MCP 仅支持 A 股个股，510xxx/159xxx/588xxx/513xxx/511xxx/518xxx 等 ETF 代码返回 Target not found，故 19 只基金如实显示 N/A；不编造行情。
+    数据来自同花顺 MCP（仅本机配置 key，不写入仓库/快照）；仅供研究演示，不构成投资建议。
+  </p>
+  <details class="hithink-details">
+    <summary>同花顺 MCP 个股估值真实样例（仅 A 股个股，不用于指数分位；共 4 只）</summary>
+    <div class="table-wrap">
+      <table class="hithink-table">
+        <thead><tr><th>thscode</th><th>名称</th><th class="right">PE(TTM)</th><th class="right">PB(MRQ)</th><th class="right">PS(TTM)</th><th>as_of</th></tr></thead>
+        <tbody><tr><td>600519.SH</td><td>贵州茅台</td><td class="num">23.86</td><td class="num">7.23</td><td class="num">11.24</td><td>2027-01-01</td></tr><tr><td>000001.SZ</td><td>平安银行</td><td class="num">5.42</td><td class="num">0.49</td><td class="num">1.76</td><td>2027-01-01</td></tr><tr><td>300033.SZ</td><td>同花顺</td><td class="num">35.92</td><td class="num">16.86</td><td class="num">19.17</td><td>2027-01-01</td></tr><tr><td>601318.SH</td><td>中国平安</td><td class="num">10.41</td><td class="num">0.98</td><td class="num">1.00</td><td>2027-01-01</td></tr></tbody>
+      </table>
+    </div>
+    <p class="small muted">同花顺 MCP 估值接口为 A 股个股估值，经真实探测不支持指数代码（返回 Target not found / Invalid thscode）；指数 PE/PB/历史分位仍来自蛋卷基金公开 API（data/valuation_snapshot.json），本文件仅作个股估值真实样例与能力边界记录，不参与估值分位/条件卫星计算。</p>
+  </details>
+  <p class="small muted">免责声明：实时行情可能延迟；QDII/ETF 价格与净值存在差异（价格受折溢价/汇率/交易时段影响，净值按基金估值口径）；同花顺 MCP 当前不支持 ETF 代码时页面如实显示 N/A，不编造；本页仅研究演示，不构成投资建议。</p>
+</section>
+
 </div>
 </body>
 </html>
