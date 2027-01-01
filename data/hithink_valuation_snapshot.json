@@ -3,10 +3,10 @@
   "provider": "hithink-finance-a-share",
   "source": "同花顺 MCP（fuyao.aicubes.cn/mcp/a-share）get_a_share_valuations_snapshot",
   "endpoint": "https://fuyao.aicubes.cn/mcp/a-share",
-  "fetched_at": "2027-01-01T14:12:10+08:00",
+  "fetched_at": "2027-01-01T14:27:35+08:00",
   "as_of": "2027-01-01",
-  "scope": "A股个股估值（PE/PB/PS/PCF）；不支持指数 PE/PB/历史分位",
-  "supported_scope_note": "同花顺 MCP 估值接口为 A 股个股估值，经真实探测不支持指数代码（返回 Target not found / Invalid thscode）；指数 PE/PB/历史分位仍来自蛋卷基金公开 API（data/valuation_snapshot.json），本文件仅作个股估值真实样例与能力边界记录，不参与估值分位/条件卫星计算。",
+  "scope": "A股个股估值（PE/PB/PS/PCF）；a-share 端点不支持指数 PE/PB/历史分位",
+  "supported_scope_note": "同花顺 a-share 端点估值接口仅支持 A 股个股（经真实探测指数代码返回 Target not found / Invalid thscode）；基金/ETF 行情、净值与历史由 fund 端点提供，名称/代码消歧由 meta 端点提供；指数 PE/PB/历史分位仍来自蛋卷基金公开 API（data/valuation_snapshot.json），本文件仅作个股估值真实样例与能力边界记录，不参与估值分位/条件卫星计算。",
   "index_valuation_supported": false,
   "index_probes": [
     {
@@ -62,7 +62,7 @@
       "pb_mrq": 7.227484,
       "ps_ttm": 11.237079,
       "pcf_ttm": 18.25338,
-      "timestamp": 1798784036000,
+      "timestamp": 1798784962000,
       "as_of": "2027-01-01",
       "source": "hithink-finance-a-share MCP · get_a_share_valuations_snapshot"
     },
@@ -75,7 +75,7 @@
       "pb_mrq": 0.494205,
       "ps_ttm": 1.759773,
       "pcf_ttm": 0.446785,
-      "timestamp": 1798784036000,
+      "timestamp": 1798784962000,
       "as_of": "2027-01-01",
       "source": "hithink-finance-a-share MCP · get_a_share_valuations_snapshot"
     },
@@ -88,7 +88,7 @@
       "pb_mrq": 16.863047,
       "ps_ttm": 19.169348,
       "pcf_ttm": 30.494787,
-      "timestamp": 1798784036000,
+      "timestamp": 1798784962000,
       "as_of": "2027-01-01",
       "source": "hithink-finance-a-share MCP · get_a_share_valuations_snapshot"
     },
@@ -101,10 +101,10 @@
       "pb_mrq": 0.982394,
       "ps_ttm": 1.000671,
       "pcf_ttm": 1.158831,
-      "timestamp": 1798784036000,
+      "timestamp": 1798784962000,
       "as_of": "2027-01-01",
       "source": "hithink-finance-a-share MCP · get_a_share_valuations_snapshot"
     }
   ],
-  "disclaimer": "同花顺 MCP 个股估值仅作数据能力样例与研究演示，不构成投资建议，不用于指数估值分位。"
+  "disclaimer": "同花顺 a-share 端点个股估值仅作数据能力样例与研究演示，不构成投资建议，不用于指数估值分位。"
 }

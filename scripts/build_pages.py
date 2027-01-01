@@ -35,6 +35,7 @@ from fund_portfolio.history_cycle import build_cycle_analysis, render_cycle_sect
 from fund_portfolio.hithink import (
     build_data_sources,
     load_market_snapshot,
+    load_nav_snapshot,
     load_valuation_snapshot,
     render_hithink_section_html,
 )
@@ -59,8 +60,8 @@ from fund_portfolio.web import build_dashboard_data
 DATA_AS_OF_NOTE = (
     "真实数据来源：天天基金/东方财富（10 年复权净值与元数据，截至 2026-12-31/30）"
     " + 蛋卷基金公开 API（指数 PE/PB/历史分位，截至 2026-12-31/30）"
-    " + 同花顺 MCP（A 股行情/个股估值样例；当前不支持 ETF/指数行情与指数估值分位，页面如实显示 N/A）；"
-    "仅研究演示，不构成投资建议；历史业绩不代表未来。"
+    " + 同花顺 MCP（hithink-finance-fund：19 只 ETF 行情/最新净值；hithink-finance-a-share：A 股个股估值样例；hithink-finance-meta：代码消歧；"
+    "a-share 端点不支持指数估值分位，指数估值仍用蛋卷）；仅研究演示，不构成投资建议；历史业绩不代表未来。"
 )
 
 SITE_CSS = """
@@ -410,6 +411,7 @@ def build_site_data() -> dict[str, Any]:
     static_data["evolution"] = evolution
     static_data["valuation"] = evaluate_valuation()
     static_data["hithink_market"] = load_market_snapshot()
+    static_data["hithink_nav"] = load_nav_snapshot()
     static_data["hithink_valuation"] = load_valuation_snapshot()
     static_data["data_sources"] = build_data_sources()
     static_data["preference_note"] = PREFERENCE_NOTE
@@ -595,6 +597,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
         (bundle.get("static_data") or {}).get("hithink_market"),
         (bundle.get("static_data") or {}).get("hithink_valuation"),
         (bundle.get("static_data") or {}).get("data_sources"),
+        nav_snapshot=(bundle.get("static_data") or {}).get("hithink_nav"),
     )
     body = f"""
 <main class="site-wrap">
@@ -668,7 +671,7 @@ def build_index_html(bundle: dict[str, Any]) -> str:
   <div class="card">
     <p>{html.escape(PREFERENCE_NOTE)}</p>
     <p>{html.escape(CONDITIONAL_NOTE)}</p>
-    <p class="doc-footer">当前指数估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(str(valuation_meta.get("source") or "-"))}<br>{html.escape(str(valuation_meta.get("percentile_convention") or ""))}<br>数据源状态：同花顺 MCP（行情/个股估值）+ 蛋卷 API（指数估值分位）+ 天天基金（历史净值）；指数估值来自蛋卷API，同花顺MCP仅用于行情/个股估值。</p>
+    <p class="doc-footer">当前指数估值快照：{html.escape(str(valuation_meta.get("as_of") or "-"))} · {html.escape(str(valuation_meta.get("source") or "-"))}<br>{html.escape(str(valuation_meta.get("percentile_convention") or ""))}<br>数据源状态：同花顺 MCP（hithink-finance-fund ETF 行情/净值 + hithink-finance-a-share 个股估值样例 + hithink-finance-meta 代码消歧）+ 蛋卷 API（指数估值分位）+ 天天基金（历史净值）；指数估值来自蛋卷API，同花顺 a-share 端点仅个股估值样例，不用于指数分位。</p>
     <div class="note">真实估值数据核实：上证红利 000015 综合分位 84.3%、中证红利 000922 76.2%、红利低波 H30269 72.7%，均处于高估区间（≥70%）；10 年预测已计入估值均值回归拖累，新增资金可分批/降低红利追高比例，等待回归（不擅自改 5 套模型目标权重）。创业板指 399006 综合分位 9.1% 低估→条件卫星已触发 10%；科创50 000688 综合分位 43.6% 中性→未触发 5% 转入货币。美股 NDX 46.7%、SP500 52.3%（中性）仅作信息展示与风险提示，不纳入机械估值均值回归（included_in_mean_reversion=false），base/mean_reversion/undervalued 三情景下美股预期收益一致。黄金 518880 无 PE/PB，仅作 10a/10c 各 5% 小仓位避险卫星，不编造估值。</div>
     <div class="table-wrap">
       <table>
@@ -805,12 +808,18 @@ def build_static_site(out_dir: Path) -> dict[str, Any]:
         years=[1, 3, 5, 10], runs=4000, seed=42, cycle_analysis=cycle_analysis
     )
     forecast_html, forecast_json = write_forecast_pages(out_path, payload=forecast_payload)
+    doc_hithink_section = render_hithink_section_html(
+        bundle["static_data"].get("hithink_market"),
+        bundle["static_data"].get("hithink_valuation"),
+        bundle["static_data"].get("data_sources"),
+        nav_snapshot=bundle["static_data"].get("hithink_nav"),
+    )
     (out_path / "research.html").write_text(
         build_doc_page(
             ROOT / "docs" / "research.md",
             "基金组合相关项目调研 · fund-investment",
             "research.html",
-            extra_html=cycle_section + '<div class="note">前瞻预测 1/3/5/10 年、估值均值回归三情景（仅红利/创业板/科创50；美股不纳入均值回归）与 10 年周期数据见 <a href="forecast.html">forecast.html</a>；模型与估值规则见 docs/fund-selection.md、docs/forward-looking.md。</div>',
+            extra_html=cycle_section + doc_hithink_section + '<div class="note">前瞻预测 1/3/5/10 年、估值均值回归三情景（仅红利/创业板/科创50；美股不纳入均值回归）与 10 年周期数据见 <a href="forecast.html">forecast.html</a>；模型与估值规则见 docs/fund-selection.md、docs/forward-looking.md。</div>',
         ),
         encoding="utf-8",
     )
@@ -820,6 +829,7 @@ def build_static_site(out_dir: Path) -> dict[str, Any]:
             "自我进化（RSI）基金投资系统调研 · fund-investment",
             "rsi-research.html",
             extra_note="本页为 RSI（Recursive Self-Improvement）调研文档，非技术指标 RSI；示例数据与实现详见仓库 evolution/evolution_demo。",
+            extra_html=doc_hithink_section,
         ),
         encoding="utf-8",
     )

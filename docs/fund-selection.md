@@ -49,7 +49,7 @@
 - 覆盖：红利 000015/000922/H30269、成长 399006/000688、美股 NDX/SP500；黄金 518880 标注 `not_applicable`（无盈利、不适用 PE/PB，按实际利率/央行购金/美元周期另行跟踪，不编估值）。
 - 真实数据（截至 2026-12-31/12-30）：上证红利 84.26%、中证红利 76.22%、红利低波 72.68% → **红利当前高估**；创业板指 9.10% 低估→触发；科创50 43.59% 中性→未触发；NDX 46.72%、SP500 52.30% 中性。
 - `data/valuation_config.json`：`buy_percentile_threshold=0.30`（可配置）、`high_percentile_threshold=0.70`、`fallback_category=货币指数`、`manual_overrides`（手动填写/更新，必须 0-1 且带 source/as_of，非法报错）。
-- 数据源边界：**指数估值来自蛋卷 API，同花顺 MCP 仅用于行情/个股估值**。同花顺 MCP 估值接口仅支持 A 股个股（经探测指数代码返回 `Target not found`，不支持指数 PE/PB/分位），其真实个股样例存于 `data/hithink_valuation_snapshot.json`，不参与指数分位/条件卫星计算；详见 `docs/data-sources.md`。
+- 数据源边界：**指数估值来自蛋卷 API；同花顺 fund 端点（`hithink-finance-fund`）提供 ETF 行情与最新净值，a-share 端点（`hithink-finance-a-share`）仅提供 A 股个股估值样例（经探测指数代码返回 `Target not found`，不支持指数 PE/PB/分位），meta 端点用于代码检索/名称消歧**。个股真实样例存于 `data/hithink_valuation_snapshot.json`，不参与指数分位/条件卫星计算；详见 `docs/data-sources.md`。
 - 未触发时：条件卫星目标权重为 0，权重转入货币指数，有效权重合计仍为 100%。当前 10a 有效权重：红利 25% / 创业板指 10% / 科创50 0%（5% 转货币）/ 纳指100 15% / 标普500 20% / 债券 15% / 黄金 5% / 货币 10%。
 - 查看/更新：`python3 -m fund_portfolio valuation` / `--json`；手动覆盖 `valuation --set 000922=0.85 --source manual --as-of 2026-12-31 --write` 或编辑 `manual_overrides`。红利/创业板/科创50 估值用于 10 年预测的估值均值回归调整与页面提示；美股 NDX/SP500 不纳入机械估值均值回归（`included_in_mean_reversion=false`），仅作信息展示与风险提示；上述均不改变 5 套模型目标权重。
 

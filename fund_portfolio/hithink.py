@@ -1,13 +1,14 @@
-"""同花顺 MCP（hithink-finance-a-share）客户端与真实行情/估值快照刷新。
+"""同花顺 MCP 多端点客户端（hithink-finance-fund / a-share / meta）与真实快照刷新。
 
-能力边界（经真实探测确认，见 docs/data-sources.md）：
-- 行情快照 ``get_a_share_prices_snapshot``：支持 A 股个股（如 600519.SH、000001.SZ），
-  当前服务端代码表不包含 ETF/LOF/指数；19 只指数基金代码返回 ``Target not found``。
-- 估值快照 ``get_a_share_valuations_snapshot``：仅支持 A 股个股（PE/PB/PS/PCF），
-  不支持指数代码（000922.SH/000015.SH/399006.SZ/000688.SH 等返回 Target not found）；
-  因此指数 PE/PB/历史分位仍使用蛋卷基金公开 API（data/valuation_snapshot.json）。
-- 历史 K 线 ``get_a_share_prices_historical``：支持 A 股个股（后复权可用），
-  对 A 股 ETF 返回 ``Unknown thscode``。
+端点分工（经真实探测确认，见 docs/data-sources.md）：
+- **fund**（``/mcp/fund``）：ETF/基金行情、净值、历史、资料等；本项目主行情来源。
+  - ``get_fund_market_snapshot``（参数名 ``thscode``，逗号分隔最多 100 个）：19 只 ETF
+    真实最新价/昨收/涨跌额/涨跌幅/开高低/成交量/成交额/换手率等。
+  - ``get_fund_performance_nav_snapshot``（参数名 ``thscodes``，1-20 个）：最新单位净值/复权净值。
+  - ``get_fund_market_historical`` / ``_batch``：ETF 日线（单只/批量，窗口最长 5 自然年）。
+- **a-share**（``/mcp/a-share``）：A 股个股行情与估值；估值 ``get_a_share_valuations_snapshot``
+  仅支持 A 股个股（PE/PB/PS/PCF），不支持指数代码；因此指数 PE/PB/历史分位仍用蛋卷基金公开 API。
+- **meta**（``/mcp/meta``）：标的代码检索与名称消歧（``get_meta_tickers_search`` / ``_list``）。
 
 安全约束：
 - API key 只从环境变量 ``HITHINK_FINANCE_API_KEY`` 读取；可选 ``--key-file`` 指向
@@ -16,12 +17,14 @@
 - 纯 Python 标准库实现（urllib + json），支持 Streamable HTTP（JSON 或 SSE 响应）。
 
 生成文件：
-- data/hithink_market_snapshot.json：19 只基金最新行情快照（无数据如实 N/A）。
-- data/hithink_valuation_snapshot.json：A 股个股估值真实样例 + 指数不支持探测记录。
+- data/hithink_market_snapshot.json：19 只 ETF 真实行情快照（fund 端点）。
+- data/hithink_nav_snapshot.json：19 只 ETF 最新净值快照（fund 端点，用于交叉验证/展示）。
+- data/hithink_valuation_snapshot.json：A 股个股估值真实样例 + 指数不支持探测记录（a-share 端点）。
 """
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import datetime as dt
 import html
@@ -36,14 +39,27 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_ENDPOINT = "https://fuyao.aicubes.cn/mcp/a-share"
+DEFAULT_BASE_URL = "https://fuyao.aicubes.cn/mcp"
+ENDPOINT_PATHS: dict[str, str] = {"fund": "/fund", "a-share": "/a-share", "meta": "/meta"}
+DEFAULT_ENDPOINTS: dict[str, str] = {
+    provider: DEFAULT_BASE_URL + path for provider, path in ENDPOINT_PATHS.items()
+}
+DEFAULT_FUND_ENDPOINT = DEFAULT_ENDPOINTS["fund"]
+DEFAULT_A_SHARE_ENDPOINT = DEFAULT_ENDPOINTS["a-share"]
+DEFAULT_META_ENDPOINT = DEFAULT_ENDPOINTS["meta"]
+DEFAULT_ENDPOINT = DEFAULT_FUND_ENDPOINT
 ENV_KEY_NAME = "HITHINK_FINANCE_API_KEY"
 ENV_ENDPOINT_NAME = "HITHINK_MCP_URL"
+ENV_BASE_URL_NAME = "HITHINK_MCP_BASE_URL"
 DEFAULT_MARKET_OUT = ROOT / "data" / "hithink_market_snapshot.json"
+DEFAULT_NAV_OUT = ROOT / "data" / "hithink_nav_snapshot.json"
 DEFAULT_VALUATION_OUT = ROOT / "data" / "hithink_valuation_snapshot.json"
 DEFAULT_VALUATION_SNAPSHOT = ROOT / "data" / "valuation_snapshot.json"
 DEFAULT_METADATA_PATH = ROOT / "data" / "fund_metadata.csv"
+DEFAULT_NAV_10Y = ROOT / "data" / "fund_universe_nav_10y.csv"
 DEFAULT_FETCH_REPORT_10Y = ROOT / "data" / "fetch_report_10y.json"
+# 已知A股休市日（用于 market_state 启发式判断；可通过 --market-state 显式覆盖）
+KNOWN_CN_MARKET_HOLIDAYS: frozenset[str] = frozenset({"2027-01-01"})
 
 FUND_CODES: tuple[str, ...] = (
     "510880", "512890", "515080", "159915",
@@ -110,24 +126,40 @@ def _datetime_from_ms(ms: Any) -> str | None:
 
 
 def _find_key_in_json(obj: Any) -> str | None:
-    if isinstance(obj, Mapping):
-        for key, value in obj.items():
-            if isinstance(value, str):
-                if str(key).lower() in ("x-api-key", "api_key", "apikey") and value.strip():
-                    return value.strip()
-                if str(key) == ENV_KEY_NAME and value.strip():
-                    return value.strip()
-            found = _find_key_in_json(value)
-            if found:
-                return found
-    elif isinstance(obj, list):
-        for item in obj:
-            found = _find_key_in_json(item)
-            if found:
-                return found
-    elif isinstance(obj, str) and obj.strip().startswith("sk-"):
-        return obj.strip()
-    return None
+    """从本机 opencode.json 等配置中提取真实 API key（跳过 {env:...} 占位符）。"""
+    candidates: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, Mapping):
+            for key, value in node.items():
+                if isinstance(value, str):
+                    text = value.strip()
+                    if str(key).lower() in ("x-api-key", "api_key", "apikey"):
+                        candidates.append(text)
+                    elif str(key) == ENV_KEY_NAME:
+                        candidates.append(text)
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, str):
+            text = node.strip()
+            if text.startswith("sk-"):
+                candidates.append(text)
+
+    walk(obj)
+    usable = [
+        text
+        for text in candidates
+        if text
+        and not text.startswith(("{", "$", "env:", "%"))
+        and "env:" not in text.lower()
+    ]
+    for text in usable:
+        if text.startswith("sk-"):
+            return text
+    return usable[0] if usable else None
 
 
 def load_api_key(
@@ -177,11 +209,46 @@ def load_api_key(
     )
 
 
-def resolve_endpoint(endpoint: str | None = None, *, env: Mapping[str, str] | None = None) -> str:
-    if endpoint and endpoint.strip():
-        return endpoint.strip()
+def resolve_endpoint(
+    endpoint: str | None = None,
+    *,
+    provider: str = "a-share",
+    base_url: str | None = None,
+    env: Mapping[str, str] | None = None,
+) -> str:
+    """解析同花顺 MCP 端点，支持 fund / a-share / meta 与可配置 base URL。
+
+    优先级：显式 endpoint > base_url / HITHINK_MCP_BASE_URL >（a-share 兼容
+    HITHINK_MCP_URL）> 默认 https://fuyao.aicubes.cn/mcp + provider 路径。
+    """
+    if endpoint and str(endpoint).strip():
+        return str(endpoint).strip()
     environ = os.environ if env is None else env
-    return str(environ.get(ENV_ENDPOINT_NAME, "") or DEFAULT_ENDPOINT).strip() or DEFAULT_ENDPOINT
+    if provider not in ENDPOINT_PATHS:
+        raise ValueError(f"未知同花顺 MCP 端点类型: {provider}")
+    path = ENDPOINT_PATHS[provider]
+    resolved_base = str(base_url or "").strip()
+    if not resolved_base:
+        resolved_base = str(environ.get(ENV_BASE_URL_NAME, "") or "").strip()
+    if not resolved_base and provider == "a-share":
+        resolved_base = str(environ.get(ENV_ENDPOINT_NAME, "") or "").strip()
+    if not resolved_base:
+        resolved_base = DEFAULT_BASE_URL
+    base = resolved_base.rstrip("/")
+    if base.endswith("/mcp"):
+        return base + path
+    if base.endswith(path) and "/mcp" in base:
+        return base
+    if "/mcp/" in base:
+        return base[: base.index("/mcp/")] + "/mcp" + path
+    if base.endswith(DEFAULT_BASE_URL.rstrip("/")):
+        return base + path
+    return base + "/mcp" + path
+
+
+def resolve_base_url(*, env: Mapping[str, str] | None = None) -> str:
+    environ = os.environ if env is None else env
+    return str(environ.get(ENV_BASE_URL_NAME, "") or DEFAULT_BASE_URL).strip() or DEFAULT_BASE_URL
 
 
 def parse_sse_json(text: str) -> list[Any]:
@@ -516,6 +583,64 @@ def _tool_block(result: Mapping[str, Any], name: str, args: Mapping[str, Any]) -
     return "error", message or f"code={code}", None
 
 
+def _shanghai_now() -> dt.datetime:
+    return dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+
+
+def _parse_iso_datetime(value: str | None) -> dt.datetime:
+    if value:
+        try:
+            parsed = dt.datetime.fromisoformat(str(value))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=dt.timezone(dt.timedelta(hours=8)))
+            return parsed
+        except ValueError:
+            pass
+    return _shanghai_now()
+
+
+def _is_trading_day(day: dt.date) -> bool:
+    return day.weekday() < 5 and day.isoformat() not in KNOWN_CN_MARKET_HOLIDAYS
+
+
+def _previous_trading_day(day: dt.date) -> dt.date:
+    cursor = day - dt.timedelta(days=1)
+    for _ in range(30):
+        if _is_trading_day(cursor):
+            return cursor
+        cursor -= dt.timedelta(days=1)
+    return day
+
+
+def infer_market_state(fetched_at: str | None = None, explicit: str | None = None) -> str:
+    """推断 market_state（休市/盘中）；休市日/周末/非交易时段为休市。"""
+    if explicit:
+        state = str(explicit).strip()
+        if state:
+            return state
+    moment = _parse_iso_datetime(fetched_at)
+    day = moment.date()
+    if not _is_trading_day(day):
+        return "休市"
+    minutes = moment.hour * 60 + moment.minute
+    morning = 9 * 60 + 30 <= minutes <= 11 * 60 + 30
+    afternoon = 13 * 60 <= minutes <= 15 * 60
+    return "盘中" if (morning or afternoon) else "休市"
+
+
+def _market_date_for(fetched_at: str | None, market_state: str) -> str:
+    moment = _parse_iso_datetime(fetched_at)
+    day = moment.date()
+    if not _is_trading_day(day):
+        return _previous_trading_day(day).isoformat()
+    minutes = moment.hour * 60 + moment.minute
+    if market_state == "盘中":
+        return day.isoformat()
+    if minutes >= 15 * 60:
+        return day.isoformat()
+    return _previous_trading_day(day).isoformat()
+
+
 def _call_tool_safe(client: HithinkMCPClient, name: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
     try:
         return client.call_tool(name, arguments)
@@ -529,19 +654,22 @@ def build_market_snapshot(
     fund_codes: Sequence[str] = FUND_CODES,
     metadata: Mapping[str, Mapping[str, str]] | None = None,
     fetched_at: str | None = None,
+    market_state: str | None = None,
 ) -> dict[str, Any]:
-    """调用同花顺行情快照；不支持的代码如实标记 N/A/not_found。"""
+    """调用同花顺 fund 端点 ETF 行情快照；缺失项如实标记 N/A，不编造。"""
     fetched = fetched_at or _now_iso()
     meta = fund_names_from_metadata(metadata)
     codes = [str(c).strip() for c in fund_codes]
     thscodes = [thscode_for_fund(code) for code in codes]
+    joined = ",".join(thscodes)
+    # 注意：get_fund_market_snapshot 的官方入参名是单数 thscode（逗号分隔 1-100 个）。
     batch = _call_tool_safe(
         client,
-        "get_a_share_prices_snapshot",
-        {"thscodes": ",".join(thscodes)},
+        "get_fund_market_snapshot",
+        {"thscode": joined},
     )
     batch_status, batch_message, batch_data = _tool_block(
-        batch, "get_a_share_prices_snapshot", {"thscodes": ",".join(thscodes)}
+        batch, "get_fund_market_snapshot", {"thscode": joined}
     )
     by_thscode: dict[str, dict[str, Any]] = {}
     for row in _item_lookup(batch) if batch_status == "ok" else []:
@@ -550,9 +678,11 @@ def build_market_snapshot(
             by_thscode[thscode] = row
     batch_success = batch_status == "ok"
     batch_timestamp = None
-    if batch_success and isinstance(batch.get("data"), Mapping):
-        batch_timestamp = batch["data"].get("timestamp")
+    if batch_success and isinstance(batch_data, Mapping):
+        batch_timestamp = batch_data.get("timestamp")
 
+    state = infer_market_state(fetched, market_state)
+    market_date = _market_date_for(fetched, state)
     items: list[dict[str, Any]] = []
     available = 0
     for code, thscode in zip(codes, thscodes):
@@ -562,24 +692,25 @@ def build_market_snapshot(
         message = "success" if row is not None else (
             batch_message if not batch_success else "不在返回列表中"
         )
-        raw: dict[str, Any] = {}
-        if row is None and not batch_success:
-            # 批量失败（例如 ETF 全部 Target not found）时逐只确认，记录每只真实错误。
-            single = _call_tool_safe(client, "get_a_share_prices_snapshot", {"thscodes": thscode})
+        row_timestamp = batch_timestamp
+        if row is None and not batch_success and batch_status != "ok":
+            # 批量失败时逐只回退，尽量拿到部分可用行情并记录每只真实错误。
+            single = _call_tool_safe(client, "get_fund_market_snapshot", {"thscode": thscode})
             s_status, s_message, s_data = _tool_block(
-                single, "get_a_share_prices_snapshot", {"thscodes": thscode}
+                single, "get_fund_market_snapshot", {"thscode": thscode}
             )
             status = "ok" if s_status == "ok" else s_status
             message = s_message
             rows = _item_lookup(single) if s_status == "ok" else []
             if rows:
                 row = rows[0]
-            if status == "ok" and isinstance(s_data, Mapping):
-                raw["timestamp"] = s_data.get("timestamp")
+                row_timestamp = row.get("timestamp", row_timestamp)
+            if s_status == "ok" and isinstance(s_data, Mapping) and row_timestamp is None:
+                row_timestamp = s_data.get("timestamp")
         if row is not None:
             status = "ok"
             available += 1
-            timestamp = row.get("timestamp", raw.get("timestamp", batch_timestamp))
+            timestamp = row.get("timestamp", row_timestamp) or row_timestamp
             item = {
                 "fund_code": code,
                 "thscode": thscode,
@@ -596,11 +727,13 @@ def build_market_snapshot(
                 "low_price": row.get("low_price"),
                 "volume": row.get("volume"),
                 "turnover": row.get("turnover"),
+                "turnover_ratio_pct": row.get("turnover_ratio_pct"),
+                "price_amplitude_ratio_pct": row.get("price_amplitude_ratio_pct"),
                 "timestamp": timestamp,
                 "quote_time": _datetime_from_ms(timestamp),
                 "status": "ok",
                 "error": None,
-                "source": "hithink-finance-a-share MCP · get_a_share_prices_snapshot",
+                "source": "hithink-finance-fund MCP · get_fund_market_snapshot",
                 "note": "",
             }
         else:
@@ -620,30 +753,35 @@ def build_market_snapshot(
                 "low_price": None,
                 "volume": None,
                 "turnover": None,
+                "turnover_ratio_pct": None,
+                "price_amplitude_ratio_pct": None,
                 "timestamp": None,
                 "quote_time": None,
                 "status": status,
                 "error": message,
-                "source": "hithink-finance-a-share MCP · get_a_share_prices_snapshot",
+                "source": "hithink-finance-fund MCP · get_fund_market_snapshot",
                 "note": (
-                    f"同花顺 MCP 返回 {message or '无数据'}；当前服务端 A 股行情代码表不含该 ETF/基金，"
-                    "页面如实显示 N/A，不编造。"
+                    f"同花顺 fund 端点返回 {message or '无数据'}；页面如实显示 N/A，不编造。"
                 ),
             }
         items.append(item)
 
     quote_times = [item["quote_time"] for item in items if item.get("quote_time")]
-    as_of = max(_date_from_ms(item["timestamp"]) for item in items if item.get("timestamp")) if any(item.get("timestamp") for item in items) else _date_from_ms(fetched_at)
-    if as_of is None:
-        as_of = fetched[:10]
+    fetched_date = fetched[:10]
+    as_of = market_date or fetched_date
     return {
-        "schema_version": "1.0",
-        "provider": "hithink-finance-a-share",
-        "source": "同花顺 MCP（fuyao.aicubes.cn/mcp/a-share）get_a_share_prices_snapshot",
+        "schema_version": "2.0",
+        "provider": "hithink-finance-fund",
+        "source": "同花顺 MCP（fuyao.aicubes.cn/mcp/fund）get_fund_market_snapshot",
         "endpoint": client.endpoint,
         "fetched_at": fetched,
         "as_of": as_of,
-        "as_of_basis": "最新可用行情时间戳" if quote_times else "抓取日期（无可用 ETF 行情时间戳）",
+        "market_state": state,
+        "market_date": market_date,
+        "as_of_basis": (
+            f"行情状态={state}；market_date 为最近交易日（休市显示最近收盘）"
+        ),
+        "timestamp": batch_timestamp,
         "latest_quote_time": max(quote_times) if quote_times else None,
         "summary": {
             "total": len(items),
@@ -651,11 +789,166 @@ def build_market_snapshot(
             "missing": len(items) - available,
         },
         "delay_note": (
-            "同花顺 MCP 行情为请求时点最新快照，盘前/休市/延迟可能有滞后；"
-            "当前 MCP 仅支持 A 股个股，510xxx/159xxx/588xxx/513xxx/511xxx/518xxx 等 ETF 代码返回 "
-            "Target not found，故 19 只基金如实显示 N/A；不编造行情。"
+            "同花顺 fund 端点行情为请求时点最新快照；盘中/网络延迟可能有滞后，"
+            "休市时显示最近交易日收盘价（见 market_date / market_state）；"
+            "QDII 与场内 ETF 价格受折溢价、汇率与交易时段影响，与基金净值存在差异，不编造行情。"
         ),
-        "disclaimer": "数据来自同花顺 MCP（仅本机配置 key，不写入仓库/快照）；仅供研究演示，不构成投资建议。",
+        "disclaimer": (
+            "数据来自同花顺 MCP fund 端点（API key 仅本机环境变量配置，不写入仓库/快照）；"
+            "行情可能延迟，休市为最近收盘，非投资建议；仅供研究演示。"
+        ),
+        "items": items,
+    }
+
+
+def _load_eastmoney_latest_nav(csv_path: str | Path | None = None) -> dict[str, tuple[str, float]]:
+    path = Path(csv_path) if csv_path is not None else DEFAULT_NAV_10Y
+    if not path.exists():
+        alt = ROOT / "data" / "fund_universe_nav_10y.csv"
+        path = alt if alt.exists() else path
+    result: dict[str, tuple[str, float]] = {}
+    try:
+        with path.open("r", encoding="utf-8-sig", newline="") as handle:
+            for row in csv.DictReader(handle):
+                code = str(row.get("fund_code") or "").strip()
+                nav_raw = row.get("nav")
+                date = str(row.get("date") or "").strip()
+                if not code or nav_raw in (None, "") or not date:
+                    continue
+                try:
+                    nav = float(nav_raw)
+                except (TypeError, ValueError):
+                    continue
+                prev = result.get(code)
+                if prev is None or date >= prev[0]:
+                    result[code] = (date, nav)
+    except OSError:
+        return {}
+    return result
+
+
+def build_nav_snapshot(
+    client: HithinkMCPClient,
+    *,
+    fund_codes: Sequence[str] = FUND_CODES,
+    metadata: Mapping[str, Mapping[str, str]] | None = None,
+    fetched_at: str | None = None,
+    eastmoney_csv: str | Path | None = None,
+) -> dict[str, Any]:
+    """调用 fund 端点最新净值快照（单位净值/复权净值），并与本地天天基金最新净值交叉校验。"""
+    fetched = fetched_at or _now_iso()
+    meta = fund_names_from_metadata(metadata)
+    codes = [str(c).strip() for c in fund_codes]
+    thscodes = [thscode_for_fund(code) for code in codes]
+    joined = ",".join(thscodes)
+    batch = _call_tool_safe(
+        client,
+        "get_fund_performance_nav_snapshot",
+        {"thscodes": joined},
+    )
+    batch_status, batch_message, _ = _tool_block(
+        batch, "get_fund_performance_nav_snapshot", {"thscodes": joined}
+    )
+    by_thscode: dict[str, dict[str, Any]] = {}
+    for row in _item_lookup(batch) if batch_status == "ok" else []:
+        thscode = str(row.get("thscode") or "").upper()
+        if thscode:
+            by_thscode[thscode] = row
+    batch_success = batch_status == "ok"
+    eastmoney = _load_eastmoney_latest_nav(eastmoney_csv)
+    items: list[dict[str, Any]] = []
+    available = 0
+    for code, thscode in zip(codes, thscodes):
+        info = meta.get(code, {"name": code, "category": "", "sub_type": ""})
+        row = by_thscode.get(thscode)
+        status = "ok" if row is not None else "not_found"
+        message = "success" if row is not None else (
+            batch_message if not batch_success else "不在返回列表中"
+        )
+        if row is None and not batch_success and batch_status != "ok":
+            single = _call_tool_safe(
+                client, "get_fund_performance_nav_snapshot", {"thscodes": thscode}
+            )
+            s_status, s_message, _ = _tool_block(
+                single, "get_fund_performance_nav_snapshot", {"thscodes": thscode}
+            )
+            status = "ok" if s_status == "ok" else s_status
+            message = s_message
+            rows = _item_lookup(single) if s_status == "ok" else []
+            if rows:
+                row = rows[0]
+        em_date, em_nav = eastmoney.get(code, ("", None))
+        if row is not None:
+            status = "ok"
+            available += 1
+            nav_date = row.get("nav_date")
+            adj_nav = row.get("adj_nav")
+            diff_pct = None
+            if isinstance(adj_nav, (int, float)) and em_nav:
+                diff_pct = round((float(adj_nav) / em_nav - 1.0) * 100.0, 4)
+            item = {
+                "fund_code": code,
+                "thscode": thscode,
+                "name": info["name"],
+                "category": info["category"],
+                "sub_type": info["sub_type"],
+                "unit_nav": row.get("unit_nav"),
+                "adj_nav": adj_nav,
+                "nav_date": nav_date,
+                "nav_date_iso": _date_from_ms(nav_date),
+                "chg_pct": row.get("chg_pct"),
+                "chg_pct_date": row.get("chg_pct_date"),
+                "eastmoney_latest_date": em_date or None,
+                "eastmoney_latest_nav": em_nav,
+                "adj_vs_eastmoney_pct": diff_pct,
+                "status": "ok",
+                "error": None,
+                "source": "hithink-finance-fund MCP · get_fund_performance_nav_snapshot",
+            }
+        else:
+            item = {
+                "fund_code": code,
+                "thscode": thscode,
+                "name": info["name"],
+                "category": info["category"],
+                "sub_type": info["sub_type"],
+                "unit_nav": None,
+                "adj_nav": None,
+                "nav_date": None,
+                "nav_date_iso": None,
+                "chg_pct": None,
+                "chg_pct_date": None,
+                "eastmoney_latest_date": em_date or None,
+                "eastmoney_latest_nav": em_nav,
+                "adj_vs_eastmoney_pct": None,
+                "status": status,
+                "error": message,
+                "source": "hithink-finance-fund MCP · get_fund_performance_nav_snapshot",
+            }
+        items.append(item)
+    nav_dates = [item["nav_date_iso"] for item in items if item.get("nav_date_iso")]
+    as_of = max(nav_dates) if nav_dates else fetched[:10]
+    return {
+        "schema_version": "1.0",
+        "provider": "hithink-finance-fund",
+        "source": "同花顺 MCP（fuyao.aicubes.cn/mcp/fund）get_fund_performance_nav_snapshot",
+        "endpoint": client.endpoint,
+        "fetched_at": fetched,
+        "as_of": as_of,
+        "summary": {
+            "total": len(items),
+            "available": available,
+            "missing": len(items) - available,
+        },
+        "cross_check_note": (
+            "eastmoney_latest_nav 为本地 data/fund_universe_nav_10y.csv 最新复权净值；"
+            "多数指数 ETF 与同花顺 adj_nav 一致，红利/城投债/货币 ETF 因分红再投资与份额折算口径差异较大，"
+            "仅作交叉校验，不替换 10 年 NAV CSV，也不直接混算。"
+        ),
+        "disclaimer": (
+            "净值数据来自同花顺 MCP fund 端点（API key 仅本机配置，不写入仓库/快照）；"
+            "仅供研究演示，非投资建议。"
+        ),
         "items": items,
     }
 
@@ -734,9 +1027,10 @@ def build_valuation_snapshot(
         "endpoint": client.endpoint,
         "fetched_at": fetched,
         "as_of": as_of or fetched[:10],
-        "scope": "A股个股估值（PE/PB/PS/PCF）；不支持指数 PE/PB/历史分位",
+        "scope": "A股个股估值（PE/PB/PS/PCF）；a-share 端点不支持指数 PE/PB/历史分位",
         "supported_scope_note": (
-            "同花顺 MCP 估值接口为 A 股个股估值，经真实探测不支持指数代码（返回 Target not found / Invalid thscode）；"
+            "同花顺 a-share 端点估值接口仅支持 A 股个股（经真实探测指数代码返回 Target not found / Invalid thscode）；"
+            "基金/ETF 行情、净值与历史由 fund 端点提供，名称/代码消歧由 meta 端点提供；"
             "指数 PE/PB/历史分位仍来自蛋卷基金公开 API（data/valuation_snapshot.json），"
             "本文件仅作个股估值真实样例与能力边界记录，不参与估值分位/条件卫星计算。"
         ),
@@ -745,7 +1039,7 @@ def build_valuation_snapshot(
         "stock_valuation_codes_requested": [str(c) for c in stock_codes],
         "stock_valuation_message": message,
         "items": items,
-        "disclaimer": "同花顺 MCP 个股估值仅作数据能力样例与研究演示，不构成投资建议，不用于指数估值分位。",
+        "disclaimer": "同花顺 a-share 端点个股估值仅作数据能力样例与研究演示，不构成投资建议，不用于指数估值分位。",
     }
 
 
@@ -765,14 +1059,37 @@ def load_market_snapshot(path: str | Path | None = None) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError):
         pass
     return {
-        "schema_version": "1.0",
-        "provider": "hithink-finance-a-share",
+        "schema_version": "2.0",
+        "provider": "hithink-finance-fund",
         "fetched_at": None,
         "as_of": None,
-        "source": "同花顺 MCP 快照尚未生成",
+        "market_state": None,
+        "market_date": None,
+        "source": "同花顺 MCP fund 快照尚未生成",
         "summary": {"total": 0, "available": 0, "missing": 0},
-        "delay_note": "尚未生成本地快照，运行 python3 -m fund_portfolio refresh-market --provider hithink 后显示；不编造行情。",
+        "delay_note": "尚未生成本地快照，运行 python3 -m fund_portfolio refresh-market --provider hithink-fund 后显示；不编造行情。",
         "disclaimer": "仅供研究演示，不构成投资建议。",
+        "items": [],
+    }
+
+
+def load_nav_snapshot(path: str | Path | None = None) -> dict[str, Any]:
+    file_path = Path(path) if path is not None else DEFAULT_NAV_OUT
+    if not file_path.exists():
+        file_path = ROOT / "data" / "hithink_nav_snapshot.json"
+    try:
+        data = json.loads(file_path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+    except (OSError, json.JSONDecodeError):
+        pass
+    return {
+        "schema_version": "1.0",
+        "provider": "hithink-finance-fund",
+        "fetched_at": None,
+        "as_of": None,
+        "source": "同花顺 MCP fund 净值快照尚未生成",
+        "summary": {"total": 0, "available": 0, "missing": 0},
         "items": [],
     }
 
@@ -807,12 +1124,14 @@ def _load_json_if_exists(path: Path) -> dict[str, Any]:
 def build_data_sources(
     *,
     market_path: str | Path | None = None,
+    nav_path: str | Path | None = None,
     hithink_valuation_path: str | Path | None = None,
     valuation_path: str | Path | None = None,
     fetch_report_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """汇总页面/文档展示的三类数据源状态与 as_of。"""
+    """汇总页面/文档展示的数据源状态与 as_of。"""
     market = load_market_snapshot(market_path)
+    nav = load_nav_snapshot(nav_path)
     hithink_val = load_valuation_snapshot(hithink_valuation_path)
     danjuan = _load_json_if_exists(
         Path(valuation_path) if valuation_path is not None else DEFAULT_VALUATION_SNAPSHOT
@@ -823,17 +1142,31 @@ def build_data_sources(
     nav_period = fetch_report.get("period") or []
     return {
         "hithink": {
-            "provider": "同花顺 MCP（hithink-finance-a-share）",
-            "role": "实时/最新行情 + A股个股估值样例；不支持 ETF/指数行情与指数估值分位",
+            "provider": "同花顺 MCP（hithink-finance-fund / hithink-finance-a-share / hithink-finance-meta）",
+            "role": "fund 端点：ETF/基金行情、净值、历史与资料；a-share 端点：A股个股估值样例；meta 端点：代码检索与名称消歧",
+            "endpoints": dict(DEFAULT_ENDPOINTS),
+            "market_provider": market.get("provider"),
+            "market_endpoint": market.get("endpoint"),
             "market_source": market.get("source"),
             "market_as_of": market.get("as_of"),
             "market_fetched_at": market.get("fetched_at"),
+            "market_state": market.get("market_state"),
+            "market_date": market.get("market_date"),
             "market_available": (market.get("summary") or {}).get("available"),
             "market_total": (market.get("summary") or {}).get("total"),
+            "nav_provider": nav.get("provider"),
+            "nav_source": nav.get("source"),
+            "nav_as_of": nav.get("as_of"),
+            "nav_fetched_at": nav.get("fetched_at"),
+            "nav_available": (nav.get("summary") or {}).get("available"),
+            "nav_total": (nav.get("summary") or {}).get("total"),
             "valuation_scope": hithink_val.get("scope"),
             "index_valuation_supported": bool(hithink_val.get("index_valuation_supported")),
             "valuation_fetched_at": hithink_val.get("fetched_at"),
-            "note": "同花顺 MCP 指数估值不支持；指数估值统一使用蛋卷 API，不混用。",
+            "note": (
+                "指数估值来自蛋卷API；同花顺 fund 端点提供 ETF 行情/净值（hithink-finance-fund），"
+                "a-share 端点仅提供个股估值样例（不支持指数分位），meta 端点用于代码检索/名称消歧。"
+            ),
         },
         "danjuan": {
             "provider": "蛋卷基金指数估值公开 API",
@@ -842,7 +1175,7 @@ def build_data_sources(
             "as_of": danjuan.get("as_of"),
             "fetched_at": danjuan.get("fetched_at"),
             "source_url": "https://danjuanfunds.com/djapi/index_eva/dj",
-            "note": "指数估值来自蛋卷API，同花顺MCP仅用于行情/个股估值。",
+            "note": "指数估值来自蛋卷API；同花顺 a-share 端点仅个股估值样例，不用于指数分位。",
         },
         "eastmoney": {
             "provider": "天天基金/东方财富",
@@ -895,10 +1228,12 @@ def render_hithink_section_html(
     hithink_valuation: Mapping[str, Any] | None = None,
     data_sources: Mapping[str, Any] | None = None,
     *,
+    nav_snapshot: Mapping[str, Any] | None = None,
     section_id: str = "hithink-market-section",
 ) -> str:
     """渲染「同花顺实时行情 / 数据源」区块（页面与静态站点复用）。"""
     market_data = dict(market) if isinstance(market, Mapping) else load_market_snapshot()
+    nav_data = dict(nav_snapshot) if isinstance(nav_snapshot, Mapping) else load_nav_snapshot()
     hithink_val = (
         dict(hithink_valuation)
         if isinstance(hithink_valuation, Mapping)
@@ -911,6 +1246,13 @@ def render_hithink_section_html(
     total = summary.get("total", len(items))
     fetched_at = market_data.get("fetched_at") or "N/A"
     market_as_of = market_data.get("as_of") or "N/A"
+    market_state = market_data.get("market_state") or "N/A"
+    market_date = market_data.get("market_date") or market_as_of
+    nav_items = list(nav_data.get("items") or [])
+    nav_summary = nav_data.get("summary") or {}
+    nav_available = nav_summary.get("available")
+    nav_total = nav_summary.get("total", len(nav_items))
+    nav_as_of = nav_data.get("as_of") or "N/A"
     danjuan = sources.get("danjuan") or {}
     eastmoney = sources.get("eastmoney") or {}
     hithink_src = sources.get("hithink") or {}
@@ -921,7 +1263,7 @@ def render_hithink_section_html(
         for item in items:
             status = str(item.get("status") or "")
             status_text = {
-                "ok": "正常",
+                "ok": "正常 · hithink-finance-fund",
                 "not_found": "N/A（接口无此代码）",
                 "invalid": "N/A（代码格式不支持）",
                 "error": "N/A（抓取失败）",
@@ -936,15 +1278,42 @@ def render_hithink_section_html(
                 f"<td>{html.escape(str(item.get('thscode') or '-'))}</td>"
                 f"<td class=\"num\">{html.escape(_fmt_num(item.get('last_price')))}</td>"
                 f"<td class=\"num\">{html.escape(_fmt_num(item.get('prev_price')))}</td>"
+                f"<td class=\"num\">{html.escape(_fmt_num(item.get('price_change')))}</td>"
                 f"<td class=\"num\">{html.escape(_fmt_signed_pct(item.get('price_change_ratio_pct')))}</td>"
                 f"<td class=\"num\">{html.escape(_fmt_int_or_float(item.get('volume')))}</td>"
                 f"<td class=\"num\">{html.escape(_fmt_int_or_float(item.get('turnover')))}</td>"
+                f"<td class=\"num\">{html.escape(_fmt_signed_pct(item.get('turnover_ratio_pct')) if item.get('turnover_ratio_pct') is not None else 'N/A')}</td>"
                 f"<td>{html.escape(str(item.get('quote_time') or item.get('timestamp') or 'N/A'))}</td>"
                 f"<td class=\"wrap\">{html.escape(status_text)}</td>"
                 "</tr>"
             )
     else:
-        rows.append('<tr><td colspan="11" class="muted">暂无同花顺行情快照；请运行刷新命令，页面不编造数据。</td></tr>')
+        rows.append('<tr><td colspan="13" class="muted">暂无同花顺行情快照；请运行刷新命令，页面不编造数据。</td></tr>')
+
+    nav_rows: list[str] = []
+    if nav_items:
+        for item in nav_items:
+            if item.get("status") == "ok":
+                nav_status = "正常"
+                diff = item.get("adj_vs_eastmoney_pct")
+                diff_text = f"{float(diff):+.2f}%" if isinstance(diff, (int, float)) else "N/A"
+            else:
+                nav_status = f"N/A · {item.get('error') or item.get('status') or '无数据'}"
+                diff_text = "N/A"
+            nav_rows.append(
+                "<tr>"
+                f"<td>{html.escape(str(item.get('fund_code') or '-'))}</td>"
+                f"<td>{html.escape(str(item.get('name') or '-'))}</td>"
+                f"<td class=\"num\">{html.escape(_fmt_num(item.get('unit_nav'), 4))}</td>"
+                f"<td class=\"num\">{html.escape(_fmt_num(item.get('adj_nav'), 4))}</td>"
+                f"<td>{html.escape(str(item.get('nav_date_iso') or 'N/A'))}</td>"
+                f"<td class=\"num\">{html.escape(_fmt_signed_pct(item.get('chg_pct')))}</td>"
+                f"<td class=\"num\">{html.escape(diff_text)}</td>"
+                f"<td class=\"wrap\">{html.escape(nav_status)}</td>"
+                "</tr>"
+            )
+    else:
+        nav_rows.append('<tr><td colspan="8" class="muted">暂无同花顺最新净值快照；页面不编造净值。</td></tr>')
 
     stock_rows = "".join(
         "<tr>"
@@ -963,33 +1332,43 @@ def render_hithink_section_html(
   <div class="section-head">
     <div>
       <h2 id="hithink-title">同花顺实时行情 / 数据源</h2>
-      <p>同花顺 MCP（行情/个股估值）+ 蛋卷 API（指数估值分位）+ 天天基金（历史净值）；行情快照 {html.escape(str(market_as_of))} · 抓取 {html.escape(str(fetched_at))} · 可用 {html.escape(str(available if available is not None else 'N/A'))}/{html.escape(str(total))}</p>
+      <p>同花顺 MCP（hithink-finance-fund 行情/净值 + hithink-finance-a-share 个股估值样例 + hithink-finance-meta 代码消歧）+ 蛋卷 API（指数估值分位）+ 天天基金（历史净值）；行情快照 {html.escape(str(market_as_of))}（{html.escape(str(market_state))}，最近交易日 {html.escape(str(market_date))}） · 抓取 {html.escape(str(fetched_at))} · 可用 {html.escape(str(available if available is not None else 'N/A'))}/{html.escape(str(total))} · 最新净值 {html.escape(str(nav_available if nav_available is not None else 'N/A'))}/{html.escape(str(nav_total))}（as_of {html.escape(str(nav_as_of))}）</p>
     </div>
   </div>
   <div class="inline-note hithink-note" role="note">
     <strong>数据源状态：</strong>
-    同花顺 MCP <code>hithink-finance-a-share</code>：{html.escape(str(hithink_src.get('role') or '实时/最新行情 + 个股估值'))}；
+    同花顺 MCP <code>hithink-finance-fund</code>：ETF/基金行情与最新净值（主行情来源）；<code>hithink-finance-a-share</code>：A 股个股估值样例（{html.escape(str(hithink_src.get('role') or '仅个股估值，不支持指数分位'))}）；<code>hithink-finance-meta</code>：代码检索与名称消歧；
     蛋卷基金 API：指数 PE/PB/历史分位（as_of {html.escape(str(danjuan.get('as_of') or 'N/A'))}，{html.escape(str(danjuan.get('provider') or '蛋卷基金'))}）；
     天天基金/东方财富：10 年复权净值（截至 {html.escape(str(eastmoney.get('as_of') or 'N/A'))}）。
-    <br>口径说明：指数估值来自蛋卷API，同花顺MCP仅用于行情/个股估值；同花顺 MCP 指数估值不支持（指数代码真实探测返回 Target not found），不使用其替代指数分位。
+    <br>口径说明：指数估值来自蛋卷API；同花顺 fund 端点提供 ETF 行情/净值，a-share 端点仅个股估值样例（指数估值支持={html.escape(str(hithink_val.get('index_valuation_supported')))}），不使用其替代指数分位。
   </div>
   <div class="table-wrap">
     <table class="hithink-table">
       <thead><tr>
         <th>代码</th><th>基金</th><th>类别</th><th>thscode</th>
-        <th class="right">现价</th><th class="right">昨收</th><th class="right">涨跌幅</th>
-        <th class="right">成交量</th><th class="right">成交额</th><th>行情时间</th><th>状态/来源</th>
+        <th class="right">现价</th><th class="right">昨收</th><th class="right">涨跌额</th><th class="right">涨跌幅</th>
+        <th class="right">成交量</th><th class="right">成交额</th><th class="right">换手率</th><th>行情时间</th><th>状态/来源</th>
       </tr></thead>
       <tbody>{''.join(rows)}</tbody>
     </table>
   </div>
   <p class="small muted hithink-disclaimer">
-    来源：{html.escape(str(market_data.get('source') or '同花顺 MCP'))}（endpoint {html.escape(str(market_data.get('endpoint') or 'https://fuyao.aicubes.cn/mcp/a-share'))}，key 仅本机环境变量配置，不写入仓库/快照）。
-    {html.escape(str(market_data.get('delay_note') or '实时行情可能延迟；QDII/ETF 价格与净值存在差异。'))}
+    来源：{html.escape(str(market_data.get('source') or '同花顺 MCP fund 端点'))}（endpoint {html.escape(str(market_data.get('endpoint') or 'https://fuyao.aicubes.cn/mcp/fund'))}，key 仅本机环境变量配置，不写入仓库/快照）。
+    行情状态：{html.escape(str(market_state))}，最近交易日 {html.escape(str(market_date))}（休市显示最近收盘）；{html.escape(str(market_data.get('delay_note') or '实时行情可能延迟；QDII/ETF 价格与净值存在差异。'))}
     {html.escape(str(market_data.get('disclaimer') or '不构成投资建议。'))}
   </p>
+  <details class="hithink-details" open>
+    <summary>最新净值交叉验证（hithink-finance-fund · get_fund_performance_nav_snapshot；共 {len(nav_items)} 只，as_of {html.escape(str(nav_as_of))}）</summary>
+    <div class="table-wrap">
+      <table class="hithink-table">
+        <thead><tr><th>代码</th><th>基金</th><th class="right">单位净值</th><th class="right">复权净值</th><th>净值日期</th><th class="right">日涨跌</th><th class="right">与天天基金差异</th><th>状态/来源</th></tr></thead>
+        <tbody>{''.join(nav_rows)}</tbody>
+      </table>
+    </div>
+    <p class="small muted">来源：{html.escape(str(nav_data.get('source') or '同花顺 MCP fund 端点 get_fund_performance_nav_snapshot'))}；{html.escape(str(nav_data.get('cross_check_note') or '净值仅作交叉验证，不替换 10 年 NAV CSV。'))}</p>
+  </details>
   <details class="hithink-details">
-    <summary>同花顺 MCP 个股估值真实样例（仅 A 股个股，不用于指数分位；共 {len(val_items)} 只）</summary>
+    <summary>同花顺 MCP 个股估值真实样例（hithink-finance-a-share，仅 A 股个股，不用于指数分位；共 {len(val_items)} 只）</summary>
     <div class="table-wrap">
       <table class="hithink-table">
         <thead><tr><th>thscode</th><th>名称</th><th class="right">PE(TTM)</th><th class="right">PB(MRQ)</th><th class="right">PS(TTM)</th><th>as_of</th></tr></thead>
@@ -998,7 +1377,7 @@ def render_hithink_section_html(
     </div>
     <p class="small muted">{html.escape(str(hithink_val.get('supported_scope_note') or hithink_val.get('scope') or '仅 A 股个股估值。'))}</p>
   </details>
-  <p class="small muted">免责声明：实时行情可能延迟；QDII/ETF 价格与净值存在差异（价格受折溢价/汇率/交易时段影响，净值按基金估值口径）；同花顺 MCP 当前不支持 ETF 代码时页面如实显示 N/A，不编造；本页仅研究演示，不构成投资建议。</p>
+  <p class="small muted">免责声明：同花顺 fund 端点 ETF 行情可能延迟，休市/盘前/盘后为最近交易日收盘数据（本快照 market_state={html.escape(str(market_state))}、market_date={html.escape(str(market_date))}）；QDII/ETF 场内价格与基金净值存在折溢价、汇率与交易时段差异（净值按基金口径）；页面不编造数据；本页仅研究演示，不构成投资建议。</p>
 </section>
 """
 
@@ -1010,13 +1389,16 @@ def render_data_sources_summary_html(data_sources: Mapping[str, Any] | None = No
     eastmoney = sources.get("eastmoney") or {}
     return (
         '<div class="note data-sources-note"><strong>数据源状态：</strong>'
-        f"同花顺 MCP（行情/个股估值，market as_of {html.escape(str(hithink.get('market_as_of') or 'N/A'))}，"
+        f"同花顺 MCP（hithink-finance-fund 行情/净值，market as_of {html.escape(str(hithink.get('market_as_of') or 'N/A'))}，"
+        f"行情状态 {html.escape(str(hithink.get('market_state') or 'N/A'))}，"
         f"抓取 {html.escape(str(hithink.get('market_fetched_at') or 'N/A'))}，"
-        f"可用 {html.escape(str(hithink.get('market_available') if hithink.get('market_available') is not None else 'N/A'))}/"
-        f"{html.escape(str(hithink.get('market_total') if hithink.get('market_total') is not None else 'N/A'))}）"
+        f"行情可用 {html.escape(str(hithink.get('market_available') if hithink.get('market_available') is not None else 'N/A'))}/"
+        f"{html.escape(str(hithink.get('market_total') if hithink.get('market_total') is not None else 'N/A'))}，"
+        f"净值可用 {html.escape(str(hithink.get('nav_available') if hithink.get('nav_available') is not None else 'N/A'))}/"
+        f"{html.escape(str(hithink.get('nav_total') if hithink.get('nav_total') is not None else 'N/A'))}；hithink-finance-a-share 个股估值样例；hithink-finance-meta 代码消歧）"
         f" + 蛋卷 API（指数估值分位，as_of {html.escape(str(danjuan.get('as_of') or 'N/A'))}，来源：{html.escape(str(danjuan.get('source') or '蛋卷基金指数估值公开 API'))}）"
         f" + 天天基金（历史净值，截至 {html.escape(str(eastmoney.get('as_of') or 'N/A'))}）。"
-        "指数估值来自蛋卷API，同花顺MCP仅用于行情/个股估值。仅供研究演示，不构成投资建议。"
+        "指数估值来自蛋卷API；同花顺 fund 端点提供 ETF 行情/净值，a-share 端点仅个股估值样例，不用于指数分位。仅供研究演示，不构成投资建议。"
         "</div>"
     )
 
@@ -1026,40 +1408,97 @@ def refresh_snapshots(
     api_key: str | None = None,
     key_file: str | Path | None = None,
     endpoint: str | None = None,
+    base_url: str | None = None,
+    fund_endpoint: str | None = None,
+    a_share_endpoint: str | None = None,
+    meta_endpoint: str | None = None,
     timeout: float = 30.0,
     retries: int = 2,
     market_out: str | Path | None = None,
+    nav_out: str | Path | None = None,
     valuation_out: str | Path | None = None,
+    include_market: bool = True,
+    include_nav: bool = True,
     include_valuation: bool = True,
     stock_codes: Sequence[str] = STOCK_VALUATION_CODES,
-    market: bool = True,
+    fund_codes: Sequence[str] = FUND_CODES,
+    market_state: str | None = None,
+    eastmoney_csv: str | Path | None = None,
+    market: bool | None = None,
 ) -> dict[str, Any]:
-    """刷新并写出真实同花顺快照；返回摘要（绝不含 key）。"""
+    """刷新并写出真实同花顺快照；返回摘要（绝不含 key）。
+
+    ``endpoint`` 为全局覆盖（单端点 mock/兼容旧用法）；未提供时按 provider 分别解析
+    fund / a-share / meta 端点。``market`` 为旧参数别名（等价 include_market）。
+    """
     key = api_key if api_key is not None else load_api_key(key_file=key_file)
-    client = HithinkMCPClient(
-        key, endpoint=resolve_endpoint(endpoint), timeout=timeout, retries=retries
+    include_market = bool(market) if market is not None else bool(include_market)
+    def _endpoint_for(provider: str, specific: str | None) -> str:
+        if specific:
+            return str(specific)
+        if endpoint:
+            return str(endpoint)
+        return resolve_endpoint(None, provider=provider, base_url=base_url)
+
+    resolved_fund = _endpoint_for("fund", fund_endpoint)
+    resolved_a_share = _endpoint_for("a-share", a_share_endpoint)
+    resolved_meta = str(meta_endpoint) if meta_endpoint else resolve_endpoint(
+        None, provider="meta", base_url=base_url
     )
     market_snapshot: dict[str, Any] | None = None
+    nav_snapshot: dict[str, Any] | None = None
     valuation_snapshot: dict[str, Any] | None = None
-    with client:
-        if market:
-            market_snapshot = build_market_snapshot(client)
+    with contextlib.ExitStack() as stack:
+        fund_client: HithinkMCPClient | None = None
+        if include_market or include_nav:
+            fund_client = stack.enter_context(
+                HithinkMCPClient(key, endpoint=resolved_fund, timeout=timeout, retries=retries)
+            )
+        if include_market and fund_client is not None:
+            market_snapshot = build_market_snapshot(
+                fund_client, fund_codes=fund_codes, market_state=market_state
+            )
             out_path = Path(market_out) if market_out is not None else DEFAULT_MARKET_OUT
             out_path.parent.mkdir(parents=True, exist_ok=True)
             out_path.write_text(
                 json.dumps(market_snapshot, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
+        if include_nav and fund_client is not None:
+            nav_snapshot = build_nav_snapshot(
+                fund_client, fund_codes=fund_codes, eastmoney_csv=eastmoney_csv
+            )
+            out_path = Path(nav_out) if nav_out is not None else DEFAULT_NAV_OUT
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(
+                json.dumps(nav_snapshot, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
         if include_valuation:
-            valuation_snapshot = build_valuation_snapshot(client, stock_codes=stock_codes)
+            if endpoint is not None and a_share_endpoint is None and resolved_a_share == resolved_fund and fund_client is not None:
+                a_client = fund_client
+            else:
+                a_client = stack.enter_context(
+                    HithinkMCPClient(
+                        key, endpoint=resolved_a_share, timeout=timeout, retries=retries
+                    )
+                )
+            valuation_snapshot = build_valuation_snapshot(a_client, stock_codes=stock_codes)
             out_path = Path(valuation_out) if valuation_out is not None else DEFAULT_VALUATION_OUT
             out_path.parent.mkdir(parents=True, exist_ok=True)
             out_path.write_text(
                 json.dumps(valuation_snapshot, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
+    primary_endpoint = resolved_fund if (include_market or include_nav) else resolved_a_share
     return {
-        "endpoint": client.endpoint,
+        "endpoint": primary_endpoint,
+        "endpoints": {
+            "fund": resolved_fund,
+            "a-share": resolved_a_share,
+            "meta": resolved_meta,
+        },
         "market": market_snapshot,
+        "nav": nav_snapshot,
         "valuation": valuation_snapshot,
     }

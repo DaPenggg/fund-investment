@@ -296,17 +296,33 @@ def build_parser() -> argparse.ArgumentParser:
 
     refresh_market = subparsers.add_parser(
         "refresh-market",
-        help="刷新市场行情/估值快照（provider=hithink：同花顺 MCP）",
-        description="从同花顺 MCP 刷新真实行情/个股估值快照；API key 只从环境变量 HITHINK_FINANCE_API_KEY 读取（可选 --key-file 本机私有文件，不写入仓库）。",
+        help="刷新市场行情/净值/估值快照（provider=hithink / hithink-fund / hithink-a-share）",
+        description=(
+            "从同花顺 MCP 刷新真实快照：hithink-fund 用 fund 端点刷新 19 只 ETF 行情与最新净值；"
+            "hithink-a-share 用 a-share 端点刷新个股估值样例；hithink（默认）同时刷新两者。"
+            "API key 只从环境变量 HITHINK_FINANCE_API_KEY 读取（可选 --key-file 本机私有文件，不写入仓库）。"
+        ),
     )
-    refresh_market.add_argument("--provider", default="hithink", choices=["hithink"], help="数据源 provider，默认 hithink")
-    refresh_market.add_argument("--endpoint", default=None, help="同花顺 MCP endpoint，可配置")
+    refresh_market.add_argument(
+        "--provider",
+        default="hithink",
+        choices=["hithink", "hithink-fund", "hithink-a-share"],
+        help="数据源 provider：hithink=fund+a-share，hithink-fund=ETF 行情/净值，hithink-a-share=个股估值样例",
+    )
+    refresh_market.add_argument("--endpoint", default=None, help="全局覆盖同花顺 MCP endpoint（单端点 mock/调试用）")
+    refresh_market.add_argument("--base-url", default=None, help="同花顺 MCP base URL（默认 https://fuyao.aicubes.cn/mcp，或 HITHINK_MCP_BASE_URL）")
+    refresh_market.add_argument("--fund-endpoint", default=None, help="fund 端点覆盖（默认 https://fuyao.aicubes.cn/mcp/fund）")
+    refresh_market.add_argument("--a-share-endpoint", default=None, help="a-share 端点覆盖（默认 https://fuyao.aicubes.cn/mcp/a-share）")
+    refresh_market.add_argument("--meta-endpoint", default=None, help="meta 端点覆盖（默认 https://fuyao.aicubes.cn/mcp/meta）")
     refresh_market.add_argument("--key-file", default=None, help="本机私有 key 文件（默认不指向仓库）")
     refresh_market.add_argument("--timeout", type=float, default=30.0, help="HTTP 超时秒数，默认 30")
     refresh_market.add_argument("--retries", type=int, default=2, help="重试次数，默认 2")
     refresh_market.add_argument("--market-out", default=None, help="行情快照输出路径（默认 data/hithink_market_snapshot.json）")
+    refresh_market.add_argument("--nav-out", default=None, help="净值快照输出路径（默认 data/hithink_nav_snapshot.json）")
     refresh_market.add_argument("--valuation-out", default=None, help="个股估值快照输出路径（默认 data/hithink_valuation_snapshot.json）")
-    refresh_market.add_argument("--skip-market", action="store_true", help="跳过行情快照")
+    refresh_market.add_argument("--market-state", default=None, help="覆盖行情状态（休市/盘中）；默认按交易时段/已知休市日推断")
+    refresh_market.add_argument("--skip-market", action="store_true", help="跳过 ETF 行情快照")
+    refresh_market.add_argument("--skip-nav", action="store_true", help="跳过 ETF 净值快照")
     refresh_market.add_argument("--skip-valuation", action="store_true", help="跳过个股估值快照")
     refresh_market.add_argument("--json", action="store_true", help="输出机器可读摘要（不含 key）")
 
@@ -338,16 +354,35 @@ def main(argv: Sequence[str] | None = None) -> int:
         return handle_plan_command(args)
     if args.command == "refresh-market":
         from .hithink import HithinkError, refresh_snapshots, redact_secret
+        if args.provider == "hithink-fund":
+            include_market = not args.skip_market
+            include_nav = not args.skip_nav
+            include_valuation = False
+        elif args.provider == "hithink-a-share":
+            include_market = False
+            include_nav = False
+            include_valuation = not args.skip_valuation
+        else:
+            include_market = not args.skip_market
+            include_nav = not args.skip_nav
+            include_valuation = not args.skip_valuation
         try:
             result = refresh_snapshots(
                 key_file=args.key_file,
                 endpoint=args.endpoint,
+                base_url=args.base_url,
+                fund_endpoint=args.fund_endpoint,
+                a_share_endpoint=args.a_share_endpoint,
+                meta_endpoint=args.meta_endpoint,
                 timeout=args.timeout,
                 retries=args.retries,
                 market_out=args.market_out,
+                nav_out=args.nav_out,
                 valuation_out=args.valuation_out,
-                include_valuation=not args.skip_valuation,
-                market=not args.skip_market,
+                include_market=include_market,
+                include_nav=include_nav,
+                include_valuation=include_valuation,
+                market_state=args.market_state,
             )
         except HithinkError as exc:
             print(f"错误: {exc}", file=sys.stderr)
@@ -356,14 +391,28 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"错误: {redact_secret(exc)}", file=sys.stderr)
             return 1
         market = result.get("market")
+        nav = result.get("nav")
         valuation = result.get("valuation")
-        summary: dict[str, Any] = {"provider": args.provider, "endpoint": result.get("endpoint")}
+        summary: dict[str, Any] = {
+            "provider": args.provider,
+            "endpoint": result.get("endpoint"),
+            "endpoints": result.get("endpoints"),
+        }
         if market is not None:
             summary["market"] = {
                 "path": args.market_out or "data/hithink_market_snapshot.json",
                 "as_of": market.get("as_of"),
+                "market_state": market.get("market_state"),
+                "market_date": market.get("market_date"),
                 "fetched_at": market.get("fetched_at"),
                 "summary": market.get("summary"),
+            }
+        if nav is not None:
+            summary["nav"] = {
+                "path": args.nav_out or "data/hithink_nav_snapshot.json",
+                "as_of": nav.get("as_of"),
+                "fetched_at": nav.get("fetched_at"),
+                "summary": nav.get("summary"),
             }
         if valuation is not None:
             summary["valuation"] = {
@@ -379,7 +428,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"同花顺 MCP 刷新完成: {result.get('endpoint')}")
             if market is not None:
                 s = market.get("summary") or {}
-                print(f"  行情快照: as_of={market.get('as_of')} 可用 {s.get('available')}/{s.get('total')}（无数据如实 N/A）")
+                print(f"  ETF 行情快照: as_of={market.get('as_of')} 状态={market.get('market_state')} 可用 {s.get('available')}/{s.get('total')}（无数据如实 N/A）")
+            if nav is not None:
+                ns = nav.get("summary") or {}
+                print(f"  ETF 净值快照: as_of={nav.get('as_of')} 可用 {ns.get('available')}/{ns.get('total')}")
             if valuation is not None:
                 print(f"  个股估值快照: as_of={valuation.get('as_of')} 个股 {len(valuation.get('items') or [])} 只；指数估值支持={valuation.get('index_valuation_supported')}（指数估值用蛋卷 API）")
         return 0

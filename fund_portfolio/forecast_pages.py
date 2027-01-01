@@ -24,6 +24,7 @@ from .history_cycle import build_cycle_analysis, render_cycle_section_html
 from .hithink import (
     build_data_sources,
     load_market_snapshot,
+    load_nav_snapshot,
     load_valuation_snapshot,
     render_hithink_section_html,
 )
@@ -228,6 +229,7 @@ def build_forecast_payload(
         "risk_notes": list(assumptions.get("risk_notes", [])),
         "methodology": assumptions.get("methodology"),
         "hithink_market": load_market_snapshot(),
+        "hithink_nav": load_nav_snapshot(),
         "hithink_valuation": load_valuation_snapshot(),
         "data_sources": build_data_sources(),
         "disclaimer": f"{assumptions.get('disclaimer', '')} {DISCLAIMER}".strip(),
@@ -696,6 +698,7 @@ def render_forecast_page(payload: Mapping[str, Any]) -> str:
         payload.get("hithink_market") if isinstance(payload.get("hithink_market"), Mapping) else None,
         payload.get("hithink_valuation") if isinstance(payload.get("hithink_valuation"), Mapping) else None,
         payload.get("data_sources") if isinstance(payload.get("data_sources"), Mapping) else None,
+        nav_snapshot=payload.get("hithink_nav") if isinstance(payload.get("hithink_nav"), Mapping) else None,
     )
     body = f"""<!doctype html>
 <html lang="zh-CN">

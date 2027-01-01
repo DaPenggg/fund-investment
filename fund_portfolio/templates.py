@@ -2735,6 +2735,7 @@ def render_dashboard_html(
     from .hithink import (
         build_data_sources,
         load_market_snapshot,
+        load_nav_snapshot,
         load_valuation_snapshot,
         render_hithink_section_html,
     )
@@ -2742,13 +2743,18 @@ def render_dashboard_html(
     market = initial_data.get("hithink_market")
     if not isinstance(market, dict) or not market:
         market = load_market_snapshot()
+    nav_snapshot = initial_data.get("hithink_nav")
+    if not isinstance(nav_snapshot, dict) or not nav_snapshot:
+        nav_snapshot = load_nav_snapshot()
     hithink_val = initial_data.get("hithink_valuation")
     if not isinstance(hithink_val, dict) or not hithink_val:
         hithink_val = load_valuation_snapshot()
     sources = initial_data.get("data_sources")
     if not isinstance(sources, dict) or not sources:
         sources = build_data_sources()
-    hithink_html = render_hithink_section_html(market, hithink_val, sources)
+    hithink_html = render_hithink_section_html(
+        market, hithink_val, sources, nav_snapshot=nav_snapshot
+    )
     html = HTML_TEMPLATE.replace("__HITHINK_SECTION__", hithink_html)
     html = html.replace("__INITIAL_DATA_JSON__", payload)
     return html.replace("__STATIC_BOOTSTRAP__", bootstrap)

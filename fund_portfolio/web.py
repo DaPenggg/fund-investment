@@ -36,6 +36,7 @@ from .evolution_dashboard import build_evolution_summary
 from .hithink import (
     build_data_sources,
     load_market_snapshot,
+    load_nav_snapshot,
     load_valuation_snapshot,
 )
 from .templates import render_dashboard_html
@@ -312,6 +313,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 except ValueError as exc:
                     initial_data["valuation"] = {"error": str(exc)}
                 initial_data["hithink_market"] = load_market_snapshot()
+                initial_data["hithink_nav"] = load_nav_snapshot()
                 initial_data["hithink_valuation"] = load_valuation_snapshot()
                 initial_data["data_sources"] = build_data_sources()
                 html = render_dashboard_html(initial_data)
@@ -383,8 +385,14 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(
                     HTTPStatus.OK,
                     {
-                        "provider": "hithink-finance-a-share",
+                        "provider": "hithink-finance-fund",
+                        "providers": [
+                            "hithink-finance-fund",
+                            "hithink-finance-a-share",
+                            "hithink-finance-meta",
+                        ],
                         "market": load_market_snapshot(),
+                        "nav": load_nav_snapshot(),
                         "valuation": load_valuation_snapshot(),
                         "data_sources": build_data_sources(),
                     },
